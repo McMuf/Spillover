@@ -134,6 +134,34 @@ other predictions and kept them private. The last is covered differently: every 
 gets a prediction for every qualifying event, automatically, by a public workflow; claims cannot
 pick which events count.
 
+## Second-order, outlet and AI-analyst claims
+
+Three optional claim fields widen what can be tested. None changes how anything is graded, and a
+claim that leaves them out is tested exactly as before, so they are not a rules change.
+
+- **`relation`** marks a second-order claim: news about one company, judged on another market
+  (`NVDA` earnings, measured on `TSM`, with `relation: supplier`). The instrument must not be one of
+  the trigger entities. The reviewed list in `labels/relations.csv` (one row per link, each with a
+  public source) suggests related markets on the claim form and shows on the claim page whether the
+  link is listed. An unlisted link is allowed; reviewers judge it in the pull request.
+- **`reported_by`** names up to five outlets from the outlet list. Only events whose *earliest*
+  headline came from one of them count, so the claim tests whether that outlet's scoops come before
+  the market moves. The outlets are frozen with the claim, which is what stops anyone from picking,
+  afterwards, the one source out of many that happened to look prophetic.
+- **`analyst`** says an AI system wrote the claim (its name, model and version, and optionally a
+  hash of its prompt or configuration). The person in `registered_by` still opens the pull request
+  and answers for it. The claim is reviewed, frozen and graded like any other; the scoreboard also
+  keeps a separate record per analyst.
+
+## Before the news (priced in already?)
+
+Every backtest also measures the claim's statistic over the 5 trading days *before* day 0, against
+the same fitted normal as the event window (the estimation window ends 10 days before day 0, so
+the two never overlap). If prices had already moved, the claim may be about something else: a
+leak, a rumour, or a market that saw the news coming. The claim page says which of these it looks
+like ("No clear movement before the news", "Part of the move came before the news", "Most of the
+move came before the news"), with the interval. It is a description and never part of a grade.
+
 ## Placebo and controls
 
 `clm_placebo_random_dates_*` tests random dates, where nothing should show up; if it is ever
@@ -145,7 +173,8 @@ prices.
 ## What this cannot tell you
 
 Whether a pattern will persist; why it happens (an event study measures behavior around dates, not
-mechanism); anything finer than a day; or much from a thin sample (the site shows the wide intervals). Long-horizon check-ins (months to years) are descriptive: over long windows the market
+mechanism); anything finer than a day (1-minute crypto prices are now being saved, see the README,
+but nothing is graded on them yet); or much from a thin sample (the site shows the wide intervals). Long-horizon check-ins (months to years) are descriptive: over long windows the market
 model's errors pile up and many other things happen, so they are never graded. Nothing here is
 investment advice.
 

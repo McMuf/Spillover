@@ -32,6 +32,11 @@ const PARTS: { name: string; does: string; why: string }[] = [
     why: "Only derived statistics are stored or shown, never raw prices, which respects the providers' terms. A new source is one small function.",
   },
   {
+    name: "Minute store",
+    does: "Saves 1-minute crypto perpetual-futures candles from Hyperliquid's free API as one Parquet file per market per month, kept on a GitHub release and read in place with DuckDB.",
+    why: "The API keeps only about 3.5 days, so history exists only if it is saved as it happens. Markets that trade all week get a 24/7 calendar; sources whose terms forbid sharing go to private storage instead.",
+  },
+  {
     name: "Event feed",
     does: "Scheduled releases from official calendars, company events from SEC 8-K item numbers, and headline metadata (title, link, outlet, time).",
     why: "An event is dated by the first New York session that could react to it. One story from fifteen outlets is one event, not fifteen.",
@@ -68,6 +73,7 @@ const JOBS: [string, string, string][] = [
   ["comment", "After check", "Reads a pull request's files as plain text with trusted code and posts one feasibility comment. Never runs the pull request's code."],
   ["register", "A merged claim", "Stamps the registration time on the files that push added."],
   ["ingest", "Schedule", "Builds the price cache, adds new events, freezes predictions."],
+  ["minutes", "Every 6 hours", "Saves new 1-minute crypto candles to the minute-data release. Never writes to main."],
   ["stamp", "Schedule", "Verifies the ledger's hashes and requests or upgrades timestamp proofs."],
   ["score", "Weekdays", "Grades closed windows against real prices and rebuilds the scoreboard data."],
   ["site", "Hourly and on every merge", "Fetches the latest headlines and icons, builds the site and deploys it to GitHub Pages."],

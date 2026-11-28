@@ -28,7 +28,7 @@ import { claimStat, dirText, intervalText, pct, scoreboardRow, venueLabel, windo
 import { challengeTemplate, newFileUrl, replicationTemplate } from "../lib/lanes";
 import { entryNumbers, stampTime } from "../lib/ledger";
 import { factorNames } from "../lib/paths";
-import { categoryOf, eventHeadline, highlightTerms, shortHeadline, whatPastDataSays, whatWeTest } from "../lib/plain";
+import { beforeTheNews, categoryOf, eventHeadline, highlightTerms, outletsText, relationText, shortHeadline, whatPastDataSays, whatWeTest } from "../lib/plain";
 
 // The charting library is large, so it loads only when the Evidence tab is opened.
 const TONE: Record<Direction, "up" | "down" | "neutral"> = { up: "up", down: "down", flat: "neutral" };
@@ -48,6 +48,9 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
   const c = item.claim;
   const b = item.backtest;
   const verdict = whatPastDataSays(item);
+  const before = beforeTheNews(item);
+  const link = relationText(item);
+  const outlets = outletsText(item);
   const row = scoreboardRow(site.scoreboard.claims, c.id);
   const recent = [...(b?.events ?? [])].sort((x, y) => y.event_date.localeCompare(x.event_date)).slice(0, 4);
   const findEvent = (id: string) => site.events.find((e) => e.event_id === id);
@@ -68,6 +71,11 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
           <li>
             <strong>What the past data says.</strong> {verdict.headline}. {verdict.detail}
           </li>
+          {before && (
+            <li>
+              <strong>Before the news.</strong> {before.headline}. {before.detail}
+            </li>
+          )}
           <li>
             <strong>What would prove it wrong.</strong> {clean(c.falsifier)}
           </li>
@@ -77,7 +85,16 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
         <blockquote className="border-l-2 border-line pl-4 text-[16px] leading-relaxed">{clean(c.statement)}</blockquote>
         <p className="mt-2 text-xs text-muted">
           <span className="font-mono">{c.id}</span>
-          {", by "}<PersonLink handle={c.registered_by} />
+          {c.analyst ? (
+            <>
+              {", written by the AI analyst "}
+              <span className="font-semibold text-fg">{c.analyst.name}</span>
+              {` (${c.analyst.model}, ${c.analyst.version}), submitted by `}
+            </>
+          ) : (
+            ", by "
+          )}
+          <PersonLink handle={c.registered_by} />
           {c.registered_at !== "set_by_ci_on_merge" ? `, frozen ${c.registered_at.slice(0, 10)}` : ", not registered yet"}
         </p>
 
@@ -118,6 +135,26 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
             {c.baseline === "factor_only" ? ` (${factorNames(c).join(" + ")})` : ""}
           </Row>
           <Row label="Measure">{c.measure.replace(/_/g, " ")}</Row>
+          {link && (
+            <Row label="Second-order link">
+              {link}
+              {". "}
+              {item.relation_source ? (
+                <a href={item.relation_source.source} className="underline" rel="noopener noreferrer" target="_blank">
+                  On the reviewed list
+                </a>
+              ) : (
+                <span className="text-muted">Not on the reviewed list yet</span>
+              )}
+            </Row>
+          )}
+          {outlets && <Row label="Counts stories first reported by">{outlets}</Row>}
+          {b?.priced_in && b.priced_in.n_events >= 2 && (
+            <Row label={`Before the news (${b.priced_in.pre_days} days)`}>
+              <span className={claimStat(c.measure, b.priced_in.mean).cls}>{claimStat(c.measure, b.priced_in.mean).text}</span>{" "}
+              <span className="text-muted">{intervalText(b.priced_in.ci_lo, b.priced_in.ci_hi, c.measure)}</span>
+            </Row>
+          )}
           {b ? (
             <>
               <Row label="Backtest estimate">

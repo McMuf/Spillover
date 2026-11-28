@@ -15,6 +15,10 @@ export interface ClaimForm {
   measure: "abnormal_return" | "abs_excess_return";
   /** The claim this one answers, if it is a counter-claim or a refinement. */
   respondsTo: { claim: string; stance: "counter" | "refine" } | null;
+  /** Second-order claims: how the market relates to the companies in the news (TSM as a supplier). */
+  relation: "supplier" | "customer" | "competitor" | "peer" | "cross_asset" | null;
+  /** Count only stories these outlets reported first (their domains). Empty: every source. */
+  reportedBy: string[];
   minEvents: number;
   falsifier: string;
   handle: string;
@@ -32,6 +36,8 @@ export const EMPTY_FORM: ClaimForm = {
   baseline: "factor_only",
   measure: "abnormal_return",
   respondsTo: null,
+  relation: null,
+  reportedBy: [],
   minEvents: 8,
   falsifier: "",
   handle: "",
@@ -68,6 +74,8 @@ export function toYaml(f: ClaimForm): string {
     `baseline: ${f.baseline}`,
     ...(f.measure === "abs_excess_return" ? ["measure: abs_excess_return"] : []),
     ...(f.respondsTo ? [`responds_to: {claim: ${f.respondsTo.claim}, stance: ${f.respondsTo.stance}}`] : []),
+    ...(f.relation ? [`relation: ${f.relation}`] : []),
+    ...(f.reportedBy.length ? [`reported_by: [${f.reportedBy.join(", ")}]`] : []),
     "",
     `success: {spillover_ci_excludes_zero: true, min_forward_events: ${f.minEvents}}`,
     "",

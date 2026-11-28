@@ -26,6 +26,7 @@ from scipy import stats as scipy_stats
 from statsmodels.stats.multitest import multipletests
 
 from spillover.data import DataError, MarketData
+from spillover.ingest.outlets import from_outlet
 from spillover.models import Claim
 
 EST_LEN = 120  # trading days in the estimation window
@@ -52,11 +53,20 @@ class EventStat:
 
 
 def matching_events(claim: Claim, data: MarketData) -> pl.DataFrame:
-    """Events of the claim's type about its trigger entities. An event counts once."""
+    """Events of the claim's type about its trigger entities. An event counts once.
+
+    A claim with ``reported_by`` keeps only stories that one of those outlets reported first: an
+    event's ``source`` is the link of its earliest headline, so the outlet broke the story.
+    """
     ev = data.events
-    return ev.filter(
+    matched = ev.filter(
         (ev["event_type"] == claim.event_type) & ev["entity"].is_in(claim.trigger_entities)
     ).unique(subset="event_id", keep="first", maintain_order=True)
+    if claim.reported_by:
+        outlets = list(claim.reported_by)
+        keep = [from_outlet(str(src), outlets) for src in matched["source"].to_list()]
+        matched = matched.filter(pl.Series(keep, dtype=pl.Boolean))
+    return matched
 
 
 def contaminated_days(data: MarketData, event_type: str, end_offset: int) -> BoolArray:
@@ -104,8 +114,14 @@ def compute_stat(
     baseline: Baseline,
     measure: Measure,
     drop: BoolArray | None = None,
+    offset: int = 0,
 ) -> tuple[float, float, float, tuple[float, ...]]:
     """Return (car, value, alpha, betas) for one event. Caller must check ``has_history``.
+
+    The window covers ``end_offset + 1`` days starting ``offset`` days from day 0 (0: the event
+    window; negative: days before the news, for the priced-in check). The baseline is always
+    fitted on the event's own estimation window, so both windows are judged against the same
+    normal.
 
     ``car`` is the cumulative abnormal return over the window. ``value`` is the statistic that is
     tested, centered so that 0 means "no effect":
@@ -120,7 +136,9 @@ def compute_stat(
     ... + beta_k * f_k, fitted by OLS on the clean estimation days (``drop`` marks days left out).
     """
     est = estimation_days(day0, drop)
-    win = slice(day0, day0 + end_offset + 1)
+    win = slice(day0 + offset, day0 + offset + end_offset + 1)
+    if offset < 0 and day0 + offset <= int(est[-1]):
+        raise DataError("a window before the event may not overlap the estimation window")
     xm = _as_matrix(x)
 
     if baseline == "factor_only":
@@ -204,6 +222,88 @@ def fdr_adjust(p_values: list[float]) -> list[float]:
     return [float(q) for q in multipletests(p_values, method="fdr_bh")[1]]
 
 
+# --- priced in already? the same statistic over the days just before the news (descriptive) -------
+
+PRE_DAYS = 5  # trading days before day 0; well clear of the estimation window (EST_GAP = 10)
+
+
+@dataclass(frozen=True)
+class PricedIn:
+    """How much the market moved in the days *before* the news. Descriptive, never graded.
+
+    If prices had already moved, the claim may be about something else: a leak, a rumour, or a
+    market that saw the news coming. Measured exactly like the claim's own statistic, against the
+    same fitted normal, over the ``pre_days`` trading days before day 0.
+    """
+
+    pre_days: int
+    n_events: int
+    mean: float
+    lo: float
+    hi: float
+    event_mean: float  # the claim's statistic over its own window, for comparison
+    share_before: float | None  # abnormal_return only: pre / (pre + event) when both point one way
+    verdict: str
+
+
+def priced_in_verdict(claim: Claim, n: int, pre: MeanTest, share: float | None) -> str:
+    if n < 2:
+        return "Not enough events to look at the days before the news"
+    if not (pre.lo > 0 or pre.hi < 0):
+        return "No clear movement before the news"
+    if claim.measure == "abs_excess_return":
+        if pre.mean > 0:
+            return "Prices were already unusually active before the news"
+        return "Prices were unusually quiet before the news"
+    sign = 1.0 if claim.expected_sign == "positive" else -1.0
+    if sign * pre.mean < 0:
+        return "Prices drifted the other way before the news"
+    if share is not None and share >= 0.5:
+        return "Most of the move came before the news: the market had it already"
+    return "Part of the move came before the news"
+
+
+def priced_in(
+    claim: Claim,
+    y: FloatArray,
+    x: FloatArray | None,
+    stats: list[EventStat],
+    drop: BoolArray | None,
+) -> PricedIn:
+    values: list[float] = []
+    for s in stats:
+        try:
+            values.append(
+                compute_stat(
+                    y,
+                    x,
+                    s.day0,
+                    PRE_DAYS - 1,
+                    claim.baseline,
+                    claim.measure,
+                    drop,
+                    offset=-PRE_DAYS,
+                )[1]
+            )
+        except DataError:
+            continue
+    pre = mean_test(np.array(values, dtype=np.float64))
+    event_mean = float(np.mean([s.value for s in stats])) if stats else float("nan")
+    share: float | None = None
+    if claim.measure == "abnormal_return" and len(values) >= 2 and pre.mean * event_mean > 0:
+        share = pre.mean / (pre.mean + event_mean)
+    return PricedIn(
+        pre_days=PRE_DAYS,
+        n_events=len(values),
+        mean=pre.mean,
+        lo=pre.lo,
+        hi=pre.hi,
+        event_mean=event_mean,
+        share_before=share,
+        verdict=priced_in_verdict(claim, len(values), pre, share),
+    )
+
+
 @dataclass(frozen=True)
 class BacktestReport:
     claim_id: str
@@ -228,6 +328,7 @@ class BacktestReport:
     p_value: float
     verdict: str
     events: list[EventStat]
+    priced_in: PricedIn | None = None
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -383,6 +484,7 @@ def run_backtest(claim: Claim, data: MarketData) -> BacktestReport:
         p_value=boot.p_value,
         verdict=backtest_verdict(boot.mean, boot.lo, boot.hi, len(stats), claim),
         events=stats,
+        priced_in=priced_in(claim, y, x, stats, drop),
     )
 
 

@@ -31,6 +31,7 @@ from spillover.eventstudy import (
     Baseline,
     HorizonStat,
     Measure,
+    PricedIn,
     WindowPath,
     compute_stat,
     contaminated_days,
@@ -55,6 +56,7 @@ from spillover.ledger import (
 )
 from spillover.models import Claim, superseded_ids
 from spillover.placebo_events import BACKTEST_ONLY_PREFIX
+from spillover.relations import Relation, supporting
 from spillover.replicate import load_result, result_path
 from spillover.rules_extractor import COMPANIES_FILE, RulesExtractor
 from spillover.scoreboard import build_scoreboard
@@ -123,6 +125,23 @@ class Contributor(_M):
     calibration: list[CalibrationBin]
 
 
+class AnalystRecord(_M):
+    """An AI analyst's track record, kept apart from the people's (claims with an ``analyst``)."""
+
+    name: str
+    models: list[str]
+    operators: list[str]  # the people who opened its pull requests
+    claims_registered: int
+    claims_with_verdict: int
+    share_supported: float | None
+    effective_events: int
+    hit_rate: float | None
+    hit_rate_ci: tuple[float, float] | None
+    small_sample: bool
+    small_sample_note: str | None
+    calibration: list[CalibrationBin]
+
+
 class PlaceboInfo(_M):
     claims: list[str]
     alert: bool
@@ -137,6 +156,7 @@ class Scoreboard(_M):
     synthetic: bool
     claims: list[ScoreboardClaim]
     contributors: list[Contributor]
+    analysts: list[AnalystRecord]
     calibration: list[CalibrationBin]
     placebo: PlaceboInfo
     notes: list[str]
@@ -176,6 +196,19 @@ class Backtest(_M):
     events: list[EventStatOut]
     # Check-ins over longer horizons (1 week to 5 years), from past events. Descriptive only.
     horizons: list[HorizonOut]
+    # Did prices move before the news? Same statistic over the days before day 0. Descriptive only.
+    priced_in: PricedInOut | None
+
+
+class PricedInOut(_M):
+    pre_days: int
+    n_events: int
+    mean: float | None
+    ci_lo: float | None
+    ci_hi: float | None
+    event_mean: float | None
+    share_before: float | None
+    verdict: str
 
 
 class Chart(_M):
@@ -279,6 +312,8 @@ class SiteClaim(_M):
     superseded_by: str | None
     # Claims written in answer to this one (counter-claims and refinements), each graded on its own.
     responses: list[ResponseOut]
+    # For a second-order claim: the reviewed link it relies on, or None when it is not listed.
+    relation_source: Relation | None
 
 
 class EventClaimStat(_M):
@@ -475,6 +510,7 @@ class SiteData(_M):
     headlines: list[LiveHeadline]  # latest general news (GDELT), display only
     community: Community  # questions and discussion counts (GitHub Discussions), display only
     icons: SiteIcons  # real icons stored with the site, so nothing shows a placeholder
+    relations: list[Relation]  # reviewed second-order links (labels/relations.csv)
 
 
 EMPTY_COMMUNITY = Community(ask_category=None, questions=[], threads=[], fetched_at=None)
@@ -783,6 +819,20 @@ def _backtest(r: BacktestReport, horizons: list[HorizonStat] | None = None) -> B
             for e in r.events
         ],
         horizons=[_horizon(h) for h in horizons or []],
+        priced_in=_priced_in(r.priced_in) if r.priced_in else None,
+    )
+
+
+def _priced_in(p: PricedIn) -> PricedInOut:
+    return PricedInOut(
+        pre_days=p.pre_days,
+        n_events=p.n_events,
+        mean=_f(p.mean),
+        ci_lo=_f(p.lo),
+        ci_hi=_f(p.hi),
+        event_mean=_f(p.event_mean),
+        share_before=_f(p.share_before) if p.share_before is not None else None,
+        verdict=p.verdict,
     )
 
 
@@ -946,6 +996,7 @@ def build_site_data(
     today: date | None = None,
     headlines: list[LiveHeadline] | None = None,
     community: Community | None = None,
+    relations: list[Relation] | None = None,
 ) -> SiteData:
     """``claims`` pairs each claim with its raw YAML text (shown on the claim page)."""
     board = Scoreboard.model_validate(build_scoreboard([c for c, _ in claims], outcomes_root))
@@ -958,6 +1009,7 @@ def build_site_data(
     event_to_claims: dict[str, list[str]] = {}
 
     replaced = superseded_ids([c for c, _ in claims])
+    links = relations or []
     responses_to: dict[str, list[ResponseOut]] = {}
     for c, _ in sorted(claims, key=lambda p: p[0].id):
         if c.responds_to is not None:
@@ -1015,6 +1067,13 @@ def build_site_data(
                 replications=replications_by_claim.get(claim.id, []),
                 superseded_by=latest[claim.id.rsplit("_v", 1)[0]] if claim.id in replaced else None,
                 responses=responses_to.get(claim.id, []),
+                relation_source=(
+                    supporting(
+                        links, claim.trigger_entities, claim.instrument.members, claim.relation
+                    )
+                    if claim.relation
+                    else None
+                ),
             )
         )
 
@@ -1067,6 +1126,7 @@ def build_site_data(
         headlines=headlines or [],
         community=community or EMPTY_COMMUNITY,
         icons=EMPTY_ICONS,
+        relations=links,
     )
 
 

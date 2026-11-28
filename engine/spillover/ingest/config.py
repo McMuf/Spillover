@@ -27,9 +27,11 @@ class DataSettings(_Strict):
 
 class SeriesSpec(_Strict):
     symbol: Annotated[str, Field(pattern=r"^[A-Za-z0-9._-]+$")]
-    provider: Literal["fred", "csv", "alias", "alphavantage", "tiingo"]
-    id: str | None = None  # FRED series id, or the ticker for alphavantage and tiingo
-    path: Path | None = None  # CSV file you exported yourself
+    provider: Literal["fred", "csv", "alias", "alphavantage", "tiingo", "minutes"]
+    # FRED series id; the ticker for alphavantage and tiingo; "<source>/<market>" for minutes
+    # (for example "hyperliquid/BTC": daily closes, every day of the week, from the minute store)
+    id: str | None = None
+    path: Path | None = None  # CSV file you exported yourself; for minutes, the store folder
     of: str | None = None  # alias: copy another symbol's returns (for example MKT = SPX)
 
     @model_validator(mode="after")
@@ -38,6 +40,7 @@ class SeriesSpec(_Strict):
             "fred": self.id,
             "alphavantage": self.id,
             "tiingo": self.id,
+            "minutes": self.id,
             "csv": self.path,
             "alias": self.of,
         }[self.provider]
@@ -46,10 +49,15 @@ class SeriesSpec(_Strict):
                 "fred": "id",
                 "alphavantage": "id",
                 "tiingo": "id",
+                "minutes": "id",
                 "csv": "path",
                 "alias": "of",
             }[self.provider]
             raise ValueError(f"provider '{self.provider}' needs '{field}'")
+        if self.provider == "minutes" and (self.id is None or self.id.count("/") != 1):
+            raise ValueError(
+                "provider 'minutes' needs id = '<source>/<market>', e.g. hyperliquid/BTC"
+            )
         return self
 
 

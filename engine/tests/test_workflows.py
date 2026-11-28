@@ -244,3 +244,15 @@ def test_the_site_build_stores_real_icons_and_keeps_them_between_builds() -> Non
         i for i, st in enumerate(build) if st in caches and st["with"]["path"] == "data/icons"
     )
     assert icons_at < build.index(export)
+
+
+def test_the_minute_collector_writes_only_to_its_release_and_only_public_files() -> None:
+    wf = load(ROOT / ".github" / "workflows" / "minutes.yml")
+    assert wf["_triggers"] <= {"schedule", "workflow_dispatch"}, "never on push or pull_request"
+    assert wf["permissions"] == {"contents": "write"}
+    for job in wf["jobs"].values():
+        assert "github.repository ==" in job["if"], "forks must never run it"
+    scripts = "\n".join(st.get("run", "") for _, st in steps(wf))
+    assert "git push" not in scripts and "git commit" not in scripts, "never writes to main"
+    upload = next(st["run"] for _, st in steps(wf) if "gh release upload" in st.get("run", ""))
+    assert "--license public" in upload, "only files whose terms allow it reach the release"

@@ -77,6 +77,17 @@ jobs:
       # The steps below still run if headline extraction failed (that failure already turns the
       # run red), so a headline problem never stops calendar and placebo predictions. They never
       # run on a ledger that failed verification.
+      # Daily closes for crypto series (provider "minutes") come from the minute store that
+      # minutes.yml keeps on the "minute-data" release. Soft: without it those series are skipped.
+      - name: Download the minute store
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data/minutes
+          gh release download minute-data --pattern "*.parquet" --dir data/minutes --clobber
+
       - name: Build the price and event cache (derived returns only, not committed)
         id: prices
         if: ${{ !cancelled() && steps.verify.outcome == 'success' && steps.placebo.outcome == 'success' }}

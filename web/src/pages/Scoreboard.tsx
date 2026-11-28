@@ -132,6 +132,43 @@ function Board({ site }: { site: SiteData }) {
         )}
       </Card>
 
+      <Card title="AI analysts" stamp={stamp} id="ai-h" kicker={{ icon: "bolt", label: "Automated authors, graded the same way" }}>
+        <p className="text-sm text-muted">
+          An AI analyst writes general claims about kinds of news, a person submits them, and they are frozen and graded by
+          exactly the same rules as everyone else&apos;s. Its record is kept here on its own, so its calls can be judged apart.
+        </p>
+        {sb.analysts.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">No AI analyst has a registered claim yet.</p>
+        ) : (
+          <ul className="mt-2">
+            {sb.analysts.map((a) => (
+              <li key={a.name} className="border-t border-line py-4 first:border-t-0">
+                <h3 className="text-lg font-bold">{a.name}</h3>
+                <p className="text-xs text-muted">
+                  {a.models.join(", ")} · submitted by {a.operators.map((h, i) => (
+                    <span key={h}>{i > 0 ? ", " : ""}<PersonLink handle={h} className="hover:underline" /></span>
+                  ))}
+                </p>
+                <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+                  {[
+                    ["Claims", String(a.claims_registered)],
+                    ["Supported", plainPct(a.share_supported)],
+                    ["Hit rate", plainPct(a.hit_rate)],
+                  ].map(([k, v]) => (
+                    <div key={k} className="bg-surface-alt px-2 py-3">
+                      <dt className="text-xs text-muted">{k}</dt>
+                      <dd className="text-xl font-extrabold">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-2 text-xs text-muted">{a.effective_events} effective events</p>
+                {a.small_sample_note && <p className="mt-1 text-xs text-notice-fg" role="note">{a.small_sample_note}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
       <Card title="Calibration" stamp={stamp} id="cal-h" kicker={{ icon: "scale", label: "Stated confidence against results" }}>
         <CalibrationPlot bins={sb.calibration} />
       </Card>

@@ -44,7 +44,15 @@ from spillover.ingest.gdelt import save_cache as save_gdelt_cache
 from spillover.ingest.gkg import fetch_recent as fetch_gkg
 from spillover.ingest.headline_run import HeadlineSummary, run_headlines
 from spillover.ingest.headlines import FeedError
-from spillover.ingest.http import FetchError, http_get, http_get_bytes, redact, sec_fetcher
+from spillover.ingest.http import (
+    FetchError,
+    http_get,
+    http_get_bytes,
+    http_post_json,
+    redact,
+    sec_fetcher,
+)
+from spillover.ingest.hyperliquid import HyperliquidError
 from spillover.ingest.icons import ICON_DIR
 from spillover.ingest.icons import resolve as resolve_icons
 from spillover.ingest.outlet_feeds import fetch_outlet_headlines
@@ -60,12 +68,20 @@ from spillover.lanes import (
     load_replication,
 )
 from spillover.ledger import LedgerError, predict, verify_ledger
+from spillover.minutes import (
+    MINUTES_DIR,
+    MinuteError,
+    collect_hyperliquid,
+    coverage,
+    files_for,
+)
 from spillover.models import Claim, ClaimError, claim_files, claim_json_schema, load_claim
 from spillover.placebo import placebo_rejection_rate
 from spillover.placebo_events import PLACEBO_DIR, ensure_future_draws
 from spillover.pr_bot import BotError, make_request
 from spillover.pr_bot import run as run_pr_bot
 from spillover.register import register_claims, stamp_challenges, stamp_replications
+from spillover.relations import RelationError, load_relations, supporting
 from spillover.replicate import RESULTS_DIR, run_pending
 from spillover.report import format_report
 from spillover.rules_extractor import COMPANIES_FILE, RulesExtractor
@@ -204,6 +220,21 @@ def validate(
             typer.echo(f"{path}: {problem}", err=True)
         else:
             typer.echo(f"ok  {ident}")
+    # The reviewed second-order links must load; a claim relying on an unlisted link is allowed
+    # (reviewers check it in the pull request) but is pointed out.
+    try:
+        links = load_relations()
+    except RelationError as exc:
+        failures += 1
+        typer.echo(str(exc), err=True)
+        links = []
+    for c in claims.values():
+        if c.relation and not supporting(
+            links, c.trigger_entities, c.instrument.members, c.relation
+        ):
+            typer.echo(
+                f"note: {c.id} relies on a {c.relation} link that is not in labels/relations.csv"
+            )
     if failures:
         raise _fail(f"{failures} file(s) failed validation")
     typer.echo(f"{len(files)} file(s) valid")
@@ -351,8 +382,9 @@ def export_site(
             today=None if market.synthetic else datetime.now(UTC).date(),
             headlines=headlines,
             community=community,
+            relations=load_relations(),
         )
-    except (ClaimError, DataError, ScoreError, LedgerError) as exc:
+    except (ClaimError, DataError, ScoreError, LedgerError, RelationError) as exc:
         raise _fail(str(exc)) from exc
     if icons:
         site = attach_icons(site, out.parent / "icons")
@@ -986,6 +1018,93 @@ def upgrade(predictions: PredictionsOpt = DEFAULT_PREDICTIONS) -> None:
     except StampError as exc:
         raise _fail(str(exc)) from exc
     typer.echo(f"{len(summary.confirmed)} confirmed, {len(summary.pending)} still pending")
+
+
+# --- minute data (the 24/7 store) ---------------------------------------------------------------
+
+MinutesRoot = Annotated[Path, typer.Option("--root", help="Folder of minute-store files.")]
+
+
+@app.command("collect-minutes")
+def collect_minutes(
+    coins: Annotated[
+        str, typer.Option(help="Comma-separated Hyperliquid markets, for example BTC,ETH,SOL.")
+    ] = "BTC,ETH,SOL",
+    root: MinutesRoot = MINUTES_DIR,
+    changed_list: Annotated[
+        Path | None,
+        typer.Option("--changed-list", help="Also write the changed files here, one per line."),
+    ] = None,
+) -> None:
+    """Save new 1-minute perpetual-futures candles from Hyperliquid (free, no key).
+
+    The API keeps only about 3.5 days of minutes, so this runs every few hours (minutes.yml) and
+    adds what is new to monthly Parquet files. Fails only if no market could be read at all.
+    """
+    markets = [c.strip() for c in coins.split(",") if c.strip()]
+    try:
+        results = collect_hyperliquid(http_post_json, root, markets, datetime.now(UTC))
+    except (HyperliquidError, MinuteError) as exc:
+        raise _fail(str(exc)) from exc
+    changed: list[Path] = []
+    for r in results:
+        if r.error:
+            typer.echo(f"warning: {r.coin}: {redact(r.error)}", err=True)
+            continue
+        if r.lost:
+            typer.echo(
+                f"warning: {r.coin}: {r.lost} of minutes aged out of the API before this run; "
+                "that stretch stays missing",
+                err=True,
+            )
+        changed += r.changed
+        typer.echo(f"{r.coin}: {r.candles} candle(s) read, {len(r.changed)} file(s) changed")
+    if changed_list is not None:
+        changed_list.write_text("".join(f"{p}\n" for p in changed), encoding="utf-8")
+    if results and all(r.error for r in results):
+        raise _fail("no market could be read")
+
+
+@app.command("minutes-files")
+def minutes_files(
+    license: Annotated[
+        str, typer.Option(help="'public' (may go on the public release) or 'restricted'.")
+    ],
+    root: MinutesRoot = MINUTES_DIR,
+    only: Annotated[
+        Path | None,
+        typer.Option("--only", help="Limit to the files listed in this file (one per line)."),
+    ] = None,
+) -> None:
+    """List store files whose source's terms allow this kind of storage (used before uploads)."""
+    if license not in ("public", "restricted"):
+        raise _fail("license must be 'public' or 'restricted'")
+    listed: list[Path] | None = None
+    if only is not None:
+        names = only.read_text(encoding="utf-8").splitlines() if only.exists() else []
+        listed = [Path(n) for n in names if n.strip()]
+    try:
+        files = files_for(root, "public" if license == "public" else "restricted", listed)
+    except MinuteError as exc:
+        raise _fail(str(exc)) from exc
+    for f in files:
+        typer.echo(str(f))
+
+
+@app.command("minutes-coverage")
+def minutes_coverage(root: MinutesRoot = MINUTES_DIR) -> None:
+    """What the minute store holds: each file's first and last minute, size and gaps."""
+    try:
+        rows = coverage(root)
+    except MinuteError as exc:
+        raise _fail(str(exc)) from exc
+    for r in rows:
+        typer.echo(
+            f"{r.file}: {r.first:%Y-%m-%d %H:%M} to {r.last:%Y-%m-%d %H:%M} UTC, "
+            f"{r.minutes} minute(s), {r.gaps} gap(s)"
+        )
+    if not rows:
+        typer.echo(f"no minute files in {root}")
 
 
 if __name__ == "__main__":  # pragma: no cover

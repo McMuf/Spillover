@@ -106,6 +106,22 @@ symbol = "CRWD"  # CrowdStrike (clm_acquisition_announced_crwd_up_v1)
 provider = "tiingo"
 id = "CRWD"
 
+# --- Crypto (daily closes from the minute store, every day of the week) ---------------------------
+# minutes.yml saves 1-minute Hyperliquid perpetual-futures candles to the "minute-data" release;
+# ingest.yml downloads them, and each UTC day's last close becomes that day's price (days missing
+# more than 10% of their minutes are left out). The engine needs about 200 days of history before
+# a series can be used, so these stay off until roughly June 2027. Uncomment then.
+#
+# [[series]]
+# symbol = "BTC"
+# provider = "minutes"
+# id = "hyperliquid/BTC"
+#
+# [[series]]
+# symbol = "ETH"
+# provider = "minutes"
+# id = "hyperliquid/ETH"
+
 # --- Single stocks (Alpha Vantage, adjusted daily closes) -----------------------------------------
 # Off until the repository secret ALPHAVANTAGE_API_KEY exists. Its free tier (25 requests a day,
 # 100 days of history) is too small: the engine needs about 130 trading days before each event, and

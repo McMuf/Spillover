@@ -1,7 +1,8 @@
-"""Minimal HTTP GET with a pluggable fetcher, so tests never touch the network."""
+"""Minimal HTTP GET (and a JSON POST) with pluggable fetchers, so tests never touch the network."""
 
 from __future__ import annotations
 
+import json
 import re
 import urllib.error
 import urllib.parse
@@ -114,6 +115,34 @@ def http_get(
     if len(body) > MAX_BYTES:
         raise FetchError(f"GET {redact(url)} refused: response larger than {MAX_BYTES // 2**20} MB")
     return _decompress(body, encoding, url).decode("utf-8", errors="replace")
+
+
+def http_post_json(
+    url: str, payload: Mapping[str, Any], timeout: float = 30.0, opener: Any = None
+) -> str:
+    """POST a JSON body over https and return the response text (for JSON APIs such as
+    Hyperliquid's public info endpoint). Same limits as ``http_get``; nothing secret is sent."""
+    if urllib.parse.urlsplit(url).scheme != "https":
+        raise FetchError(f"POST {redact(url)} refused: only https is allowed")
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"User-Agent": USER_AGENT, "Content-Type": "application/json"},
+        method="POST",
+    )
+    opener = opener or urllib.request.build_opener(SafeRedirects)
+    try:
+        with opener.open(request, timeout=timeout) as response:
+            body: bytes = response.read(MAX_BYTES + 1)
+    except FetchError:
+        raise
+    except urllib.error.HTTPError as exc:
+        raise FetchError(f"POST {redact(url)} failed: HTTP {exc.code}") from None
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise FetchError(f"POST {redact(url)} failed: {redact(str(exc))}") from None
+    if len(body) > MAX_BYTES:
+        raise FetchError(f"POST {redact(url)} refused: larger than {MAX_BYTES // 2**20} MB")
+    return body.decode("utf-8", errors="replace")
 
 
 SEC_ORG_NAME = "Spillover Research Project"

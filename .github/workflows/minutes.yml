@@ -1,0 +1,118 @@
+name: minutes
+
+# Saves 1-minute perpetual-futures candles from Hyperliquid's public API (free, no key) into the
+# minute store: one Parquet file per market per month, kept as assets on the "minute-data" release.
+#
+# Why a schedule: the API keeps only about 3.5 days of minutes, so history exists only if it is
+# saved as it happens. Every 6 hours leaves a wide margin; a stretch the API no longer has is
+# reported in the log and stays missing (it is never filled in with guesses).
+#
+# Where files go depends on each source's terms (engine/spillover/minutes.py):
+#   - public sources -> the public "minute-data" release of this repository (no account needed)
+#   - restricted sources -> private Cloudflare R2 storage, only once these repository secrets exist:
+#       R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_ENDPOINT (https://<account>.r2.cloudflarestorage.com)
+#       and R2_BUCKET. Without them, restricted files are never uploaded anywhere.
+#
+# Writes only to the release, never to main. Turn it off with the repository variable
+# MINUTES_ENABLED=false. It never runs pull-request code: scheduled and manual runs only.
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write # create the release and upload its assets
+
+concurrency:
+  group: minute-data
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: github.repository == 'McMuf/Spillover' && vars.MINUTES_ENABLED != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE: minute-data
+      ROOT: data/minutes
+      COINS: BTC,ETH,SOL
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install
+        run: uv sync
+
+      # Private storage is used only once its secrets exist; this step only says whether they do.
+      - name: Is private storage set up?
+        id: r2
+        env:
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          if [ -n "$R2_BUCKET" ]; then echo "enabled=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Make sure the data release exists
+        run: |
+          if ! gh release view "$RELEASE" >/dev/null 2>&1; then
+            gh release create "$RELEASE" --prerelease --title "Minute data" \
+              --notes "1-minute candles saved by the minutes workflow: one Parquet file per market per month (<source>__<market>__<YYYY-MM>.parquet). Public sources only. Read them with DuckDB; see the README."
+          fi
+
+      # Start from what is already saved for this month and last month (a run near midnight on
+      # the 1st still adds to last month). Download only names that exist, and fail on any error:
+      # a half-downloaded store must never overwrite a full file.
+      - name: Download this month's and last month's files
+        run: |
+          mkdir -p "$ROOT"
+          this=$(date -u +%Y-%m)
+          last=$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)
+          gh release view "$RELEASE" --json assets -q '.assets[].name' > "$RUNNER_TEMP/assets.txt"
+          grep -E "__(${this}|${last})\.parquet$" "$RUNNER_TEMP/assets.txt" > "$RUNNER_TEMP/want.txt" || true
+          while read -r name; do
+            gh release download "$RELEASE" --pattern "$name" --dir "$ROOT" --clobber
+          done < "$RUNNER_TEMP/want.txt"
+          echo "downloaded $(wc -l < "$RUNNER_TEMP/want.txt") file(s)"
+
+      - name: Download restricted files from private storage
+        if: ${{ steps.r2.outputs.enabled == 'true' }}
+        env:
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          this=$(date -u +%Y-%m)
+          last=$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)
+          aws s3 cp "s3://$R2_BUCKET/minutes/" "$ROOT/" --recursive --endpoint-url "$R2_ENDPOINT" \
+            --exclude "*" --include "*__${this}.parquet" --include "*__${last}.parquet"
+
+      - name: Collect new candles
+        run: uv run spillover collect-minutes --root "$ROOT" --coins "$COINS" --changed-list "$RUNNER_TEMP/changed.txt"
+
+      # Only files this run changed, and only those whose source allows public storage.
+      - name: Upload changed public files to the release
+        run: |
+          uv run spillover minutes-files --license public --root "$ROOT" --only "$RUNNER_TEMP/changed.txt" > "$RUNNER_TEMP/public.txt"
+          if [ ! -s "$RUNNER_TEMP/public.txt" ]; then echo "nothing new"; exit 0; fi
+          xargs -a "$RUNNER_TEMP/public.txt" gh release upload "$RELEASE" --clobber
+          uv run spillover minutes-coverage --root "$ROOT"
+
+      - name: Upload changed restricted files to private storage
+        if: ${{ steps.r2.outputs.enabled == 'true' }}
+        env:
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          uv run spillover minutes-files --license restricted --root "$ROOT" --only "$RUNNER_TEMP/changed.txt" > "$RUNNER_TEMP/private.txt"
+          while read -r f; do
+            aws s3 cp "$f" "s3://$R2_BUCKET/minutes/$(basename "$f")" --endpoint-url "$R2_ENDPOINT"
+          done < "$RUNNER_TEMP/private.txt"

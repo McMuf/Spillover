@@ -1,5 +1,166 @@
 {
   "$defs": {
+    "Analyst": {
+      "additionalProperties": false,
+      "description": "An automated author: an AI analyst whose claims are graded like anyone else's.\n\nThe person in ``registered_by`` opened the pull request and answers for it; this block says\nwhich system wrote the claim, so its record can be read on its own. ``config_sha256`` is an\noptional hash of the prompt or configuration that produced it, so the exact setup is pinned.",
+      "properties": {
+        "config_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Config Sha256"
+        },
+        "model": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z0-9][a-z0-9-]{1,38}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "model",
+        "version",
+        "config_sha256"
+      ],
+      "title": "Analyst",
+      "type": "object"
+    },
+    "AnalystRecord": {
+      "additionalProperties": false,
+      "description": "An AI analyst's track record, kept apart from the people's (claims with an ``analyst``).",
+      "properties": {
+        "calibration": {
+          "items": {
+            "$ref": "#/$defs/CalibrationBin"
+          },
+          "title": "Calibration",
+          "type": "array"
+        },
+        "claims_registered": {
+          "title": "Claims Registered",
+          "type": "integer"
+        },
+        "claims_with_verdict": {
+          "title": "Claims With Verdict",
+          "type": "integer"
+        },
+        "effective_events": {
+          "title": "Effective Events",
+          "type": "integer"
+        },
+        "hit_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Hit Rate"
+        },
+        "hit_rate_ci": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Hit Rate Ci"
+        },
+        "models": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Models",
+          "type": "array"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "operators": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Operators",
+          "type": "array"
+        },
+        "share_supported": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Share Supported"
+        },
+        "small_sample": {
+          "title": "Small Sample",
+          "type": "boolean"
+        },
+        "small_sample_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Small Sample Note"
+        }
+      },
+      "required": [
+        "name",
+        "models",
+        "operators",
+        "claims_registered",
+        "claims_with_verdict",
+        "share_supported",
+        "effective_events",
+        "hit_rate",
+        "hit_rate_ci",
+        "small_sample",
+        "small_sample_note",
+        "calibration"
+      ],
+      "title": "AnalystRecord",
+      "type": "object"
+    },
     "Backtest": {
       "additionalProperties": false,
       "properties": {
@@ -111,6 +272,16 @@
           "title": "P Value",
           "type": "number"
         },
+        "priced_in": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PricedInOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "statement": {
           "title": "Statement",
           "type": "string"
@@ -146,7 +317,8 @@
         "p_value",
         "verdict",
         "events",
-        "horizons"
+        "horizons",
+        "priced_in"
       ],
       "title": "Backtest",
       "type": "object"
@@ -375,6 +547,17 @@
     "Claim": {
       "additionalProperties": false,
       "properties": {
+        "analyst": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Analyst"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "baseline": {
           "default": "factor_only",
           "enum": [
@@ -490,6 +673,43 @@
           "title": "Registered By",
           "type": "string"
         },
+        "relation": {
+          "anyOf": [
+            {
+              "enum": [
+                "supplier",
+                "customer",
+                "competitor",
+                "peer",
+                "cross_asset"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Relation"
+        },
+        "reported_by": {
+          "anyOf": [
+            {
+              "items": {
+                "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$",
+                "type": "string"
+              },
+              "maxItems": 5,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reported By"
+        },
         "responds_to": {
           "anyOf": [
             {
@@ -536,6 +756,9 @@
         "measure",
         "responds_to",
         "confidence",
+        "relation",
+        "reported_by",
+        "analyst",
         "success",
         "falsifier",
         "registered_by",
@@ -1554,6 +1777,141 @@
       "title": "PlaceboInfo",
       "type": "object"
     },
+    "PricedInOut": {
+      "additionalProperties": false,
+      "properties": {
+        "ci_hi": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ci Hi"
+        },
+        "ci_lo": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ci Lo"
+        },
+        "event_mean": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Event Mean"
+        },
+        "mean": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean"
+        },
+        "n_events": {
+          "title": "N Events",
+          "type": "integer"
+        },
+        "pre_days": {
+          "title": "Pre Days",
+          "type": "integer"
+        },
+        "share_before": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Share Before"
+        },
+        "verdict": {
+          "title": "Verdict",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pre_days",
+        "n_events",
+        "mean",
+        "ci_lo",
+        "ci_hi",
+        "event_mean",
+        "share_before",
+        "verdict"
+      ],
+      "title": "PricedInOut",
+      "type": "object"
+    },
+    "Relation": {
+      "additionalProperties": false,
+      "properties": {
+        "entity": {
+          "maxLength": 32,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Entity",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "supplier",
+            "customer",
+            "competitor",
+            "peer",
+            "cross_asset"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "note": {
+          "maxLength": 200,
+          "minLength": 10,
+          "title": "Note",
+          "type": "string"
+        },
+        "related": {
+          "maxLength": 32,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Related",
+          "type": "string"
+        },
+        "source": {
+          "maxLength": 300,
+          "pattern": "^https://",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity",
+        "related",
+        "kind",
+        "source",
+        "note"
+      ],
+      "title": "Relation",
+      "type": "object"
+    },
     "ReplicationOut": {
       "additionalProperties": false,
       "properties": {
@@ -1745,6 +2103,13 @@
     "Scoreboard": {
       "additionalProperties": false,
       "properties": {
+        "analysts": {
+          "items": {
+            "$ref": "#/$defs/AnalystRecord"
+          },
+          "title": "Analysts",
+          "type": "array"
+        },
         "as_of": {
           "anyOf": [
             {
@@ -1814,6 +2179,7 @@
         "synthetic",
         "claims",
         "contributors",
+        "analysts",
         "calibration",
         "placebo",
         "notes"
@@ -2104,6 +2470,16 @@
           "title": "Forward Log",
           "type": "array"
         },
+        "relation_source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Relation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "replications": {
           "items": {
             "$ref": "#/$defs/ReplicationOut"
@@ -2157,7 +2533,8 @@
         "challenges",
         "replications",
         "superseded_by",
-        "responses"
+        "responses",
+        "relation_source"
       ],
       "title": "SiteClaim",
       "type": "object"
@@ -2414,6 +2791,13 @@
       "title": "News",
       "type": "array"
     },
+    "relations": {
+      "items": {
+        "$ref": "#/$defs/Relation"
+      },
+      "title": "Relations",
+      "type": "array"
+    },
     "schema_version": {
       "const": 1,
       "title": "Schema Version",
@@ -2449,7 +2833,8 @@
     "upcoming",
     "headlines",
     "community",
-    "icons"
+    "icons",
+    "relations"
   ],
   "title": "Spillover site data",
   "type": "object"

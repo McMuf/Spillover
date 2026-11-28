@@ -9,6 +9,7 @@ website keeps the same lists in web/src/lib/outlets.ts, and a test keeps them id
 from __future__ import annotations
 
 from typing import Protocol
+from urllib.parse import urlsplit
 
 # Financial and wire services first.
 TIER_ONE: tuple[str, ...] = (
@@ -69,6 +70,20 @@ def tier(domain: str) -> int:
     if any(_matches(d, o) for o in TIER_TWO):
         return 1
     return 0
+
+
+def from_outlet(url: str, outlets: list[str]) -> bool:
+    """Is this link on one of these outlets' sites (the outlet itself or a subdomain)?
+
+    BBC counts on either of its domains, as everywhere else on the site.
+    """
+    host = (urlsplit(url).hostname or "").lower()
+    if not host:
+        return False
+    wanted = set(outlets)
+    if wanted & {"bbc.com", "bbc.co.uk"}:
+        wanted |= {"bbc.com", "bbc.co.uk"}
+    return any(_matches(host, o) for o in wanted)
 
 
 class _HasDomain(Protocol):

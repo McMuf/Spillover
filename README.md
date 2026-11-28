@@ -42,6 +42,16 @@ regarding a particular claim or outcome.
   worth testing, with a 95% interval.
 - **Frozen predictions.** When a new qualifying event appears, the engine writes a prediction before its
   window closes, hashes it and anchors it in Bitcoin with OpenTimestamps, so nobody can claim hindsight.
+- **Second-order claims.** News about one company, judged on another: Nvidia's results on TSMC, its
+  supplier, or on AMD, its competitor. A reviewed list of links, each with a public source
+  ([labels/relations.csv](labels/relations.csv)), suggests related markets on the form.
+- **Source claims.** Name up to five outlets in advance and only the stories they broke first count,
+  so you can test whether a source's scoops actually lead the market. Naming them before any data
+  keeps anyone from picking the one source that happened to look prophetic.
+- **Before the news.** Every backtest also checks the 5 trading days before the news. If prices had
+  already moved, the claim page says so ("the market had it already"). A description, never a grade.
+- **AI analysts as authors.** An AI system can write claims too. A person submits them, they are
+  frozen and graded by exactly the same rules, and each analyst gets its own track record.
 - **Graded in public.** After enough new events, the claim is Supported, Not supported or Inconclusive.
   Misses stay on the record.
 - **Check-ins** at 1 week, 1 month, 6 months, 1 year and 5 years show longer-term trends. They are never
@@ -53,6 +63,9 @@ regarding a particular claim or outcome.
 - **Fair ordering.** Lists are sorted by facts anyone can check, never by votes.
 - **Citable.** Every claim page gives a reference or BibTeX entry for the exact version, and releases are
   archived on Zenodo ([10.5281/zenodo.24409543](https://doi.org/10.5281/zenodo.24409543)).
+- **Minute data for crypto.** 1-minute perpetual-futures prices from Hyperliquid are saved every 6
+  hours, because the free API forgets them after about 3.5 days. They trade all week, so they get a
+  24/7 calendar.
 - **Free to run.** A static site on GitHub Pages, scheduled GitHub Actions, and Git as the database.
 
 ## How a claim works
@@ -110,6 +123,7 @@ output. There is no server and no secret in the browser. The site's
 flowchart LR
     A["Claims<br/>YAML + pull request"] --> E
     B["Inputs<br/>calendars, SEC filings,<br/>headlines, prices"] --> E
+    M[("Minute store<br/>Parquet on a release")] --> E
     E["Engine (Python)<br/>event study, freeze,<br/>timestamp, grade"] --> G[("Git<br/>events, predictions,<br/>outcomes")]
     G --> W["Website<br/>React, GitHub Pages"]
 ```
@@ -120,10 +134,28 @@ flowchart LR
 | Static site | No hosting bill and no server to attack |
 | One schema | Pydantic models generate the JSON Schema and the site's TypeScript types |
 | Scheduled CI | GitHub Actions jobs commit results back to `main`, replacing a backend |
+| Minute data outside Git | Hundreds of megabytes a year would bloat Git history; monthly Parquet files on a release are free and public |
 
 **Stack:** Python 3.12, uv, Pydantic, Polars, DuckDB, statsmodels, scipy and Typer for the engine;
 React, TypeScript, Vite, Tailwind, Radix and Lightweight Charts for the site; pytest, pyright, Vitest,
 Playwright and axe-core for tests; GitHub Actions, GitHub Pages and OpenTimestamps for infrastructure.
+
+**Minute store.** The `minutes` workflow saves 1-minute candles as one Parquet file per market per
+month (`hyperliquid__BTC__2026-11.parquet`) on the
+[`minute-data` release](https://github.com/McMuf/Spillover/releases/tag/minute-data). There is no
+database server: DuckDB reads the files where they are.
+
+```bash
+gh release download minute-data --pattern "hyperliquid__BTC__*" --dir data/minutes
+duckdb -c "SELECT date_trunc('hour', ts) AS hour, last(close ORDER BY ts) AS close
+           FROM 'data/minutes/hyperliquid__BTC__*.parquet' GROUP BY 1 ORDER BY 1 DESC LIMIT 5"
+```
+
+Each source's terms decide where its files may go, and the engine checks before any upload. Public
+on-chain data goes to the release. Data that may not be passed on, like most stock minute bars, goes
+only to private storage (Cloudflare R2, once its secrets are set), and only results are published.
+A day's close for the engine is the last minute of each UTC day, counted only when at least 90% of
+the day's minutes are there.
 
 **Event labelers.** Headlines become typed events through phrase rules (the default), a small open model
 (MiniLM) that runs locally, or optionally Claude. People label a sample by hand on the site, and accuracy
@@ -142,6 +174,7 @@ sign-off (`git commit -s`). Only derived statistics are stored or shown, never r
 | SEC EDGAR | Company events from 8-K item numbers | Public domain |
 | Outlets' public RSS feeds | Headlines for the News tab (titles and links only, shown only) | Each outlet's feed terms |
 | [GDELT](https://www.gdeltproject.org/) | More headlines from the same outlets (shown only) | Free with citation |
+| [Hyperliquid](https://hyperliquid.xyz/) info API | 1-minute crypto perpetual-futures candles (BTC, ETH, SOL) | Public on-chain market data, no key |
 | Wikidata | Company names for the labeler | CC0 |
 
 Anyone reusing this commercially needs permission from S&P Dow Jones Indices and Nasdaq, or other sources.
@@ -175,11 +208,14 @@ the Security tab ([SECURITY.md](SECURITY.md)).
 ## Roadmap
 
 - **Built:** engine, ledger and timestamps, scoring, the site, News tab, guided claim form, label page,
-  discussion threads, profiles and the Questions board.
+  discussion threads, profiles and the Questions board; second-order, source and AI-analyst claims;
+  the before-the-news check; the minute store for crypto.
 - **Live claims:** seven under rules 0.2: two controls, four on Fed, CPI and jobs-report days, and one on
   CrowdStrike and acquisitions.
-- **Next:** more single-stock claims, crypto and perpetual-future prices, sign-in without GitHub, and
-  backing or doubting claims (reputation only, never money).
+- **Next:** crypto claims once the minute store holds about 200 days (mid-2027); windows measured in
+  minutes and hours on those prices, for news with an exact first-seen time; stock minute bars in
+  private storage; more single-stock claims, sign-in without GitHub, and backing or doubting claims
+  (reputation only, never money).
 
 ## FAQ
 

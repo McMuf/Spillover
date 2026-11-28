@@ -13,6 +13,8 @@ const GOOD: ClaimForm = {
   baseline: "factor_only",
   measure: "abnormal_return",
   respondsTo: null,
+  relation: null,
+  reportedBy: [],
   minEvents: 8,
   falsifier: "The interval includes zero after eight forward events.",
   handle: "someone",
@@ -73,5 +75,20 @@ describe("claim YAML generator and validator", () => {
     expect(url.pathname).toBe("/McMuf/Spillover/new/main/claims");
     expect(url.searchParams.get("filename")).toBe("clm_demo_v1.yaml");
     expect(url.searchParams.get("value")).toBe("id: clm_demo_v1\n");
+  });
+});
+
+describe("second-order and outlet claims", () => {
+  it("writes the link and the outlets in a form the engine's schema accepts", () => {
+    const text = toYaml({ ...GOOD, entities: "NVDA", symbol: "TSM", relation: "supplier", reportedBy: ["reuters.com", "wsj.com"] });
+    expect(text).toContain("relation: supplier");
+    expect(text).toContain("reported_by: [reuters.com, wsj.com]");
+    expect(validateYaml(text)).toEqual([]);
+  });
+
+  it("leaves both out when unused", () => {
+    const text = toYaml(GOOD);
+    expect(text).not.toContain("relation:");
+    expect(text).not.toContain("reported_by:");
   });
 });

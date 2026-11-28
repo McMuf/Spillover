@@ -33,6 +33,7 @@ from spillover.ingest.prices import (
     read_csv_levels,
     tiingo_levels,
 )
+from spillover.minutes import MINUTES_DIR, MinuteError, daily_closes
 from spillover.placebo_events import (
     BACKTEST_ONLY_PREFIX,
     PLACEBO_DIR,
@@ -47,7 +48,8 @@ ALPHAVANTAGE_KEY_ENV = "ALPHAVANTAGE_API_KEY"
 TIINGO_KEY_ENV = "TIINGO_API_KEY"
 # Stock prices are optional: one missing ticker must never stop index, calendar and placebo
 # predictions. A skipped stock's claims say "no price data" until it loads.
-OPTIONAL_PROVIDERS = frozenset({"alphavantage", "tiingo"})
+# Minute-store series are optional too: they need months of saved minutes before they can be used.
+OPTIONAL_PROVIDERS = frozenset({"alphavantage", "tiingo", "minutes"})
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 _TYPE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 
@@ -81,7 +83,13 @@ class IngestSummary:
     skipped_series: dict[str, str] = field(default_factory=lambda: dict[str, str]())
 
 
-def _levels_for(spec: SeriesSpec, config: Config, env: Mapping[str, str], fetch: Fetcher) -> Levels:
+def _levels_for(
+    spec: SeriesSpec,
+    config: Config,
+    env: Mapping[str, str],
+    fetch: Fetcher,
+    today: date | None = None,
+) -> Levels:
     if spec.provider == "fred":
         key = env.get(FRED_KEY_ENV, "").strip()
         if not key:
@@ -104,6 +112,16 @@ def _levels_for(spec: SeriesSpec, config: Config, env: Mapping[str, str], fetch:
             raise IngestError(f"{spec.symbol}: {TIINGO_KEY_ENV} is not set")
         assert spec.id is not None
         return tiingo_levels(spec.id, key, config.data.start, fetch)
+    if spec.provider == "minutes":
+        assert spec.id is not None
+        source, coin = spec.id.split("/")
+        try:
+            closes = daily_closes(spec.path or MINUTES_DIR, source, coin, today or date.today())
+        except MinuteError as exc:
+            raise IngestError(f"{spec.symbol}: {exc}") from None
+        if not closes:
+            raise IngestError(f"{spec.symbol}: no saved minutes for {spec.id} yet")
+        return closes
     assert spec.path is not None
     return read_csv_levels(spec.path)
 
@@ -349,10 +367,10 @@ def build_cache(
     skipped_series: dict[str, str] = {}
     for s in real:
         if s.provider not in OPTIONAL_PROVIDERS:
-            levels[s.symbol] = _levels_for(s, config, env, fetch)
+            levels[s.symbol] = _levels_for(s, config, env, fetch, today)
             continue
         try:
-            levels[s.symbol] = _levels_for(s, config, env, fetch)
+            levels[s.symbol] = _levels_for(s, config, env, fetch, today)
         except (IngestError, PriceError, FetchError) as exc:
             skipped_series[s.symbol] = redact(str(exc))
     per_series = own_calendar_returns(levels, config.data.start, config.data.max_abs_return)

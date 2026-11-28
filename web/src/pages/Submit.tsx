@@ -19,7 +19,19 @@ import {
   type Direction,
 } from "../lib/claimGuide";
 import { EMPTY_FORM, pullRequestUrl, toYaml, validateYaml, type ClaimForm } from "../lib/claimYaml";
+import { TIER_ONE } from "../lib/outlets";
 import { eventLabel, shortName } from "../lib/plain";
+
+const MAX_OUTLETS = 5;
+// One name per outlet: BBC's second domain counts automatically, so it is not offered twice.
+const OUTLET_CHOICES = TIER_ONE.filter((d) => d !== "bbc.co.uk");
+const KIND_WORD: Record<string, string> = {
+  supplier: "supplier",
+  customer: "customer",
+  competitor: "competitor",
+  peer: "peer",
+  cross_asset: "moved by it",
+};
 
 const FIELD = "mt-1 w-full border border-transparent bg-surface-alt px-4 py-3 text-[15px] text-fg focus:border-accent";
 
@@ -126,6 +138,57 @@ function MarketPicks({ priced, onPick, current }: { priced: string[]; onPick: (s
   );
 }
 
+/** Markets linked to the companies in the news, from the reviewed list (labels/relations.csv). */
+function RelatedPicks({ site, entities, current, onPick }: { site: SiteData; entities: string[]; current: string; onPick: (symbol: string, kind: ClaimForm["relation"]) => void }) {
+  const links = site.relations.filter((r) => entities.includes(r.entity) && site.meta.priced_symbols.includes(r.related));
+  if (links.length === 0) return null;
+  return (
+    <div className="mt-3">
+      <p className="text-xs text-muted">Spillover to a related company or market (a second-order claim):</p>
+      <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Related markets">
+        {links.map((r) => (
+          <button
+            key={`${r.entity}-${r.related}-${r.kind}`}
+            type="button"
+            title={r.note}
+            aria-pressed={current === r.related}
+            onClick={() => onPick(r.related, r.kind)}
+            className={`px-3 py-1 text-[13px] ${current === r.related ? "bg-fg text-bg" : "border border-line hover:bg-surface"}`}
+          >
+            <span className="font-semibold">{shortName(r.related)}</span> · {shortName(r.entity)}&apos;s {KIND_WORD[r.kind] ?? r.kind}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function OutletPicks({ chosen, onChange }: { chosen: string[]; onChange: (next: string[]) => void }) {
+  const toggle = (d: string) => onChange(chosen.includes(d) ? chosen.filter((x) => x !== d) : chosen.length < MAX_OUTLETS ? [...chosen, d] : chosen);
+  return (
+    <div className="mt-4">
+      <p className="text-sm">Only stories one of these outlets reported first (optional)</p>
+      <p className="mt-0.5 text-xs text-muted">
+        Tests whether a source&apos;s scoops lead the market. Name them now: they are frozen with the claim, so no outlet can be
+        picked after its record is known. Up to {MAX_OUTLETS}.
+      </p>
+      <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Reporting outlets">
+        {OUTLET_CHOICES.map((d) => (
+          <button
+            key={d}
+            type="button"
+            aria-pressed={chosen.includes(d)}
+            onClick={() => toggle(d)}
+            className={`px-3 py-1 text-[13px] ${chosen.includes(d) ? "bg-fg text-bg" : "border border-line hover:bg-surface"}`}
+          >
+            {d}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Step({ n, title, children, done }: { n: number; title: string; children: ReactNode; done: boolean }) {
   return (
     <fieldset className="border border-line bg-bg p-5">
@@ -206,6 +269,9 @@ function Form({ site }: { site: SiteData }) {
     expectedSign: direction === "down" ? "negative" : "positive",
     measure: direction === "swing" ? "abs_excess_return" : "abnormal_return",
     id: idEdited ? f.id : suggestedId(f.eventType, f.symbol, direction),
+    // A link only makes sense while the market is not itself in the news; outlets only for headlines.
+    relation: f.relation && !f.entities.split(",").map((e) => e.trim()).includes(f.symbol) ? f.relation : null,
+    reportedBy: site.taxonomy.find((t) => t.name === f.eventType)?.origin === "headlines" ? f.reportedBy : [],
   };
   const text = useMemo(() => toYaml(derived), [derived]);
   const typeCheck = eventTypeCheck(f.eventType, site.taxonomy);
@@ -220,7 +286,12 @@ function Form({ site }: { site: SiteData }) {
   const sentence = plainSentence(f.eventType, f.symbol, derived.expectedSign, f.windowEnd, f.baseline, direction === "swing");
   const hints = vagueHints(f.statement);
   const ready = readiness(f);
-  const pickSymbol = (s: string) => setF((p) => ({ ...p, symbol: s, venue: venueFor(s), baseline: baselineFor(s) }));
+  const entityList = f.entities.split(",").map((e) => e.trim()).filter(Boolean);
+  // A symbol on the reviewed list of links to the companies in the news becomes a second-order claim.
+  const linkFor = (s: string): ClaimForm["relation"] =>
+    entityList.includes(s) ? null : (site.relations.find((r) => entityList.includes(r.entity) && r.related === s)?.kind ?? null);
+  const pickSymbol = (s: string) => setF((p) => ({ ...p, symbol: s, venue: venueFor(s), baseline: baselineFor(s), relation: linkFor(s) }));
+  const fromHeadlines = chosen?.origin === "headlines";
 
   return (
     <div className="space-y-6">
@@ -295,6 +366,7 @@ function Form({ site }: { site: SiteData }) {
               Companies or institutions, by ticker (optional for scheduled releases)
               <input className={FIELD} placeholder="NVDA, MU" value={f.entities} onChange={(e) => set("entities", e.target.value.toUpperCase())} />
             </label>
+            {fromHeadlines && <OutletPicks chosen={f.reportedBy} onChange={(next) => set("reportedBy", next)} />}
           </Step>
 
           <Step n={4} title="Which market should move?" done={ready[2]!.done}>
@@ -303,6 +375,7 @@ function Form({ site }: { site: SiteData }) {
               <input className={`${FIELD} font-mono`} value={f.symbol} onChange={(e) => pickSymbol(e.target.value.toUpperCase())} aria-describedby="symbol-hint" />
             </label>
             <MarketPicks priced={site.meta.priced_symbols.filter((s) => s !== "MKT")} current={f.symbol} onPick={pickSymbol} />
+            <RelatedPicks site={site} entities={entityList} current={f.symbol} onPick={(s, kind) => setF((p) => ({ ...p, symbol: s, venue: venueFor(s), baseline: baselineFor(s), relation: kind }))} />
             <Hint id="symbol-hint" check={symbolCheck(f.symbol, site.meta.priced_symbols)} />
           </Step>
 

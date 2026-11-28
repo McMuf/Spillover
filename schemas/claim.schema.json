@@ -1,5 +1,48 @@
 {
   "$defs": {
+    "Analyst": {
+      "additionalProperties": false,
+      "description": "An automated author: an AI analyst whose claims are graded like anyone else's.\n\nThe person in ``registered_by`` opened the pull request and answers for it; this block says\nwhich system wrote the claim, so its record can be read on its own. ``config_sha256`` is an\noptional hash of the prompt or configuration that produced it, so the exact setup is pinned.",
+      "properties": {
+        "config_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Config Sha256"
+        },
+        "model": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z0-9][a-z0-9-]{1,38}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "model",
+        "version"
+      ],
+      "title": "Analyst",
+      "type": "object"
+    },
     "Instrument": {
       "additionalProperties": false,
       "description": "A thing with a price, always labeled with where it trades.",
@@ -117,6 +160,17 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
+    "analyst": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Analyst"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "baseline": {
       "default": "factor_only",
       "enum": [
@@ -231,6 +285,43 @@
       "minLength": 1,
       "title": "Registered By",
       "type": "string"
+    },
+    "relation": {
+      "anyOf": [
+        {
+          "enum": [
+            "supplier",
+            "customer",
+            "competitor",
+            "peer",
+            "cross_asset"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Relation"
+    },
+    "reported_by": {
+      "anyOf": [
+        {
+          "items": {
+            "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$",
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reported By"
     },
     "responds_to": {
       "anyOf": [

@@ -1,0 +1,12 @@
+entity,related,kind,source,note
+NVDA,TSM,supplier,https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=NVDA&type=10-K,Nvidia's annual report names TSMC as a foundry that makes its chips
+AMD,TSM,supplier,https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=AMD&type=10-K,AMD's annual report names TSMC as a wafer foundry for its products
+NVDA,AMD,competitor,https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=NVDA&type=10-K,Nvidia's annual report lists AMD among its competitors
+AMD,NVDA,competitor,https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=AMD&type=10-K,AMD's annual report lists Nvidia among its competitors
+MSFT,AMZN,competitor,https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=MSFT&type=10-K,Microsoft's annual report names Amazon as a cloud competitor
+MSFT,GOOGL,competitor,https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=MSFT&type=10-K,Microsoft's annual report names Google as a cloud and search competitor
+META,GOOGL,competitor,https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=META&type=10-K,Meta's annual report names Google among its competitors for advertising
+CRWD,MSFT,competitor,https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=CRWD&type=10-K,CrowdStrike's annual report names Microsoft among its competitors
+FED,USD,cross_asset,https://www.federalreserve.gov/monetarypolicy.htm,The Fed sets US policy rates; the dollar's value moves with expected rates
+FED,USDJPY,cross_asset,https://www.federalreserve.gov/monetarypolicy.htm,US policy rates against Japan's set the yen-dollar rate's carry
+BLS,NASDAQ,cross_asset,https://www.bls.gov/cpi/,Growth stocks are valued on distant earnings and so react more to inflation news

@@ -235,31 +235,45 @@ def build_scoreboard(claims: list[Claim], outcomes_root: Path) -> dict[str, Any]
         )
 
     by_claim = {r["claim_id"]: r for r in rows}
-    contributors: list[dict[str, Any]] = []
-    for who in sorted({c.registered_by for c in registered}):
-        mine = [c for c in registered if c.registered_by == who]
+
+    def record(mine: list[Claim]) -> dict[str, Any]:
+        """One author's track record over their claims (a person or an AI analyst)."""
         rs = [by_claim[c.id] for c in mine]
         verdicts = [r for r in rs if r["status"] in ("Supported", "Not supported", "Inconclusive")]
         supported = sum(1 for r in verdicts if r["status"] == "Supported")
         eff_all = [o for c in mine for o in prelim[c.id]["eff"]]
         hits = sum(1 for o in eff_all if o.hit)
         n = len(eff_all)
-        contributors.append(
+        return {
+            "claims_registered": len(mine),
+            "claims_with_verdict": len(verdicts),
+            "share_supported": supported / len(verdicts) if verdicts else None,
+            "effective_events": n,
+            "hit_rate": hits / n if n else None,
+            "hit_rate_ci": wilson_interval(hits, n),
+            "small_sample": n < SMALL_SAMPLE,
+            "small_sample_note": (
+                f"Only {n} effective events so far; rates below {SMALL_SAMPLE} are noisy."
+                if n < SMALL_SAMPLE
+                else None
+            ),
+            "calibration": calibration_bins(eff_all),
+        }
+
+    contributors = [
+        {"registered_by": who, **record([c for c in registered if c.registered_by == who])}
+        for who in sorted({c.registered_by for c in registered})
+    ]
+    # AI analysts get their own records, so a model's calls can be read apart from the people's.
+    analysts: list[dict[str, Any]] = []
+    for name in sorted({c.analyst.name for c in registered if c.analyst is not None}):
+        mine = [c for c in registered if c.analyst is not None and c.analyst.name == name]
+        analysts.append(
             {
-                "registered_by": who,
-                "claims_registered": len(mine),
-                "claims_with_verdict": len(verdicts),
-                "share_supported": supported / len(verdicts) if verdicts else None,
-                "effective_events": n,
-                "hit_rate": hits / n if n else None,
-                "hit_rate_ci": wilson_interval(hits, n),
-                "small_sample": n < SMALL_SAMPLE,
-                "small_sample_note": (
-                    f"Only {n} effective events so far; rates below {SMALL_SAMPLE} are noisy."
-                    if n < SMALL_SAMPLE
-                    else None
-                ),
-                "calibration": calibration_bins(eff_all),
+                "name": name,
+                "models": sorted({c.analyst.model for c in mine if c.analyst is not None}),
+                "operators": sorted({c.registered_by for c in mine}),
+                **record(mine),
             }
         )
 
@@ -280,6 +294,7 @@ def build_scoreboard(claims: list[Claim], outcomes_root: Path) -> dict[str, Any]
         "synthetic": any(o.data_synthetic for o in all_outcomes),
         "claims": rows,
         "contributors": contributors,
+        "analysts": analysts,
         "calibration": calibration_bins(all_eff),
         "placebo": {
             "claims": [r["claim_id"] for r in placebo_rows],

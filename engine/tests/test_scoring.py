@@ -475,3 +475,21 @@ def test_q_values_only_count_claims_that_finished_first() -> None:
     early = completion_q_values({"a": (d(2027, 1, 1), 0.01)})
     both = completion_q_values({"a": (d(2027, 1, 1), 0.01), "b": (d(2027, 6, 1), 0.9)})
     assert both["a"] == early["a"]  # a claim finishing later cannot move an earlier verdict
+
+
+def test_an_ai_analyst_gets_its_own_record_next_to_the_person(
+    market: MarketData, tmp_path: Path
+) -> None:
+    claim = make_claim(
+        tmp_path,
+        registered_by="alice",
+        analyst={"name": "chip-desk", "model": "claude-opus-5-5", "version": "1"},
+    )
+    preds, outs = tmp_path / "predictions", tmp_path / "outcomes"
+    graded_shocks(market, claim, preds, outs)
+    board = build_scoreboard([claim], outs)
+    assert [c["registered_by"] for c in board["contributors"]] == ["alice"]
+    [desk] = board["analysts"]
+    assert desk["name"] == "chip-desk" and desk["operators"] == ["alice"]
+    assert desk["models"] == ["claude-opus-5-5"]
+    assert desk["share_supported"] == board["contributors"][0]["share_supported"]

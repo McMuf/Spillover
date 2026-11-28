@@ -37,6 +37,18 @@ baseline: factor_only
 # factor: MKT
 # factors: [BTC, ETH]
 
+# Optional. A second-order claim: news about the trigger entities, measured on a related market.
+# Say how the instrument relates to them: supplier | customer | competitor | peer | cross_asset.
+# Reviewed links with sources are in labels/relations.csv (TSM is Nvidia's supplier, and so on).
+# relation: supplier
+
+# Optional, for headline events only. Count only stories one of these outlets reported first (up to
+# 5, from the outlet list), to test whether a source's scoops lead the market.
+# reported_by: [reuters.com, wsj.com]
+
+# Optional. If an AI system wrote this claim, name it. You still submit it and answer for it.
+# analyst: {name: chip-desk, model: claude-opus-5-5, version: "2026.11"}
+
 # How the claim is judged. min_forward_events has a floor set by the public scoring rules.
 success: {spillover_ci_excludes_zero: true, min_forward_events: 8}
 

@@ -15,6 +15,9 @@ from typing import Annotated, Any, Literal, Self
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
+from spillover.ingest.outlets import tier
+from spillover.taxonomy import EXTRACTABLE_NAMES
+
 # Minimum value allowed for ``success.min_forward_events``.
 # The public scoring rules say a floor exists but do not state the number yet; 8 matches the
 # template default. Changing it is a rules change (7-day public comment window).
@@ -105,6 +108,24 @@ class RespondsTo(_Strict):
     stance: Literal["counter", "refine"]
 
 
+RelationKind = Literal["supplier", "customer", "competitor", "peer", "cross_asset"]
+MAX_OUTLETS = 5
+
+
+class Analyst(_Strict):
+    """An automated author: an AI analyst whose claims are graded like anyone else's.
+
+    The person in ``registered_by`` opened the pull request and answers for it; this block says
+    which system wrote the claim, so its record can be read on its own. ``config_sha256`` is an
+    optional hash of the prompt or configuration that produced it, so the exact setup is pinned.
+    """
+
+    name: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]{1,38}$")]
+    model: Annotated[str, Field(min_length=1, max_length=64)]
+    version: Annotated[str, Field(min_length=1, max_length=32)]
+    config_sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")] | None = None
+
+
 class Claim(_Strict):
     id: Annotated[str, Field(pattern=CLAIM_ID)]
     statement: Annotated[str, Field(min_length=10)]
@@ -138,6 +159,20 @@ class Claim(_Strict):
     # Optional stated probability that the sign is as expected on any one event. Only claims that
     # state a confidence enter the calibration plot.
     confidence: Annotated[float, Field(ge=0.5, le=0.99)] | None = None
+    # Second-order claims: how the instrument relates to the trigger entities (TSM as Nvidia's
+    # supplier, AMD as its competitor). Set only when the instrument is not one of the triggers.
+    relation: RelationKind | None = None
+    # Source claims: count only stories that one of these outlets reported first (their domains, as
+    # in the outlet list). Named before any data, so an outlet cannot be picked for a lucky record.
+    reported_by: (
+        Annotated[
+            list[Annotated[str, Field(pattern=r"^[a-z0-9-]+(\.[a-z0-9-]+)+$")]],
+            Field(min_length=1, max_length=MAX_OUTLETS),
+        ]
+        | None
+    ) = None
+    # Written by an AI analyst rather than a person (see Analyst).
+    analyst: Analyst | None = None
     success: Success
     falsifier: Annotated[str, Field(min_length=10)]
     registered_by: Annotated[str, Field(min_length=1)]
@@ -174,6 +209,25 @@ class Claim(_Strict):
                 raise ValueError("a factor cannot also be the instrument (or one of its basket)")
         elif self.baseline == "factor_only" and self.factor in self.instrument.members:
             raise ValueError("the factor cannot also be the instrument (or one of its basket)")
+        if self.relation is not None and set(self.instrument.members) & set(self.trigger_entities):
+            raise ValueError(
+                "relation describes a second-order link, so the instrument must not also be a "
+                "trigger entity"
+            )
+        if self.reported_by is not None:
+            if len(set(self.reported_by)) != len(self.reported_by):
+                raise ValueError("reported_by lists the same outlet twice")
+            unknown = [d for d in self.reported_by if tier(d) == 0]
+            if unknown:
+                raise ValueError(
+                    f"reported_by: {', '.join(unknown)} is not on the outlet list "
+                    "(engine/spillover/ingest/outlets.py)"
+                )
+            if self.event_type not in EXTRACTABLE_NAMES:
+                raise ValueError(
+                    "reported_by needs an event type that comes from headlines; calendar, filing "
+                    "and price events have no reporting outlet"
+                )
         if self.responds_to is not None:
             own, other = self.id.rsplit("_v", 1)[0], self.responds_to.claim.rsplit("_v", 1)[0]
             if own == other:

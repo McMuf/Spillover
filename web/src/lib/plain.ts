@@ -234,3 +234,48 @@ export function eventSentence(e: Pick<SiteEvent, "entities" | "event_type" | "sc
   if (e.event_type === "RANDOM_DATE") return "A randomly chosen control day. The engine should find no effect here; if it does, something is broken.";
   return `${capitalize(eventLabel(e.event_type))}${e.scheduled ? " (scheduled)" : ""}.`;
 }
+
+/* ---------- Second-order links, outlet claims and the priced-in check ---------- */
+
+const RELATION_WORDS: Record<string, string> = {
+  supplier: "a supplier of",
+  customer: "a customer of",
+  competitor: "a competitor of",
+  peer: "a peer of",
+  cross_asset: "a market moved by",
+};
+
+/** "TSMC is a supplier of Nvidia", for a second-order claim; null otherwise. */
+export function relationText(item: SiteClaim): string | null {
+  const c = item.claim;
+  if (!c.relation) return null;
+  const whom = c.trigger_entities.map(shortName).join(" or ");
+  return `${shortName(c.instrument.symbol)} is ${RELATION_WORDS[c.relation] ?? c.relation} ${whom}`;
+}
+
+/** Outlet names for a claim that counts only stories those outlets broke. */
+export function outletsText(item: SiteClaim): string | null {
+  const list = item.claim.reported_by;
+  return list ? list.join(", ") : null;
+}
+
+/** Did prices move before the news? Plain words for the priced-in check. Never part of the grade. */
+export function beforeTheNews(item: SiteClaim): Verdict | null {
+  const p = item.backtest?.priced_in;
+  if (!p) return null;
+  if (p.n_events < 2) return { headline: p.verdict, detail: "This is shown once at least two past events have the days before them in the data." };
+  const name = shortName(item.claim.instrument.symbol);
+  const window = `the ${p.pre_days} trading days before the news`;
+  if (item.claim.measure === "abs_excess_return") {
+    const v = p.mean ?? 0;
+    return {
+      headline: p.verdict,
+      detail: `In ${window}, ${name}'s moves were bigger than ${rankPct(v)} of normal stretches of the same length ${intervalText(p.ci_lo, p.ci_hi, item.claim.measure)}. A description only, never part of the grade.`,
+    };
+  }
+  const share = p.share_before !== null ? ` About ${Math.round(p.share_before * 100)}% of the combined move came before the news.` : "";
+  return {
+    headline: p.verdict,
+    detail: `In ${window}, ${name} moved ${pct(p.mean)} beyond normal ${intervalText(p.ci_lo, p.ci_hi)}, against ${pct(p.event_mean)} in the claim's own window.${share} A description only, never part of the grade.`,
+  };
+}

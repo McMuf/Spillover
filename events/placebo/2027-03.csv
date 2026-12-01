@@ -1,0 +1,5 @@
+event_id,event_type,entity,date,scheduled,source
+rnd_2027-03-11,RANDOM_DATE,NONE,2027-03-11,false,https://github.com/McMuf/Spillover/tree/main/events/placebo
+rnd_2027-03-12,RANDOM_DATE,NONE,2027-03-12,false,https://github.com/McMuf/Spillover/tree/main/events/placebo
+rnd_2027-03-22,RANDOM_DATE,NONE,2027-03-22,false,https://github.com/McMuf/Spillover/tree/main/events/placebo
+rnd_2027-03-30,RANDOM_DATE,NONE,2027-03-30,false,https://github.com/McMuf/Spillover/tree/main/events/placebo

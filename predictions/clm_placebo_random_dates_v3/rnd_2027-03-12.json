@@ -1,0 +1,26 @@
+{
+  "baseline": "factor_only",
+  "claim_id": "clm_placebo_random_dates_v3",
+  "claim_version": 3,
+  "confidence": null,
+  "created_at": "2026-12-01T15:56:01.596105Z",
+  "engine_version": "0.1.0a0",
+  "event_date": "2027-03-12",
+  "event_id": "rnd_2027-03-12",
+  "event_type": "RANDOM_DATE",
+  "extractor_version": "none",
+  "factor": "MKT",
+  "instrument": {
+    "symbol": "NASDAQ",
+    "venue": "us_index"
+  },
+  "measure": "abnormal_return",
+  "predicted_sign": "positive",
+  "rules_version": "0.2",
+  "schema_version": 1,
+  "sha256": "b8081d2b7d614214c3c95eef0d64079c218fb29b0bb0d8f8740119caf56687c3",
+  "window": {
+    "end": "+1_trading_day",
+    "start": "first_report"
+  }
+}

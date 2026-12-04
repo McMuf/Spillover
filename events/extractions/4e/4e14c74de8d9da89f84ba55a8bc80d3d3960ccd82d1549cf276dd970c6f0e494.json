@@ -1,0 +1,12 @@
+{
+  "answer": {
+    "confidence": "high",
+    "entities": [
+      "FRHC"
+    ],
+    "event_type": "REGULATORY_ACTION"
+  },
+  "extractor_version": "spillover-rules/1-849816d1/p1-7d05fe",
+  "source": "sec-press",
+  "title": "SEC Charges Freedom Holding Corp. and CEO Timur Turlov with Fraud"
+}

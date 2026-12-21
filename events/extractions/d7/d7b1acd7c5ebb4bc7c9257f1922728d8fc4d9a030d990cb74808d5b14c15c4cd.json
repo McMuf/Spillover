@@ -1,0 +1,10 @@
+{
+  "answer": {
+    "confidence": "medium",
+    "entities": [],
+    "event_type": "NONE"
+  },
+  "extractor_version": "spillover-rules/1-849816d1/p1-7d05fe",
+  "source": "fed-press",
+  "title": "Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be maintained at 2026 levels through December 31, 2027, until its final rule revising the requirement takes effect"
+}

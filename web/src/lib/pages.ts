@@ -59,10 +59,10 @@ const STATUS: Record<SiteClaim["status"], string> = {
   Inconclusive: "Result: too close to call.",
 };
 
-export function claimMeta(item: SiteClaim): PageMeta {
+export function claimMeta(item: SiteClaim, lookups: Lookup[]): PageMeta {
   const heading = `Testing: ${shortHeadline(item)}`;
   const demo = item.backtest?.data_synthetic ? " Demo data, not real markets." : "";
-  const answer = `${whatPastDataSays(item).headline}. ${STATUS[item.status]}${demo}`;
+  const answer = `${whatPastDataSays(item, lookups).headline}. ${STATUS[item.status]}${demo}`;
   const id = item.claim.id;
   return { path: `claims/${id}`, title: `${heading} | ${NAME}`, description: answer, heading, answer, image: `share/${id}.png` };
 }
@@ -80,7 +80,7 @@ function compareMeta(site: SiteData): PageMeta {
 }
 
 export function sitePages(site: SiteData): PageMeta[] {
-  const claims = site.claims.map(claimMeta);
+  const claims = site.claims.map((c) => claimMeta(c, site.lookups));
   return [
     ...STATIC,
     compareMeta(site),

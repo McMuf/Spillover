@@ -1,7 +1,7 @@
-import type { SiteData } from "../generated/site";
+import type { Lookup, SiteData } from "../generated/site";
 import type { SiteClaim, SiteEvent } from "../generated/site";
 import { instrumentName, NAME_BY_SYMBOL } from "./brands";
-import { intervalText, isClear, pct, rankPct, TOO_CLOSE } from "./format";
+import { intervalText, isClear, pct, rankPct, resultStat, TOO_CLOSE, type Stat } from "./format";
 
 /** Topic labels for event types, shown as small grey chips. */
 const CATEGORY: Record<string, string> = {
@@ -162,19 +162,37 @@ export interface PastAnswer {
   clear: boolean;
 }
 
+/**
+ * True when a claim's history looks clear on its own but the lookup page for the same report and market
+ * says it is too close to call, because it allows for every pairing that was checked. The stricter reading
+ * is shown everywhere, so no two pages disagree. Wording only: grading never uses this.
+ */
+export function clearOnlyAlone(item: SiteClaim, lookups: Lookup[]): boolean {
+  const c = item.claim;
+  if (!item.backtest || !isClear(item.backtest) || c.measure !== "abs_excess_return" || c.baseline !== "constant_mean") return false;
+  return lookups.some((l) => l.event_type === c.event_type && l.symbol === c.instrument.symbol && l.verdict === "too_close");
+}
+
+/** The claim's number and its colour, neutral when it is too close to call or clear only on its own. */
+export function pastStat(item: SiteClaim, lookups: Lookup[]): Stat {
+  const s = resultStat(item.claim.measure, item.backtest);
+  return clearOnlyAlone(item, lookups) ? { ...s, short: TOO_CLOSE, cls: "text-muted", dir: "flat" } : s;
+}
+
 /** What past events show, by fixed rules: neutral unless the whole range is on one side of a normal day. */
-export function pastAnswer(item: SiteClaim): PastAnswer | null {
+export function pastAnswer(item: SiteClaim, lookups: Lookup[]): PastAnswer | null {
   const b = item.backtest;
   if (!b || b.mean === null) return null;
   const c = item.claim;
   const name = shortName(c.instrument.symbol);
   const over = `Across ${b.n_effective} past ${c.event_type === "RANDOM_DATE" ? "random days" : (EVENT_SHORT[c.event_type] ?? "events")}`;
-  const clear = isClear(b);
+  const alone = clearOnlyAlone(item, lookups);
+  const clear = isClear(b) && !alone;
   const up = b.mean > 0;
   if (c.measure === "abs_excess_return") {
     return {
       label: clear ? `${up ? "Bigger" : "Smaller"} moves than usual` : capitalize(TOO_CLOSE),
-      sentence: `${over}, ${name}'s move was on average bigger than ${rankPct(b.mean)} of those on normal days. A typical day gives 50%.`,
+      sentence: `${over}, ${name}'s move was on average bigger than ${rankPct(b.mean)} of those on normal days. A typical day gives 50%.${alone ? ` It looks ${up ? "bigger" : "smaller"} on its own, but we checked ${lookups.length} pairings like this one, so it could be chance.` : ""}`,
       clear,
     };
   }
@@ -187,16 +205,16 @@ export function pastAnswer(item: SiteClaim): PastAnswer | null {
 }
 
 /** What the past data says, plainly. A backtest is practice, so it never reads as a result. */
-export function whatPastDataSays(item: SiteClaim): Verdict {
+export function whatPastDataSays(item: SiteClaim, lookups: Lookup[]): Verdict {
   const b = item.backtest;
-  const past = pastAnswer(item);
+  const past = pastAnswer(item, lookups);
   if (!b || !past) return { headline: "No backtest yet", detail: item.backtest_error ?? "There is not enough history to test this claim yet." };
   const m = item.claim.measure;
   const normal = m === "abs_excess_return" ? "the typical 50%" : "zero";
-  const range = `The range of plausible values, ${intervalText(b.ci_lo, b.ci_hi, m)}, ${past.clear ? "does not include" : "includes"} ${normal}`;
+  const range = `The range of plausible values, ${intervalText(b.ci_lo, b.ci_hi, m)}, ${isClear(b) ? "does not include" : "includes"} ${normal}`;
   return {
     headline: `${past.label}. ${past.sentence.replace(/\.$/, "")}`,
-    detail: past.clear ? `${range}. That is a pattern in history, not proof it will repeat.` : `${range}, so the difference is small enough to be chance.`,
+    detail: clearOnlyAlone(item, lookups) ? `${range}, but one clear range among many checked is not enough.` : past.clear ? `${range}. That is a pattern in history, not proof it will repeat.` : `${range}, so the difference is small enough to be chance.`,
   };
 }
 

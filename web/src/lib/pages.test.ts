@@ -14,7 +14,7 @@ describe("page titles and descriptions", () => {
   });
 
   it("says a claim is being tested, never states it as a fact", () => {
-    const meta = claimMeta({ ...makeClaim(), status: "Proposed" });
+    const meta = claimMeta({ ...makeClaim(), status: "Proposed" }, []);
     expect(meta.title).toMatch(/^Testing: /);
     expect(meta.description).toContain("no result yet");
   });

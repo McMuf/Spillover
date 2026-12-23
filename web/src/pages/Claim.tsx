@@ -30,7 +30,7 @@ import { challengeTemplate, newFileUrl, replicationTemplate } from "../lib/lanes
 import { Verify } from "../components/Verify";
 import { entryNumbers, stampTime } from "../lib/ledger";
 import { factorNames } from "../lib/paths";
-import { beforeTheNews, categoryOf, eventHeadline, highlightTerms, outletsText, relationText, shortHeadline, whatPastDataSays, whatWeTest } from "../lib/plain";
+import { beforeTheNews, categoryOf, eventHeadline, highlightTerms, outletsText, relationText, shortHeadline, pastStat, whatPastDataSays, whatWeTest } from "../lib/plain";
 import { pageUrl } from "../lib/site";
 
 // The charting library is large, so it loads only when the Evidence tab is opened.
@@ -50,7 +50,7 @@ const PANEL = " bg-surface p-5 md:p-6";
 function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
   const c = item.claim;
   const b = item.backtest;
-  const verdict = whatPastDataSays(item);
+  const verdict = whatPastDataSays(item, site.lookups);
   const before = beforeTheNews(item);
   const link = relationText(item);
   const outlets = outletsText(item);
@@ -161,7 +161,7 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
           {b ? (
             <>
               <Row label="Backtest estimate">
-                <span className={resultStat(c.measure, b).cls}>{resultStat(c.measure, b).text}</span> <span className="text-muted">{intervalText(b.ci_lo, b.ci_hi, c.measure)}</span>
+                <span className={pastStat(item, site.lookups).cls}>{pastStat(item, site.lookups).text}</span> <span className="text-muted">{intervalText(b.ci_lo, b.ci_hi, c.measure)}</span>
               </Row>
               <Row label="Backtest sample">
                 n={b.n_effective} effective of {b.n_matched} matched
@@ -228,7 +228,7 @@ function EmbedBox({ claimId }: { claimId: string }) {
 
 /* ---------- Markets ---------- */
 
-function Markets({ item, setTab }: { item: SiteClaim; setTab: (t: string) => void }) {
+function Markets({ item, site, setTab }: { item: SiteClaim; site: SiteData; setTab: (t: string) => void }) {
   const c = item.claim;
   const b = item.backtest;
   const chart = item.chart;
@@ -265,8 +265,8 @@ function Markets({ item, setTab }: { item: SiteClaim; setTab: (t: string) => voi
             </div>
             {m.main && b && (
               <div className="text-right">
-                <p className={`text-[17px] font-bold tabular-nums ${resultStat(c.measure, b).cls}`}>{resultStat(c.measure, b).value}</p>
-                {resultStat(c.measure, b).note && <p className="text-xs text-muted">{resultStat(c.measure, b).note}</p>}
+                <p className={`text-[17px] font-bold tabular-nums ${pastStat(item, site.lookups).cls}`}>{pastStat(item, site.lookups).value}</p>
+                {pastStat(item, site.lookups).note && <p className="text-xs text-muted">{pastStat(item, site.lookups).note}</p>}
                 <p className="text-[13px] font-medium text-muted">Backtest, {b.n_effective} events</p>
               </div>
             )}
@@ -277,7 +277,7 @@ function Markets({ item, setTab }: { item: SiteClaim; setTab: (t: string) => voi
             </span>
             {m.idea}
           </p>
-          {m.main && chart && <AreaChart values={chart.mean} markIndex={chart.days.indexOf(0)} height={170} tone={TONE[resultStat(c.measure, b).dir]} />}
+          {m.main && chart && <AreaChart values={chart.mean} markIndex={chart.days.indexOf(0)} height={170} tone={TONE[pastStat(item, site.lookups).dir]} />}
           {m.main && (
             <div className="mt-4 grid grid-cols-2 gap-3">
               <button type="button" onClick={() => setTab("evidence")} className="bg-fg py-2.5 font-bold text-bg hover:opacity-90">
@@ -301,7 +301,7 @@ function Sides({ item, site }: { item: SiteClaim; site: SiteData }) {
   const id = item.claim.id;
   const q = new URLSearchParams({ template: "challenge.yml", title: `Challenge: ${id}`, claim: id });
   const registered = item.status !== "Draft";
-  const verdict = whatPastDataSays(item);
+  const verdict = whatPastDataSays(item, site.lookups);
   const link = "inline-flex bg-surface-alt px-4 py-2 text-sm font-semibold hover:bg-line";
   return (
     <div className="space-y-6">
@@ -443,7 +443,7 @@ function Evidence({ item, site }: { item: SiteClaim; site: SiteData }) {
           </div>
           {mode === "chart" ? (
             <Suspense fallback={<p className="text-muted">Loading chart…</p>}>
-              <EventWindowChart chart={chart} tone={TONE[resultStat(item.claim.measure, b).dir]} />
+              <EventWindowChart chart={chart} tone={TONE[pastStat(item, site.lookups).dir]} />
             </Suspense>
           ) : (
             <div tabIndex={0} role="region" aria-label="Mean path by day (scrollable)" className={`${tableWrap} max-h-80`}>
@@ -549,7 +549,7 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
     engineVersion: site.meta.engine_version,
   };
   const forward = scoreboardRow(site.scoreboard.claims, c.id)?.effective_events ?? 0;
-  const stat = resultStat(c.measure, b);
+  const stat = pastStat(item, site.lookups);
   const entryNo = entryNumbers(site).get(c.id);
 
   const copy = async (kind: "text" | "bibtex") => {
@@ -603,7 +603,7 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
             <Tabs.Trigger value="forward" className={TAB_CLASS}>Forward log ({item.forward_log.length})</Tabs.Trigger>
           </Tabs.List>
           <Tabs.Content value="overview"><Situation item={item} site={site} /></Tabs.Content>
-          <Tabs.Content value="markets"><Markets item={item} setTab={setTab} /></Tabs.Content>
+          <Tabs.Content value="markets"><Markets item={item} site={site} setTab={setTab} /></Tabs.Content>
           <Tabs.Content value="sides"><Sides item={item} site={site} /></Tabs.Content>
           <Tabs.Content value="evidence"><Evidence item={item} site={site} /></Tabs.Content>
           <Tabs.Content value="forward"><ForwardLogTable rows={item.forward_log} measure={item.claim.measure} /></Tabs.Content>
@@ -629,20 +629,20 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
             {b ? (
               <div>
                 <p className="text-[13px] font-medium text-muted">Backtest estimate</p>
-                <p data-testid="claim-number" className={`mt-1 text-[40px] font-extrabold leading-none tabular-nums ${resultStat(c.measure, b).cls}`}>
-                  <Ticker text={resultStat(c.measure, b).value} />
+                <p data-testid="claim-number" className={`mt-1 text-[40px] font-extrabold leading-none tabular-nums ${pastStat(item, site.lookups).cls}`}>
+                  <Ticker text={pastStat(item, site.lookups).value} />
                 </p>
                 {/* As on a quote: ▲ in green above zero, ▼ in red below, with the meaning in words. */}
-                <p className={`mt-2 text-sm font-semibold ${resultStat(c.measure, b).cls}`}>
+                <p className={`mt-2 text-sm font-semibold ${pastStat(item, site.lookups).cls}`}>
                   <span aria-hidden="true">
-                    {resultStat(c.measure, b).dir === "down" ? "▼ " : resultStat(c.measure, b).dir === "up" ? "▲ " : ""}
+                    {pastStat(item, site.lookups).dir === "down" ? "▼ " : pastStat(item, site.lookups).dir === "up" ? "▲ " : ""}
                   </span>
                   {stat.short === TOO_CLOSE ? "Too close to call" : stat.short ? `${stat.short} than usual` : "abnormal move"}{" "}
                   <span className="font-normal text-muted">in past events</span>
                 </p>
-                {resultStat(c.measure, b).note && (
+                {pastStat(item, site.lookups).note && (
                   <p className="mt-1 text-xs text-muted">
-                    {resultStat(c.measure, b).value} {resultStat(c.measure, b).note}
+                    {pastStat(item, site.lookups).value} {pastStat(item, site.lookups).note}
                   </p>
                 )}
                 <p className="mt-1 text-xs text-muted">

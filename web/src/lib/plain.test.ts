@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { SiteClaim } from "../generated/site";
-import { makeBacktest, makeClaim } from "../test-utils";
+import { makeBacktest, makeClaim, makeLookup } from "../test-utils";
 import { brandFor, instrumentName } from "./brands";
-import { beforeTheNews, categoryOf, eventHeadline, eventLabel, eventTitle, highlightTerms, outletsText, pastAnswer, relationText, shortHeadline, whatPastDataSays, windowWords } from "./plain";
+import { beforeTheNews, categoryOf, eventHeadline, eventLabel, eventTitle, highlightTerms, outletsText, pastAnswer, relationText, shortHeadline, pastStat, whatPastDataSays, windowWords } from "./plain";
 
 const withClaim = (c: Partial<SiteClaim["claim"]>): SiteClaim => {
   const base = makeClaim();
@@ -58,19 +58,29 @@ describe("what past events show", () => {
     backtest: makeBacktest({ n_effective: 46, mean, ci_lo, ci_hi }),
   });
   it("is too close to call when the range includes a normal day, and always gives the normal day's number", () => {
-    const a = pastAnswer(swing(0.07, -0.01, 0.16));
+    const a = pastAnswer(swing(0.07, -0.01, 0.16), []);
     expect(a).toEqual({ label: "Too close to call", sentence: "Across 46 past Fed rate decisions, the S&P 500's move was on average bigger than 57% of those on normal days. A typical day gives 50%.", clear: false });
   });
   it("names a side only when the whole range is on it", () => {
-    expect(pastAnswer(swing(0.2, 0.1, 0.3))).toMatchObject({ label: "Bigger moves than usual", clear: true });
-    expect(pastAnswer(swing(-0.2, -0.3, -0.1))).toMatchObject({ label: "Smaller moves than usual", clear: true });
+    expect(pastAnswer(swing(0.2, 0.1, 0.3), [])).toMatchObject({ label: "Bigger moves than usual", clear: true });
+    expect(pastAnswer(swing(-0.2, -0.3, -0.1), [])).toMatchObject({ label: "Smaller moves than usual", clear: true });
+  });
+  it("agrees with the lookup page, which allows for every pairing that was checked", () => {
+    const item = swing(0.06, 0.01, 0.12);
+    const strict = [makeLookup({ verdict: "too_close" }), makeLookup({ market: "dollar", symbol: "USD", verdict: "bigger" })];
+    expect(pastAnswer(item, strict)).toMatchObject({ label: "Too close to call", clear: false });
+    expect(pastAnswer(item, strict)!.sentence).toContain("we checked 2 pairings like this one, so it could be chance");
+    expect(pastStat(item, strict)).toMatchObject({ dir: "flat", cls: "text-muted" });
+    expect(whatPastDataSays(item, strict).detail).toContain("does not include the typical 50%, but");
+    // Clear there too: nothing changes.
+    expect(pastAnswer(item, [makeLookup({ verdict: "bigger" })])).toMatchObject({ clear: true });
   });
   it("never says the news caused anything", () => {
-    const words = [swing(0.2, 0.1, 0.3), swing(0.07, -0.01, 0.16), makeClaim()].flatMap((c) => [shortHeadline(c), whatPastDataSays(c).headline, whatPastDataSays(c).detail]);
+    const words = [swing(0.2, 0.1, 0.3), swing(0.07, -0.01, 0.16), makeClaim()].flatMap((c) => [shortHeadline(c), whatPastDataSays(c, []).headline, whatPastDataSays(c, []).detail]);
     for (const w of words) expect(w).not.toMatch(/\b(because|caused?|drove|makes?|made)\b/i);
   });
   it("says so when there is no history", () => {
-    expect(pastAnswer({ ...makeClaim(), backtest: null })).toBeNull();
+    expect(pastAnswer({ ...makeClaim(), backtest: null }, [])).toBeNull();
   });
 });
 

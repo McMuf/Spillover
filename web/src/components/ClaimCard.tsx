@@ -49,7 +49,7 @@ const LABEL = "w-16 shrink-0 text-[13px] font-semibold text-muted";
  * day, and how the live test is going. `away` opens the claim in a new tab, for cards framed on other sites.
  */
 export function ClaimCard({ item, site, level: H = "h3", away, note }: { item: SiteClaim; site: SiteData; level?: "h1" | "h2" | "h3"; away?: string; note?: string }) {
-  const past = pastAnswer(item);
+  const past = pastAnswer(item, site.lookups);
   const marks = pastMarks(item);
   const stage = stageOf(item, site);
   const next = nextDate(item, site);

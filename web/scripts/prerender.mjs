@@ -96,12 +96,13 @@ try {
   const address = siteUrl.replace(/^https?:\/\/|\/$/g, "");
   let stories = 0;
   for (const c of site.claims)
-    for (const day of hasEventDays(c) ? [false, true] : [false]) {
-      const moment = momentOf(c, day);
-      if (!moment) continue;
-      await put(storyPath(c.claim.id, day), png(storySvg(moment, address, measure)));
-      stories++;
-    }
+    for (const day of hasEventDays(c) ? [false, true] : [false])
+      for (const no of [false, true]) {
+        const moment = momentOf(c, day, no);
+        if (!moment) continue;
+        await put(storyPath(c.claim.id, day, no), png(storySvg(moment, address, measure)));
+        stories++;
+      }
 
   const pages = sitePages(site);
   const images = new Set();

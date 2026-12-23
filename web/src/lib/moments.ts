@@ -86,35 +86,41 @@ export interface Moment {
   layers: Slot[];
 }
 
+const FLIP: Record<NonNullable<NonNullable<SiteClaim["score"]>["result"]>, "called_it" | "busted" | "too_close"> = { called_it: "busted", busted: "called_it", too_close: "too_close" };
+const flipSlot = (s: Slot): Slot => (s === "hit" ? "miss" : s === "miss" ? "hit" : s);
+
 /**
  * The claim's current moment, or its event-day card. Null when there is nothing to score: a draft, a
  * claim that was replaced, a control test, or one about direction, where we do not know what luck gives.
+ * `no` is the same moment for someone who said no: one side's "Called it" is the other's "Busted".
  */
-export function momentOf(item: SiteClaim, eventDay = false): Moment | null {
+export function momentOf(item: SiteClaim, eventDay = false, no = false): Moment | null {
   const s = item.score;
   if (!s || !isSize(item) || item.status === "Draft" || item.superseded_by) return null;
   const { slots } = liveSlots(item);
-  const { layers } = layersOf(slots);
+  const { layers } = layersOf(no ? slots.map(flipSlot) : slots);
   const rows = countedRows(item);
   const n = rows.length;
-  const hits = rows.filter((r) => r.hit).length;
+  const moves = rows.filter((r) => r.hit).length;
+  const hits = no ? n - moves : moves;
   const d = dayOf(item);
-  const ask = questionOf(item);
+  const ask = `${questionOf(item)}${no ? " This side says no." : ""}`;
 
   if (s.result) {
+    const kind = no ? FLIP[s.result] : s.result;
     const luck = {
       called_it: `Luck alone gives ${s.called_it} or more ${luckOdds(s.luck)}.`,
       busted: `Luck alone gives ${s.busted} or fewer ${luckOdds(s.luck)}.`,
       too_close: `Luck alone lands in between about ${Math.round((1 - 2 * s.luck) * 10)} times in 10.`,
-    }[s.result];
-    const line = `${cap(market(item))} ${moved(item)} on ${hits} of ${n} ${d.many}. Ordinary days would score ${ordinaryScore(n)}. ${luck}`;
-    return { kind: s.result, headline: `${SCORE_LABEL[s.result]}.`, line, layers };
+    }[kind];
+    const line = `${no ? "This side said no. " : ""}${cap(market(item))} ${moved(item)} on ${moves} of ${n} ${d.many}. Ordinary days would score ${ordinaryScore(n)}. ${luck}`;
+    return { kind, headline: `${SCORE_LABEL[kind]}.`, line, layers };
   }
-  if (eventDay) return { kind: "day", headline: `${d.name}.`, line: `Will ${market(item)} ${claimParts(item).should} this time? We'll know after ${claimParts(item).within}.`, layers };
+  if (eventDay) return { kind: "day", headline: `${d.name}.`, line: `Will ${market(item)} ${claimParts(item).should} this time?${no ? " This side says no." : ""} We'll know after ${claimParts(item).within}.`, layers };
   if (n === 0) return { kind: "locked", headline: "Locked in.", line: `${ask} ${cap(word(s.needed))} of them will decide.`, layers };
   if (n === 1) {
     const value = rows[0]!.value;
-    const size = value === null ? ask : `After the ${d.news}, ${sizeText(item, value, market(item))}.`;
+    const size = value === null ? ask : `${no ? "This side says no. " : ""}After the ${d.news}, ${sizeText(item, value, market(item))}.`;
     return { kind: "result", headline: `${hits} for 1.`, line: `${size} An ordinary day would score that about half the time.`, layers };
   }
   const left = s.needed - n;
@@ -130,4 +136,4 @@ export function isEventDay(item: SiteClaim, now = new Date()): boolean {
 }
 export const hasEventDays = (item: SiteClaim) => item.claim.event_type in DAY && !item.score?.result;
 
-export const storyPath = (id: string, eventDay = false) => `story/${id}${eventDay ? "-day" : ""}.png`;
+export const storyPath = (id: string, eventDay = false, no = false) => `story/${id}${eventDay ? "-day" : ""}${no ? "-no" : ""}.png`;

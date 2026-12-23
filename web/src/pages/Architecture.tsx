@@ -1,3 +1,4 @@
+import { useAccount } from "../lib/account";
 import { Link } from "react-router-dom";
 import { ArchitectureMap } from "../components/ArchitectureMap";
 
@@ -97,13 +98,17 @@ const STACK: [string, string][] = [
 const H2 = "display text-2xl";
 
 export default function Architecture() {
+  const { phase } = useAccount();
   return (
     <div className="space-y-12">
       <header className="mb-4">
         <h1 className="display text-[42px] leading-[1.04] md:text-[60px]">Architecture</h1>
         <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted">
           Git is the database, Python is the engine, and the website is a static build that reads the engine&apos;s output.
-          There is no server to run, no database to administer and no secret in the browser. The full write-up is in the{" "}
+          {phase === "off"
+            ? "There is no server to run, no database to administer and no secret in the browser. "
+            : "There is no server of our own and no secret in the browser. Only people's picks are kept elsewhere, in a small private database that no grade is ever read from. "}
+          The full write-up is in the{" "}
           <a className="text-accent underline underline-offset-2" href={`${REPO}#architecture`}>
             README
           </a>

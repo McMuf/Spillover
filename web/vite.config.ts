@@ -2,6 +2,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import { counterCode } from "./src/lib/counterCode";
+import { picksConfig, sideCounts } from "./src/lib/picksConfig";
 import { visitTotal } from "./src/lib/visitTotal";
 
 // Every page has its own file (see scripts/prerender.mjs), so files are linked from the site's root.
@@ -13,10 +14,17 @@ if (COUNTER === null) console.warn("::warning::Visits are not being counted: GOA
 const VISITS = await visitTotal(COUNTER ?? "");
 if (COUNTER && VISITS === null) console.warn("::warning::The footer has no visit count: GoatCounter did not share it (Settings, Allow adding visitor counts on your website)");
 
+// SUPABASE_URL, SUPABASE_KEY (the publishable one) and SIGN_IN turn on sign-in and picks. Unset: neither
+// exists. Setup steps: .github/workflows/picks.yml.
+const { config: PICKS, problem } = picksConfig(process.env);
+if (problem) console.warn(`::warning::Sign-in is off: ${problem}`);
+const SIDES = await sideCounts(PICKS);
+
 // A Content-Security-Policy for the production build only (the dev server needs inline scripts
 // for hot reload). The site is static and runs only its own scripts; no outside script runs in this
 // page. Outside origins: giscus.app for discussion threads (a framed comment box, and the bundled
-// widget's sign-in exchange), api.gdeltproject.org for live headlines, and news images from any https
+// widget's sign-in exchange), api.gdeltproject.org for live headlines, the picks database once someone
+// signs in, and news images from any https
 // site, because each headline's preview image loads from its own publisher.
 const CSP = [
   "default-src 'none'",
@@ -24,7 +32,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'", // charts and React set inline style attributes
   "img-src 'self' data: https:", // news preview images load live from each publisher's own site
   "font-src 'self'", // the Inter font is bundled and served from this site, never a CDN
-  "connect-src 'self' https://giscus.app https://api.gdeltproject.org",
+  `connect-src 'self' https://giscus.app https://api.gdeltproject.org${PICKS ? ` ${PICKS.url}` : ""}`,
   "frame-src https://giscus.app",
   "base-uri 'self'",
   "form-action 'self'",
@@ -46,6 +54,8 @@ export default defineConfig({
   define: {
     __COUNTER__: JSON.stringify(COUNTER ?? ""),
     __VISITS__: JSON.stringify(VISITS),
+    __PICKS__: JSON.stringify(PICKS),
+    __SIDES__: JSON.stringify(SIDES),
     __COMMIT__: JSON.stringify((process.env.GITHUB_SHA ?? "dev").slice(0, 7)),
   },
   server: { port: 5173, strictPort: true },

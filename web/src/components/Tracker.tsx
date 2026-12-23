@@ -3,9 +3,12 @@ import type { SiteClaim, SiteData } from "../generated/site";
 import { countedRows, layersOf, liveSlots, nextDate, shortDate } from "../lib/card";
 import { STATUS_LABEL } from "../lib/format";
 import { isSize, layerName, questionOf, scoreLine, scoreNote, sizeText } from "../lib/moments";
+import { useAccount } from "../lib/account";
+import { canPick } from "../lib/picks";
 import { whyBoth } from "../lib/score";
 import { Basin } from "./Basin";
 import { Logo } from "./Logo";
+import { PickSide } from "./PickSide";
 import { Remind } from "./Remind";
 import { Share } from "./Share";
 import { CutOffs } from "./SimpleScore";
@@ -43,6 +46,10 @@ export function Tracker({ item, site, children }: { item: SiteClaim; site: SiteD
   const done = rows.length >= slots.length;
   const canRemind = !done && next && report && site.lookups.some((l) => l.report === report && l.next_date);
   const note = scoreNote(item);
+  const account = useAccount();
+  const mine = account.picks.filter((p) => p.claim_id === item.claim.id);
+  const side = mine.find((p) => !p.ended_at)?.side ?? null;
+  const picking = account.phase !== "off" && canPick(item);
 
   return (
     <section aria-label="Live test" className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -63,8 +70,9 @@ export function Tracker({ item, site, children }: { item: SiteClaim; site: SiteD
             Strict test: <span className="font-medium text-fg">{STATUS_LABEL[item.status]}</span>. {whyBoth(item.score, item.status)}
           </p>
         )}
+        {(picking || mine.length > 0) && <PickSide item={item} />}
         <div className="mt-6 flex flex-wrap items-center gap-2">
-          <Share item={item} />
+          <Share item={item} side={side} quiet={picking && !side} />
           {canRemind && <Remind report={report} />}
         </div>
         {children}

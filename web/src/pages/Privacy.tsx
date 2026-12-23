@@ -1,0 +1,82 @@
+import { Link } from "react-router-dom";
+import type { ReactNode } from "react";
+import { useAccount } from "../lib/account";
+import { COUNTER } from "../lib/count";
+import { PROVIDER_NAME } from "../lib/picksConfig";
+
+function Part({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-10">
+      <h2 className="display text-[28px] leading-tight">{title}</h2>
+      <div className="mt-3 space-y-3 leading-relaxed text-muted">{children}</div>
+    </section>
+  );
+}
+const A = "underline hover:text-fg";
+
+/** Short and plain. Says only what is true of the site as it is set up now. */
+export default function PrivacyPage() {
+  const { phase, providers } = useAccount();
+  const names = providers.map((p) => PROVIDER_NAME[p]).join(" or ");
+  return (
+    <>
+      <h1 className="display text-[42px] leading-[1.04] md:text-[60px]">Privacy</h1>
+      <p className="mt-4 text-lg leading-relaxed">No ads, no tracking, and nothing is sold or shared for marketing. You can read everything here without an account.</p>
+
+      <Part title="When you read the site">
+        <p>
+          The site is hosted by GitHub, which sees your IP address, as any web host does. {COUNTER && "Visits are counted by GoatCounter without cookies. It is told which page was opened and sees your IP address and browser, but no name. "}
+          Your browser remembers small things for you, such as whether you prefer the Lab view.
+        </p>
+        <p>
+          Pictures next to headlines load from the news outlets, and live headlines from the GDELT Project, so those sites see your IP address on the pages that show them. Comments run on GitHub through giscus, under GitHub&apos;s own rules.
+        </p>
+      </Part>
+
+      {phase !== "off" && (
+        <>
+          <Part title="When you sign in">
+            <p>You only need to sign in to take a side of a claim. We then keep:</p>
+            <ul className="list-disc space-y-1.5 pl-5">
+              <li>what {names} sends us: your email, name and picture address. We use only the email, to know it is you next time</li>
+              <li>which side of which claim you took, and when you started and stopped</li>
+              <li>when you signed in, and the IP address and browser you used, which the sign-in service keeps for security</li>
+            </ul>
+            <p>It is stored by Supabase, a database company, whose servers may be in another country. Other visitors cannot see your picks, and we never show your name or email. The person who runs this project can open the database to keep it working.</p>
+            <p>Please do not sign in if you are under 16.</p>
+          </Part>
+
+          <Part title="What becomes public">
+            <p>Only totals: how many people took each side, once at least five have, and how many picks were made each day.</p>
+            <p>
+              Each day we also publish one fingerprint of that day&apos;s picks: a code that would no longer match if a pick were changed later. Nobody can read a pick or a person out of it.
+            </p>
+          </Part>
+
+          <Part title="Seeing and deleting it">
+            <p>
+              <Link to="/you" className={A}>
+                Your picks
+              </Link>{" "}
+              has a button to download everything and one to delete your account. Deleting is immediate. Private backup copies are gone within 30 days.
+            </p>
+          </Part>
+        </>
+      )}
+
+      <Part title="Questions">
+        <p>
+          Spillover is a free open-source project. To ask something privately, use{" "}
+          <a className={A} href="https://github.com/McMuf/Spillover/security/advisories/new" rel="noopener noreferrer" target="_blank">
+            a private report on GitHub
+          </a>
+          . If this page changes, the{" "}
+          <a className={A} href="https://github.com/McMuf/Spillover/commits/main/web/src/pages/Privacy.tsx" rel="noopener noreferrer" target="_blank">
+            full history
+          </a>{" "}
+          is public.
+        </p>
+      </Part>
+    </>
+  );
+}

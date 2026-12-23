@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { SiteClaim } from "../generated/site";
 import { hasEventDays, isEventDay, momentOf, questionOf, scoreLine, storyPath } from "../lib/moments";
+import type { Side } from "../lib/picks";
 import { asset, pageUrl } from "../lib/site";
 import { Icon } from "./Icon";
 
@@ -19,19 +20,24 @@ async function viaShareSheet(file: File): Promise<boolean> {
   }
 }
 
-/** Save a picture for a story, post to X, copy the link. The picture is a snapshot; the link stays live. */
-export function Share({ item }: { item: SiteClaim }) {
+/**
+ * Save a picture for a story, post to X, copy the link. The picture is a snapshot; the link stays live.
+ * Someone who took a side shares it, and the link lets whoever follows it take the other one. `quiet`:
+ * another button on the page matters more.
+ */
+export function Share({ item, side = null, quiet = false }: { item: SiteClaim; side?: Side | null; quiet?: boolean }) {
   const [said, setSaid] = useState("");
   const id = item.claim.id;
   const today = hasEventDays(item) && isEventDay(item);
-  const moment = momentOf(item, today);
-  const url = pageUrl(`claims/${id}/`);
+  const no = side === "no";
+  const moment = momentOf(item, today, no);
+  const url = pageUrl(`claims/${id}/${side ? `?from=${side}` : ""}`);
   const post = `https://x.com/intent/post?${new URLSearchParams({ text: moment ? `${moment.headline} ${moment.line}` : `${questionOf(item)} ${scoreLine(item)}.`, url }).toString()}`;
 
   const save = async () => {
     setSaid("");
     try {
-      const res = await fetch(asset(storyPath(id, today)));
+      const res = await fetch(asset(storyPath(id, today, no)));
       if (!res.ok || !res.headers.get("content-type")?.startsWith("image/")) throw new Error("no picture");
       const blob = await res.blob();
       const file = new File([blob], `spillover-${id}.png`, { type: "image/png" });
@@ -58,7 +64,7 @@ export function Share({ item }: { item: SiteClaim }) {
   return (
     <>
       {moment && (
-        <button type="button" onClick={() => void save()} className={`${BUTTON} bg-pop text-on-pop hover:brightness-110`}>
+        <button type="button" onClick={() => void save()} className={quiet ? QUIET : `${BUTTON} bg-pop text-on-pop hover:brightness-110`}>
           Save story image
         </button>
       )}

@@ -1,24 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { SiteClaim } from "../generated/site";
-import { makeClaim } from "../test-utils";
+import { liveClaim as fed, makeClaim } from "../test-utils";
 import { basinShapes, basinText } from "./basin";
 import { fit, LOOK, previewSvg, storySvg } from "./cards";
 import { contrast } from "../design/tokens";
 import { isEventDay, momentOf, ordinaryScore, questionOf, scoreLine, scoreNote, sizeText } from "./moments";
 
-/** A Fed claim with these results so far: 1 went as claimed, 0 did not. */
-function fed(results: number[], over: Partial<SiteClaim> = {}): SiteClaim {
-  const base = makeClaim("clm_fed_v1", { status: "Proposed" });
-  const hits = results.filter(Boolean).length;
-  const result = results.length < 8 ? null : hits >= 6 ? "called_it" : hits <= 2 ? "busted" : "too_close";
-  return {
-    ...base,
-    claim: { ...base.claim, event_type: "FOMC_DECISION", trigger_entities: ["FED"], measure: "abs_excess_return", baseline: "constant_mean", expected_sign: "positive", instrument: { venue: "us_index", symbol: "SPX", basket: null } },
-    score: { needed: 8, counted: results.length, hits, called_it: 6, busted: 2, luck: 37 / 256, result },
-    forward_log: results.map((hit, i) => ({ event_id: `e${i}`, event_date: `2027-0${i + 1}-10`, created_at: "2027-01-01T00:00:00Z", sha256: "a".repeat(64), status: "graded", hit: !!hit, value: hit ? 0.21 : -0.18, counted: true, proof: "none", checkins: [] })),
-    ...over,
-  };
-}
 const STAGES = [[], [1], [0], [1, 0, 1, 1], [0, 1], [1, 1, 1, 0, 1, 1, 1, 1], [0, 0, 1, 0, 0, 0, 1, 0], [1, 0, 1, 0, 1, 0, 1, 1]].map((r) => fed(r));
 
 describe("a claim's moments", () => {
@@ -122,5 +108,24 @@ describe("the preview a link shows", () => {
         expect(rows.at(-1)!.y).toBe(580);
       }
     }
+  });
+});
+
+describe("the same moments from the other side", () => {
+  const no = STAGES.map((c) => momentOf(c, false, true)!);
+  it("turns one side's win into the other's loss, and leaves a tie alone", () => {
+    expect(no.map((m) => m.headline)).toEqual(["Locked in.", "0 for 1.", "1 for 1.", "1 of 4.", "1 of 2.", "Busted.", "Called it.", "Too close."]);
+    expect(no[1]!.layers[0]).toBe("miss");
+    expect(no[2]!.layers[0]).toBe("hit");
+  });
+  it("says which side it is, and keeps the facts the same", () => {
+    for (const m of [...no, momentOf(STAGES[0]!, true, true)!]) expect(m.line).toMatch(/This side (says|said) no\./);
+    expect(no[6]!.line).toContain("moved more than usual on 2 of 8 Fed days");
+    expect(momentOf(STAGES[6]!)!.line).toContain("moved more than usual on 2 of 8 Fed days");
+  });
+  it("keeps every rule the first side has", () => {
+    for (const m of no.slice(1)) expect(m.line).toMatch(/ordinary days? would score/i);
+    for (const m of no.slice(5)) expect(m.line).toMatch(/Luck alone .* (1 time in 7|7 times in 10)\./);
+    expect(no.map((m) => m.line).join(" ")).not.toMatch(/because|caused|drove|makes|prove|\bbuy\b|\bsell\b|\$|loser|wrong/i);
   });
 });

@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation, useSearchParams } from "react-router-dom";
 import { useEffect, useRef } from "react";
 import smear from "../assets/art/river-smear.webp";
+import { useAccount } from "../lib/account";
 import { COUNTER, countView, countVisit } from "../lib/count";
 import { useSiteState } from "../lib/data";
 import { titleFor } from "../lib/pages";
@@ -54,6 +55,7 @@ export function Shell() {
   const searchRef = useRef<HTMLInputElement>(null);
   const counted = useRef<string | null>(null);
   const { lab, setLab } = useView();
+  const { phase } = useAccount();
 
   useEffect(() => {
     window.scrollTo(0, 0); // braces: an effect must not return scrollTo's result
@@ -160,6 +162,14 @@ export function Shell() {
               <a className="text-fg hover:underline" href={`https://github.com/${repo}`}>
                 Source on GitHub
               </a>
+              <Link className="text-fg hover:underline" to="/privacy">
+                Privacy
+              </Link>
+              {phase !== "off" && (
+                <Link className="text-fg hover:underline" to="/you">
+                  Your picks
+                </Link>
+              )}
             </p>
             <VisitTotal />
             <p>Open source: Apache-2.0 code, CC-BY-4.0 data. Build {__COMMIT__}</p>

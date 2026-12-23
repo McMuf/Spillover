@@ -1,3 +1,4 @@
+import type { Pick } from "./lib/picks";
 import type { Backtest, SiteClaim, SiteData, Lookup } from "./generated/site";
 
 /** Fully typed factories: if the engine's schema changes, these stop compiling. */
@@ -143,3 +144,19 @@ export function makeLookup(over: Partial<Lookup> = {}): Lookup {
     ...over,
   };
 }
+
+/** A Fed claim about size with these results so far: 1 went as claimed, 0 did not. */
+export function liveClaim(results: number[], over: Partial<SiteClaim> = {}): SiteClaim {
+  const base = makeClaim("clm_fed_v1", { status: "Proposed" });
+  const hits = results.filter(Boolean).length;
+  const result = results.length < 8 ? null : hits >= 6 ? "called_it" : hits <= 2 ? "busted" : "too_close";
+  return {
+    ...base,
+    claim: { ...base.claim, event_type: "FOMC_DECISION", trigger_entities: ["FED"], measure: "abs_excess_return", baseline: "constant_mean", expected_sign: "positive", instrument: { venue: "us_index", symbol: "SPX", basket: null } },
+    score: { needed: 8, counted: results.length, hits, called_it: 6, busted: 2, luck: 37 / 256, result },
+    forward_log: results.map((hit, i) => ({ event_id: `e${i}`, event_date: `2027-0${i + 1}-10`, created_at: "2027-01-01T00:00:00Z", sha256: "a".repeat(64), status: "graded", hit: !!hit, value: hit ? 0.21 : -0.18, counted: true, proof: "none", checkins: [] })),
+    ...over,
+  };
+}
+
+export const makePick = (over: Partial<Pick> = {}): Pick => ({ id: 1, claim_id: "clm_fed_v1", side: "yes", picked_at: "2027-01-01T12:00:00Z", ended_at: null, ...over });

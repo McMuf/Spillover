@@ -12,9 +12,18 @@ export default defineConfig({
     channel: process.env.CI ? undefined : "chrome",
     trace: "retain-on-failure",
   },
-  webServer: {
-    command: "pnpm exec vite preview --port 4173 --strictPort",
-    url: "http://localhost:4173",
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      command: "pnpm exec vite preview --port 4173 --strictPort",
+      url: "http://localhost:4173",
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      // The same site with sign-in on, for picks.spec.ts. Its database exists only inside that test.
+      command: "pnpm exec vite build --outDir dist-picks --logLevel error && pnpm exec vite preview --outDir dist-picks --port 4174 --strictPort",
+      url: "http://localhost:4174",
+      reuseExistingServer: false,
+      env: { SUPABASE_URL: "https://picks.invalid", SUPABASE_KEY: "sb_publishable_only_for_tests", SIGN_IN: "google,github" },
+    },
+  ],
 });

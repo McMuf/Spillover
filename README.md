@@ -61,8 +61,10 @@ regarding a particular claim or outcome.
   BBC, CNBC and others), from their own public feeds, topped up from GDELT. Any headline can start a
   pre-filled claim.
 - **One claim per idea.** Up and down are two sides of the same claim, so nobody registers it twice.
-- **Results you can share.** Each claim's page fills a basin by one layer per result, next to what ordinary days would score. Story images and link previews are drawn from the same record when the site is built; an image is a snapshot, and its link leads to the live page.
   Challenges, replications and related claims are on each claim's page.
+- **Results you can share.** Each claim's page fills a basin by one layer per result, next to what ordinary days would score. Story images and link previews are drawn from the same record when the site is built; an image is a snapshot, and its link leads to the live page.
+- **Pick a side.** Where sign-in is switched on, people can say yes or no to a claim. A pick counts only events on later days, by the
+  database's clock, and its score always sits next to what ordinary days would give. No money, prizes or ranking.
 - **Fair ordering.** Lists are sorted by facts anyone can check, never by votes.
 - **Citable.** Every claim page gives a reference or BibTeX entry for the exact version, and releases are
   archived on Zenodo ([10.5281/zenodo.24409543](https://doi.org/10.5281/zenodo.24409543)).
@@ -119,7 +121,7 @@ Details and references: [docs/methodology.md](docs/methodology.md).
 ## Architecture
 
 Git is the database, Python is the engine, and the site is a static build that reads the engine's
-output. There is no server and no secret in the browser. The site's
+output. There is no server of our own and no secret in the browser. The site's
 [Architecture tab](https://mcmuf.github.io/Spillover/architecture/) walks through each part.
 
 ```mermaid
@@ -136,6 +138,7 @@ flowchart LR
 | Git as the database | Pre-registration needs a public history nobody can quietly rewrite |
 | Static site | No hosting bill and no server to attack |
 | One schema | Pydantic models generate the JSON Schema and the site's TypeScript types |
+| Picks outside Git | Who picked what is private, so it sits in a small Postgres database ([`db/`](db/migrations)), off until it is set up. Git gets one timestamped fingerprint a day. No grade is ever read from it |
 | Scheduled CI | GitHub Actions jobs commit results back to `main`, replacing a backend |
 | Minute data outside Git | Hundreds of megabytes a year would bloat Git history; monthly Parquet files on a release are free and public |
 

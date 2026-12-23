@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Moved } from "./components/Moved";
 import { Shell } from "./components/Shell";
 import type { SiteData } from "./generated/site";
+import { AccountProvider } from "./lib/account";
 import { SiteProvider } from "./lib/data";
 import { BASE } from "./lib/site";
 import Architecture from "./pages/Architecture";
@@ -20,7 +21,9 @@ import PeoplePage from "./pages/People";
 import QuestionsPage from "./pages/Questions";
 import LookupPage from "./pages/Lookup";
 import NotFound from "./pages/NotFound";
+import PrivacyPage from "./pages/Privacy";
 import ScoreboardPage from "./pages/Scoreboard";
+import YouPage from "./pages/You";
 
 // The submit form pulls in the schema validator and YAML parser, so it loads on demand.
 const SubmitPage = lazy(() => import("./pages/Submit"));
@@ -30,6 +33,7 @@ const SubmitPage = lazy(() => import("./pages/Submit"));
 export default function App({ initial }: { initial?: SiteData }) {
   return (
     <SiteProvider initial={initial}>
+      <AccountProvider>
         <BrowserRouter basename={BASE}>
           <Routes>
             {/* Outside the shell on purpose: no header or footer, so it can be framed elsewhere. */}
@@ -55,10 +59,13 @@ export default function App({ initial }: { initial?: SiteData }) {
               <Route path="method" element={<Method />} />
               <Route path="architecture" element={<Architecture />} />
               <Route path="submit" element={<Suspense fallback={<p className="text-muted">Loading form…</p>}><SubmitPage /></Suspense>} />
+              <Route path="privacy" element={<PrivacyPage />} />
+              <Route path="you" element={<YouPage />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
         </BrowserRouter>
+      </AccountProvider>
     </SiteProvider>
   );
 }

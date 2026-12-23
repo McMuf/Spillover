@@ -9,6 +9,7 @@ nothing is edited or deleted (scoring rule 8).
 from __future__ import annotations
 
 import json
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -195,12 +196,21 @@ class GradeSummary:
     ungradable: list[str] = field(default_factory=lambda: list[str]())
     # Not an error either: too few clean days before the event, dropped as the rules say.
     dropped: list[str] = field(default_factory=lambda: list[str]())
+    # Predictions of superseded claims that could not be graded: counted, not listed every night.
+    superseded_ungraded: int = 0
 
 
 def grade_all(
-    predictions_root: Path, outcomes_root: Path, data: MarketData, now: datetime
+    predictions_root: Path,
+    outcomes_root: Path,
+    data: MarketData,
+    now: datetime,
+    superseded: Collection[str] = frozenset(),
 ) -> GradeSummary:
     """Grade every prediction whose window has closed and that has no outcome yet.
+
+    ``superseded`` claims are still graded when they can be (the record stays complete), but one
+    that cannot be graded is only counted. An integrity problem is always reported in full.
 
     Predictions that fail verification (edited after writing) or were written after their window
     closed are refused and reported, never silently graded.
@@ -210,7 +220,7 @@ def grade_all(
     refused: list[str] = []
     ungradable: list[str] = []
     dropped: list[str] = []
-    still_open = already = 0
+    still_open = already = superseded_ungraded = 0
 
     for path in prediction_files(predictions_root):
         if path in tampered:
@@ -228,10 +238,16 @@ def grade_all(
             outcome = grade_prediction(pred, data, now)
         except DataError as exc:
             # Missing prices for one instrument must not stop everything else from being graded.
-            ungradable.append(f"{pred.claim_id}/{pred.event_id}: {exc}")
+            if pred.claim_id in superseded:
+                superseded_ungraded += 1
+            else:
+                ungradable.append(f"{pred.claim_id}/{pred.event_id}: {exc}")
             continue
         except NotEnoughHistory as exc:
-            dropped.append(str(exc))
+            if pred.claim_id in superseded:
+                superseded_ungraded += 1
+            else:
+                dropped.append(str(exc))
             continue
         except ScoreError as exc:
             refused.append(str(exc))
@@ -241,7 +257,9 @@ def grade_all(
         else:
             graded.append(write_outcome(outcomes_root, outcome))
 
-    return GradeSummary(graded, still_open, already, refused, ungradable, dropped)
+    return GradeSummary(
+        graded, still_open, already, refused, ungradable, dropped, superseded_ungraded
+    )
 
 
 @dataclass(frozen=True)

@@ -189,6 +189,21 @@ def test_a_late_record_is_refused_even_without_history(market: MarketData, tmp_p
     assert summary.dropped == [] and any("hindsight" in r for r in summary.refused)
 
 
+def test_a_superseded_claim_is_counted_not_listed_but_tampering_is_still_loud(
+    market: MarketData, tmp_path: Path
+) -> None:
+    claim = make_claim(tmp_path)
+    preds, outs = tmp_path / "predictions", tmp_path / "outcomes"
+    early = freeze(claim, preds, "too_early", market.dates[20])
+    quiet = grade_all(preds, outs, market, NOW, {claim.id})
+    assert quiet.superseded_ungraded == 1
+    assert quiet.dropped == [] and quiet.ungradable == [] and quiet.refused == []
+
+    early.write_text(early.read_text().replace("too_early", "too_late"))
+    loud = grade_all(preds, outs, market, NOW, {claim.id})
+    assert loud.superseded_ungraded == 0 and len(loud.refused) == 1
+
+
 def test_grade_all_is_idempotent_and_append_only(market: MarketData, tmp_path: Path) -> None:
     claim = make_claim(tmp_path)
     preds, outs = tmp_path / "predictions", tmp_path / "outcomes"

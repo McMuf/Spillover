@@ -75,7 +75,14 @@ from spillover.minutes import (
     coverage,
     files_for,
 )
-from spillover.models import Claim, ClaimError, claim_files, claim_json_schema, load_claim
+from spillover.models import (
+    Claim,
+    ClaimError,
+    claim_files,
+    claim_json_schema,
+    load_claim,
+    superseded_ids,
+)
 from spillover.placebo import placebo_rejection_rate
 from spillover.placebo_events import PLACEBO_DIR, ensure_future_draws
 from spillover.pr_bot import BotError, make_request
@@ -614,6 +621,7 @@ def grade(
     data: DataOpt = DEFAULT_DATA,
     predictions: PredictionsOpt = DEFAULT_PREDICTIONS,
     outcomes: OutcomesOpt = DEFAULT_OUTCOMES,
+    claims_dir: Annotated[Path, typer.Option(help="Directory of claim files.")] = DEFAULT_CLAIMS,
     allow_synthetic: Annotated[
         bool,
         typer.Option("--allow-synthetic", help="Grade against SYNTHETIC fixtures (tests only)."),
@@ -628,8 +636,9 @@ def grade(
                 f"{data} holds SYNTHETIC data; outcomes graded on it would look like real scores. "
                 "Pass --allow-synthetic only for tests."
             )
-        summary = grade_all(predictions, outcomes, market, _now(now))
-    except (DataError, ScoreError, LedgerError) as exc:
+        replaced = superseded_ids([load_claim(p) for p in claim_files(claims_dir)])
+        summary = grade_all(predictions, outcomes, market, _now(now), replaced)
+    except (ClaimError, DataError, ScoreError, LedgerError) as exc:
         raise _fail(str(exc)) from exc
     for path in summary.graded:
         typer.echo(f"graded {path}")
@@ -641,6 +650,10 @@ def grade(
         typer.echo(f"  note: not graded, no data: {redact(note)}")
     if len(summary.ungradable) > 10:
         typer.echo(f"  note: ...and {len(summary.ungradable) - 10} more without data")
+    if summary.superseded_ungraded:
+        typer.echo(
+            f"  note: {summary.superseded_ungraded} prediction(s) of superseded claims not gradable"
+        )
     typer.echo(
         f"{len(summary.graded)} graded, {summary.still_open} window(s) still open, "
         f"{summary.already_graded} already graded, {len(summary.dropped)} dropped, "

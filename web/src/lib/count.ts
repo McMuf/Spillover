@@ -41,14 +41,16 @@ export function countVisit(code = COUNTER): void {
 
 /**
  * How many visits so far, as GoatCounter writes it ("1,234"), or null when it cannot be had: counting is off,
- * there are none yet, the public count is switched off in GoatCounter's settings, or the reply is not a
- * number. The answer may be up to four hours old.
+ * the public count is switched off in GoatCounter's settings, or the reply is not a number. Before the first
+ * visit GoatCounter answers "not found" with a count of 0. The answer may be up to four hours old; the hour in
+ * the address, which GoatCounter ignores, keeps an old refusal from being repeated for longer than that hour.
  */
-export async function visitTotal(code = COUNTER): Promise<string | null> {
+export async function visitTotal(code = COUNTER, now = Date.now()): Promise<string | null> {
   if (!code) return null;
   try {
-    const res = await fetch(`https://${code}.goatcounter.com/counter/${VISIT}.json?start=${COUNTED_SINCE}`);
-    if (!res.ok) return null;
+    const hour = Math.floor(now / 3_600_000);
+    const res = await fetch(`https://${code}.goatcounter.com/counter/${VISIT}.json?start=${COUNTED_SINCE}&hour=${hour}`);
+    if (!res.ok && res.status !== 404) return null;
     const { count } = (await res.json()) as { count?: unknown };
     return typeof count === "string" && /^\d[\d\s.,'’]*$/.test(count) ? count.trim() : null;
   } catch {

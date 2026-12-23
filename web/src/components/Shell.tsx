@@ -278,12 +278,8 @@ export function Shell() {
           </p>
           {COUNTER && (
             <p>
-              Visits are counted without cookies by{" "}
-              <a className="underline hover:text-on-backdrop" href="https://www.goatcounter.com/help/privacy" rel="noopener noreferrer">
-                GoatCounter
-              </a>
-              . Your browser also remembers whether you have looked something up before, so we can count how many people come back. Only the
-              count is sent.
+              Visits are counted without cookies, using GoatCounter. Your browser also remembers whether you have looked something up before,
+              so we can count how many people come back. Only the count is sent.
             </p>
           )}
           <p>Build {__COMMIT__}</p>

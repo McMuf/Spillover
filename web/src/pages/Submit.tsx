@@ -219,7 +219,7 @@ function initialForm(site: SiteData, params: URLSearchParams): { form: ClaimForm
       form: {
         ...EMPTY_FORM,
         statement: counter
-          ? `Counter to ${c.id}: ${swing ? "these events do not make the market move more than usual" : `when ${eventLabel(c.event_type)}, ${shortName(c.instrument.symbol)} ${direction === "up" ? "rises" : "falls"} instead`}.`
+          ? `Counter to ${c.id}: ${swing ? "the market does not move more than usual after these events" : `when ${eventLabel(c.event_type)}, ${shortName(c.instrument.symbol)} ${direction === "up" ? "rises" : "falls"} instead`}.`
           : "",
         eventType: c.event_type,
         entities: c.trigger_entities.join(", "),

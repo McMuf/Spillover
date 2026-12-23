@@ -24,7 +24,7 @@ test("loads the site, opens a claim and reads its chain", async ({ page }) => {
   await expect(ledger.getByRole("listitem").first()).toBeVisible();
 
 
-  await page.getByRole("link", { name: /Fed rate decisions make the S&P 500 swing/ }).first().click();
+  await page.getByRole("link", { name: /The S&P 500 moves more than usual after Fed rate decisions/ }).first().click();
   await expect(page).toHaveURL(/\/claims\/clm_fomc_abs_move_spx_v\d+$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("S&P 500");
   await expect(page.getByText(/On FOMC decision days, the S&P 500/).first()).toBeVisible();
@@ -232,8 +232,8 @@ test("a vague question gets guardrails, not a verdict", async ({ page }) => {
 test("a claim's address has its own title, description and share image before any script runs", async ({ page }) => {
   const res = await page.request.get("/claims/clm_fomc_abs_move_spx_v2/");
   const html = await res.text();
-  expect(html).toMatch(/<title>Testing: Fed rate decisions make the S&amp;P 500 swing more than usual \| Spillover<\/title>/);
-  expect(html).toMatch(/<meta property="og:description" content="On \d+ past events/);
+  expect(html).toMatch(/<title>Testing: The S&amp;P 500 moves more than usual after Fed rate decisions \| Spillover<\/title>/);
+  expect(html).toMatch(/<meta property="og:description" content="[^"]*Across \d+ past Fed rate decisions/);
   const image = /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1] ?? "";
   const png = await page.request.get(new URL(image).pathname);
   expect(png.headers()["content-type"]).toBe("image/png");

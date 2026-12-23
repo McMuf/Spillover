@@ -17,7 +17,7 @@ export function CheckIns({ item }: { item: SiteClaim }) {
           Check-ins over time
         </h2>
         <p className="mt-1 text-sm leading-relaxed text-muted">
-          The claim is graded only on its own window. These show the same effect over longer spans, from past events, so
+          The claim is graded only on its own window. These show the same measure over longer spans, from past events, so
           you can see whether it fades, holds or grows. They are descriptions, never grades.
         </p>
       </div>

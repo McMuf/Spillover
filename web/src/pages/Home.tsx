@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { HonestLine } from "../components/HonestLine";
 import { Ready } from "../components/Ready";
 import { Remind } from "../components/Remind";
 import { ReportStrip } from "../components/ReportStrip";
@@ -130,7 +131,7 @@ function HomeBody({ site }: { site: SiteData }) {
             Compare all {site.lookups.length}
           </Link>
         </p>
-        <p className="mt-4 text-sm text-muted">This shows what happened around the news, not that the news caused it.</p>
+        <HonestLine className="mt-4" />
       </section>
     </>
   );

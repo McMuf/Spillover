@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Icon, type IconName } from "./Icon";
 
 const STEPS: { icon: IconName; title: string; body: string }[] = [
-  { icon: "pen", title: "Someone writes a claim", body: "“Fed decisions make the S&P 500 swing more than usual”, plus what would prove it wrong." },
+  { icon: "pen", title: "Someone writes a claim", body: "“The S&P 500 moves more than usual after Fed decisions”, plus what would prove it wrong." },
   { icon: "lock", title: "It is frozen", body: "Time-stamped and locked before the outcome. Nobody can pretend they called it." },
   { icon: "scale", title: "The market grades it", body: "After enough real events, against what the overall market already explains." },
 ];
@@ -15,7 +15,7 @@ export function HowItWorks() {
         What is Spillover?
       </h2>
       <p className="mt-1 max-w-2xl text-[16px] leading-relaxed text-muted">
-        Predictions about how news moves markets, locked in first and graded by real market data after.
+        Predictions about what markets do after the news, locked in first and graded by real market data after.
       </p>
 
       <ol className="relative mt-6 grid gap-5 md:grid-cols-3 md:gap-4">

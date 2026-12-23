@@ -328,7 +328,7 @@ export default function Method() {
           <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-tight md:text-[46px]">How it works</h1>
           <p className="mt-4 max-w-xl text-[17px] leading-relaxed">
             Spillover is a public notebook for testing what news does to markets, for hobbyists, students and anyone curious.
-            You write down a claim like &ldquo;Fed decision days move the S&amp;P 500 more than usual&rdquo;. It is
+            You write down a claim like &ldquo;the S&amp;P 500 moves more than usual after Fed decisions&rdquo;. It is
             timestamped before new events happen, and real market data later decides whether you were right. Nothing here is
             traded, and no claim can be edited after the fact.
           </p>

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { HonestLine } from "../components/HonestLine";
 import { RangeBar, rangeScale } from "../components/RangeBar";
 import { Ready } from "../components/Ready";
 import type { SiteData } from "../generated/site";
@@ -76,7 +77,7 @@ function CompareBody({ site }: { site: SiteData }) {
             is below 0.05. Every pairing with a calendar and prices is listed, whatever it shows.
           </p>
         )}
-        <p>This shows what happened around the news, not that the news caused it.</p>
+        <HonestLine />
       </div>
     </article>
   );

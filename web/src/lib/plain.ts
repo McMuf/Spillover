@@ -2,7 +2,7 @@ import type { IconName } from "../components/Icon";
 import type { SiteData } from "../generated/site";
 import type { SiteClaim, SiteEvent } from "../generated/site";
 import { instrumentName, NAME_BY_SYMBOL } from "./brands";
-import { intervalText, pct, rankPct } from "./format";
+import { intervalText, isClear, pct, rankPct, TOO_CLOSE } from "./format";
 
 /** Topic labels for event types, shown as small grey chips. */
 const CATEGORY: Record<string, string> = {
@@ -81,7 +81,7 @@ export function eventLabel(eventType: string): string {
   return EVENT_LABEL[eventType] ?? eventType.replace(/_/g, " ").toLowerCase();
 }
 
-/** Plural noun phrases for headlines: "Fed rate decisions make the S&P 500 swing more than usual". */
+/** Plural noun phrases for headlines: "The S&P 500 moves more than usual after Fed rate decisions". */
 const EVENT_SHORT: Record<string, string> = {
   EARNINGS_BEAT: "earnings beats",
   EARNINGS_MISS: "earnings misses",
@@ -127,7 +127,7 @@ export function shortHeadline(item: SiteClaim): string {
   const name = shortName(c.instrument.symbol);
   const ev = EVENT_SHORT[c.event_type] ?? c.event_type.replace(/_/g, " ").toLowerCase();
   if (c.event_type === "RANDOM_DATE") return `Placebo: does ${name} move on random days?`;
-  if (c.measure === "abs_excess_return") return `${capitalize(ev)} make ${name} swing more than usual`;
+  if (c.measure === "abs_excess_return") return `${capitalize(name)} moves more than ${c.baseline === "factor_only" ? "the wider market explains" : "usual"} after ${ev}`;
   return c.expected_sign === "positive"
     ? `${capitalize(name)} beats the market after ${ev}`
     : `${capitalize(name)} lags the market after ${ev}`;
@@ -172,25 +172,50 @@ export interface Verdict {
   detail: string;
 }
 
+export interface PastAnswer {
+  /** "Too close to call", or which side of a normal day the whole range is on. */
+  label: string;
+  /** The average next to what a normal day gives. */
+  sentence: string;
+  clear: boolean;
+}
+
+/** What past events show, by fixed rules: neutral unless the whole range is on one side of a normal day. */
+export function pastAnswer(item: SiteClaim): PastAnswer | null {
+  const b = item.backtest;
+  if (!b || b.mean === null) return null;
+  const c = item.claim;
+  const name = shortName(c.instrument.symbol);
+  const over = `Across ${b.n_effective} past ${c.event_type === "RANDOM_DATE" ? "random days" : (EVENT_SHORT[c.event_type] ?? "events")}`;
+  const clear = isClear(b);
+  const up = b.mean > 0;
+  if (c.measure === "abs_excess_return") {
+    return {
+      label: clear ? `${up ? "Bigger" : "Smaller"} moves than usual` : capitalize(TOO_CLOSE),
+      sentence: `${over}, ${name}'s move was on average bigger than ${rankPct(b.mean)} of those on normal days. A typical day gives 50%.`,
+      clear,
+    };
+  }
+  const against = c.baseline === "factor_only" ? "what the wider market explains" : "a normal day";
+  return {
+    label: clear ? `${up ? "Higher" : "Lower"} than usual` : capitalize(TOO_CLOSE),
+    sentence: `${over}, ${name}'s average move was ${pct(b.mean)} compared with ${against}. A typical day gives 0%.`,
+    clear,
+  };
+}
+
 /** What the past data says, plainly. A backtest is practice, so it never reads as a result. */
 export function whatPastDataSays(item: SiteClaim): Verdict {
   const b = item.backtest;
-  if (!b) return { headline: "No backtest yet", detail: item.backtest_error ?? "There is not enough history to test this claim yet." };
-  const clear = b.ci_lo !== null && b.ci_hi !== null && (b.ci_lo > 0 || b.ci_hi < 0);
-  const name = shortName(item.claim.instrument.symbol);
+  const past = pastAnswer(item);
+  if (!b || !past) return { headline: "No backtest yet", detail: item.backtest_error ?? "There is not enough history to test this claim yet." };
   const m = item.claim.measure;
-  const swing = m === "abs_excess_return";
-  const effect = b.mean === null ? "n/a" : swing ? `a swing bigger than ${rankPct(b.mean)} of normal days` : pct(b.mean);
-  const none = swing ? "the typical 50%" : "zero";
-  return clear
-    ? {
-        headline: `On ${b.n_effective} past events, ${name} showed a clear effect: ${effect}`,
-        detail: `The range of plausible values, ${intervalText(b.ci_lo, b.ci_hi, m)}, does not include ${none}. That is a pattern in history, not proof it will repeat.`,
-      }
-    : {
-        headline: `On ${b.n_effective} past events, any effect on ${name} was too small to tell apart from chance (${effect})`,
-        detail: `The range of plausible values, ${intervalText(b.ci_lo, b.ci_hi, m)}, includes ${none}, so we cannot say there was a real effect.`,
-      };
+  const normal = m === "abs_excess_return" ? "the typical 50%" : "zero";
+  const range = `The range of plausible values, ${intervalText(b.ci_lo, b.ci_hi, m)}, ${past.clear ? "does not include" : "includes"} ${normal}`;
+  return {
+    headline: `${past.label}. ${past.sentence.replace(/\.$/, "")}`,
+    detail: past.clear ? `${range}. That is a pattern in history, not proof it will repeat.` : `${range}, so the difference is small enough to be chance.`,
+  };
 }
 
 /** Claims worth showing first: ones with a result, then ones with a backtest, then the rest. */
@@ -231,7 +256,7 @@ export function eventSentence(e: Pick<SiteEvent, "entities" | "event_type" | "sc
   if (e.event_type === "FOMC_DECISION") return "The Federal Reserve announced its interest-rate decision. Scheduled in advance on the Fed's calendar.";
   if (e.event_type === "CPI_RELEASE") return "The monthly US inflation report (Consumer Price Index) came out at 8:30 a.m. New York time, before stocks open.";
   if (e.event_type === "JOBS_REPORT") return "The monthly US jobs report (payrolls and unemployment) came out at 8:30 a.m. New York time.";
-  if (e.event_type === "RANDOM_DATE") return "A randomly chosen control day. The engine should find no effect here; if it does, something is broken.";
+  if (e.event_type === "RANDOM_DATE") return "A randomly chosen control day. Nothing unusual should show up here; if it does, something is broken.";
   return `${capitalize(eventLabel(e.event_type))}${e.scheduled ? " (scheduled)" : ""}.`;
 }
 
@@ -242,7 +267,7 @@ const RELATION_WORDS: Record<string, string> = {
   customer: "a customer of",
   competitor: "a competitor of",
   peer: "a peer of",
-  cross_asset: "a market moved by",
+  cross_asset: "a market linked to",
 };
 
 /** "TSMC is a supplier of Nvidia", for a second-order claim; null otherwise. */

@@ -12,6 +12,7 @@ import { AreaChart } from "../components/AreaChart";
 import { EvidenceMeter } from "../components/EvidenceMeter";
 import { ForwardLogTable } from "../components/ForwardLogTable";
 import { Highlight } from "../components/Highlight";
+import { HonestLine } from "../components/HonestLine";
 import { Histogram } from "../components/Histogram";
 import { Icon } from "../components/Icon";
 import { Logo } from "../components/Logo";
@@ -308,7 +309,7 @@ function Sides({ item, site }: { item: SiteClaim; site: SiteData }) {
           <span className="bg-surface-alt py-2">Supporters</span>
           <span className="bg-surface-alt py-2 text-muted">Skeptics</span>
         </div>
-        <h2 className="mt-5 text-lg font-bold">Does the effect hold up?</h2>
+        <h2 className="mt-5 text-lg font-bold">Does the pattern hold up?</h2>
         <div className="mt-3 space-y-4 text-[15px] leading-relaxed">
           <blockquote className="border-l-2 border-fg pl-4">
             {clean(item.claim.statement)} <span className="text-muted">{verdict.headline}.</span>
@@ -486,8 +487,8 @@ function Evidence({ item, site }: { item: SiteClaim; site: SiteData }) {
                 {[item, placebo].map((s) => (
                   <tr key={s.claim.id} className="border-t border-line">
                     <td className="px-4 py-2.5 font-mono text-xs">{s.claim.id}</td>
-                    <td className={`px-4 py-2.5 font-semibold ${dirText(s.backtest?.mean)}`}>{pct(s.backtest?.mean)}</td>
-                    <td className="px-4 py-2.5">{intervalText(s.backtest?.ci_lo ?? null, s.backtest?.ci_hi ?? null)}</td>
+                    <td className={`px-4 py-2.5 font-semibold ${resultStat(s.claim.measure, s.backtest).cls}`}>{resultStat(s.claim.measure, s.backtest).text}</td>
+                    <td className="px-4 py-2.5">{intervalText(s.backtest?.ci_lo ?? null, s.backtest?.ci_hi ?? null, s.claim.measure)}</td>
                     <td className="px-4 py-2.5">{s.backtest?.n_effective}</td>
                   </tr>
                 ))}
@@ -606,6 +607,7 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
           <Tabs.Content value="sides"><Sides item={item} site={site} /></Tabs.Content>
           <Tabs.Content value="evidence"><Evidence item={item} site={site} /></Tabs.Content>
           <Tabs.Content value="forward"><ForwardLogTable rows={item.forward_log} measure={item.claim.measure} /></Tabs.Content>
+          <HonestLine className="mt-8" />
           <div className="mt-8">
             <Discussion term={discussionTerm("claim", item.claim.id)} label="claim" comments={commentsOn(site.community, discussionTerm("claim", item.claim.id))} />
           </div>

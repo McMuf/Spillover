@@ -1,5 +1,5 @@
 import type { ForwardRow } from "../generated/site";
-import { claimStat, pct, shortHash } from "../lib/format";
+import { claimStat, shortHash } from "../lib/format";
 
 /** Every frozen prediction with its hash, timestamp, status and (once graded) outcome. */
 export function ForwardLogTable({ rows, measure = "abnormal_return" }: { rows: ForwardRow[]; measure?: string }) {
@@ -39,7 +39,7 @@ export function ForwardLogTable({ rows, measure = "abnormal_return" }: { rows: F
                 ) : (
                   // Realized outcome: the only place green and red are allowed in this table.
                   <span className={r.hit ? "font-semibold text-positive" : "font-semibold text-negative"}>
-                    {r.hit ? "✓ hit" : "✕ miss"} <span className="font-normal">({pct(r.value)})</span>
+                    {r.hit ? "✓ hit" : "✕ miss"} <span className="font-normal">({claimStat(measure, r.value).text})</span>
                   </span>
                 )}
               </td>

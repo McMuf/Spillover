@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
+import { HonestLine } from "../components/HonestLine";
 import { Ready, Row } from "../components/Ready";
 import { Remind } from "../components/Remind";
 import { ReportStrip } from "../components/ReportStrip";
@@ -178,7 +179,7 @@ function LookupBody({ site, lookup: l }: { site: SiteData; lookup: Lookup }) {
         </Panel>
       </div>
 
-      <p className="mt-6 text-sm text-muted">This shows what happened around the news, not that the news caused it. Moves cover the day of the report and the next trading day.</p>
+      <HonestLine className="mt-6">Moves cover the day of the report and the next trading day.</HonestLine>
 
       {claims.length > 0 && (
         <p className="mt-3 text-sm text-muted">

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SiteClaim } from "../generated/site";
 import { makeBacktest, makeClaim } from "../test-utils";
 import { brandFor, instrumentName } from "./brands";
-import { beforeTheNews, categoryOf, eventHeadline, eventLabel, eventTitle, highlightTerms, outletsText, relationText, shortHeadline, windowWords } from "./plain";
+import { beforeTheNews, categoryOf, eventHeadline, eventLabel, eventTitle, highlightTerms, outletsText, pastAnswer, relationText, shortHeadline, whatPastDataSays, windowWords } from "./plain";
 
 const withClaim = (c: Partial<SiteClaim["claim"]>): SiteClaim => {
   const base = makeClaim();
@@ -24,8 +24,10 @@ describe("plain-English helpers", () => {
   });
 
   it("writes short headlines a non-specialist can read", () => {
-    const fomc = withClaim({ event_type: "FOMC_DECISION", measure: "abs_excess_return", instrument: { venue: "us_index", symbol: "SPX", basket: null } });
-    expect(shortHeadline(fomc)).toBe("Fed rate decisions make the S&P 500 swing more than usual");
+    const fomc = withClaim({ event_type: "FOMC_DECISION", measure: "abs_excess_return", baseline: "constant_mean", instrument: { venue: "us_index", symbol: "SPX", basket: null } });
+    expect(shortHeadline(fomc)).toBe("The S&P 500 moves more than usual after Fed rate decisions");
+    const beyond = withClaim({ event_type: "CPI_RELEASE", measure: "abs_excess_return", baseline: "factor_only", instrument: { venue: "us_index", symbol: "NASDAQ", basket: null } });
+    expect(shortHeadline(beyond)).toBe("The Nasdaq moves more than the wider market explains after inflation reports");
     expect(highlightTerms(fomc)).toEqual(expect.arrayContaining(["S&P 500", "Fed"]));
     const placebo = withClaim({ event_type: "RANDOM_DATE", instrument: { venue: "us_index", symbol: "NASDAQ", basket: null } });
     expect(shortHeadline(placebo)).toBe("Placebo: does the Nasdaq move on random days?");
@@ -47,6 +49,28 @@ describe("plain-English helpers", () => {
     expect(brandFor("AAPL")?.path.length).toBeGreaterThan(20);
     expect(brandFor("googl")?.title).toBe("Google");
     expect(brandFor("ZZZZ")).toBeUndefined();
+  });
+});
+
+describe("what past events show", () => {
+  const swing = (mean: number, ci_lo: number, ci_hi: number) => ({
+    ...withClaim({ event_type: "FOMC_DECISION", measure: "abs_excess_return", baseline: "constant_mean", instrument: { venue: "us_index", symbol: "SPX", basket: null } }),
+    backtest: makeBacktest({ n_effective: 46, mean, ci_lo, ci_hi }),
+  });
+  it("is too close to call when the range includes a normal day, and always gives the normal day's number", () => {
+    const a = pastAnswer(swing(0.07, -0.01, 0.16));
+    expect(a).toEqual({ label: "Too close to call", sentence: "Across 46 past Fed rate decisions, the S&P 500's move was on average bigger than 57% of those on normal days. A typical day gives 50%.", clear: false });
+  });
+  it("names a side only when the whole range is on it", () => {
+    expect(pastAnswer(swing(0.2, 0.1, 0.3))).toMatchObject({ label: "Bigger moves than usual", clear: true });
+    expect(pastAnswer(swing(-0.2, -0.3, -0.1))).toMatchObject({ label: "Smaller moves than usual", clear: true });
+  });
+  it("never says the news caused anything", () => {
+    const words = [swing(0.2, 0.1, 0.3), swing(0.07, -0.01, 0.16), makeClaim()].flatMap((c) => [shortHeadline(c), whatPastDataSays(c).headline, whatPastDataSays(c).detail]);
+    for (const w of words) expect(w).not.toMatch(/\b(because|caused?|drove|makes?|made)\b/i);
+  });
+  it("says so when there is no history", () => {
+    expect(pastAnswer({ ...makeClaim(), backtest: null })).toBeNull();
   });
 });
 

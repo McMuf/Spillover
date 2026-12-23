@@ -45,7 +45,7 @@ export default function EmbedClaim() {
                 </a>
               </div>
               <p className="mt-3 border-t border-line pt-2 text-[11px] text-muted">
-                Research, not investment advice. A backtest is not forward evidence.
+                Research, not investment advice. A backtest is not forward evidence. This shows what happened around the news, not that the news caused it.
               </p>
             </article>
           );

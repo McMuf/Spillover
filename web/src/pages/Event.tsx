@@ -1,6 +1,7 @@
 import * as Tabs from "@radix-ui/react-tabs";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { HonestLine } from "../components/HonestLine";
 import { Discussion } from "../components/Discussion";
 import { Logo } from "../components/Logo";
 import { commentsOn, discussionTerm } from "../lib/community";
@@ -79,7 +80,7 @@ function Implications({ story, site }: { story: Story; site: SiteData }) {
   return (
     <div className="space-y-4">
       <p className="text-sm leading-relaxed text-muted">
-        What past events like this one did to markets, according to each registered claim. History is practice: a claim
+        What markets did after past events like this one, for each registered claim. History is practice: a claim
         only counts once it holds up on new events.
       </p>
       {claims.map((c) => {
@@ -141,7 +142,7 @@ function Stakeholders({ story, site }: { story: Story; site: SiteData }) {
                 <TickerChip key={m} symbol={m} />
               ))}
             </div>
-            <p className="mt-3 text-xs text-muted">Markets that a registered claim says this event should move.</p>
+            <p className="mt-3 text-xs text-muted">Markets that a registered claim watches after this kind of event.</p>
           </>
         )}
       </Card>
@@ -252,6 +253,7 @@ function StoryPage({ story, site }: { story: Story; site: SiteData }) {
         <Tabs.Content value="stakeholders"><Stakeholders story={story} site={site} /></Tabs.Content>
         <Tabs.Content value="data"><Data story={story} site={site} /></Tabs.Content>
       </Tabs.Root>
+      <HonestLine />
       <Discussion term={discussionTerm("event", story.event_id)} label="story" comments={commentsOn(site.community, discussionTerm("event", story.event_id))} />
     </div>
   );

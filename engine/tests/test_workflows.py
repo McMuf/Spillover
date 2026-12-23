@@ -9,6 +9,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+# Runs in a private repository, but is written here, so it is held to the same rules.
+WORKFLOWS.append(ROOT / "db" / "backup.yml")
 
 
 def load(path: Path) -> dict[str, Any]:
@@ -82,6 +84,25 @@ def test_jobs_that_spend_money_or_write_to_main_stay_off_until_enabled(name: str
     for job in wf["jobs"].values():
         assert "vars.INGEST_ENABLED == 'true'" in job["if"]
         assert "github.repository ==" in job["if"], "forks must never run it"
+
+
+def test_the_picks_job_stays_off_until_set_up_and_away_from_pull_requests() -> None:
+    wf = load(ROOT / ".github" / "workflows" / "picks.yml")
+    assert wf["_triggers"] == {"schedule", "workflow_dispatch"}
+    assert "vars.SUPABASE_URL != ''" in wf["jobs"]["close"]["if"]
+    assert "github.repository ==" in wf["jobs"]["close"]["if"]
+
+
+def test_the_key_that_opens_the_picks_database_reaches_only_the_picks_job() -> None:
+    """The site's build runs packages from npm, and pull requests run anyone's code."""
+    for path in WORKFLOWS:
+        if path.name not in ("picks.yml", "backup.yml"):
+            assert "secrets.SUPABASE_SECRET_KEY" not in path.read_text(), path.name
+
+
+def test_the_backup_refuses_a_public_repository_first() -> None:
+    first = steps(load(ROOT / "db" / "backup.yml"))[0][1]
+    assert "--jq .private" in first["run"] and "= true" in first["run"]
 
 
 def test_comment_bot_never_checks_out_the_pull_request() -> None:

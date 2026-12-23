@@ -21,6 +21,8 @@ LATE_AFTER = timedelta(days=3)
 # Workflow name -> does it run on weekdays only? score.yml does, so Saturday and Sunday (UTC) do not
 # count against it; otherwise every Monday would look like an outage.
 JOBS: Mapping[str, bool] = {"score": True, "ingest": False}
+# Watched only once people can sign in. Not part of the site's notice, which is about grading.
+PICKS_JOB: Mapping[str, bool] = {"picks": False}
 
 Get = Callable[[str], str]
 
@@ -67,10 +69,10 @@ def github_get(token: str) -> Get:
     return lambda url: http_get(url, headers=headers)
 
 
-def check_jobs(get: Get, now: datetime) -> list[JobHealth]:
-    """The health of every job in ``JOBS``. Raises FetchError if GitHub cannot be read."""
+def check_jobs(get: Get, now: datetime, jobs: Mapping[str, bool] = JOBS) -> list[JobHealth]:
+    """The health of each job. Raises FetchError if GitHub cannot be read."""
     out: list[JobHealth] = []
-    for job, weekdays_only in JOBS.items():
+    for job, weekdays_only in jobs.items():
         last = parse_last_success(
             get(
                 f"https://api.github.com/repos/{REPO}/actions/workflows/{job}.yml/runs"
@@ -92,7 +94,8 @@ def issue_body(late: list[JobHealth]) -> str:
     ]
     return "\n".join(
         [
-            "A scheduled job has not succeeded for 3 days, so the site says grading is delayed.",
+            "A scheduled job has not succeeded for 3 days. While it is `score` or `ingest`, the "
+            "site says grading is delayed.",
             "",
             *lines,
             "",

@@ -8,7 +8,7 @@ import pytest
 from typer.testing import CliRunner
 
 from spillover import cli
-from spillover.health import LATE_AFTER, check_jobs, deadline, parse_last_success
+from spillover.health import JOBS, LATE_AFTER, PICKS_JOB, check_jobs, deadline, parse_last_success
 from spillover.ingest.http import FetchError
 
 runner = CliRunner()
@@ -41,6 +41,13 @@ def test_the_december_2026_outage_would_have_been_caught() -> None:
     assert [j.job for j in check_jobs(get, now) if j.delayed(now)] == ["score"]
     early = at("2026-12-03T12:00")
     assert not check_jobs(get, early)[0].delayed(early)
+
+
+def test_the_picks_job_is_watched_only_when_asked() -> None:
+    now = at("2026-12-22T22:00")
+    assert [j.job for j in check_jobs(lambda _: answer(None), now)] == ["score", "ingest"]
+    watch = {**JOBS, **PICKS_JOB}
+    assert check_jobs(lambda _: answer(None), now, watch)[-1].job == "picks"
 
 
 def test_a_job_that_never_succeeded_is_late_and_a_strange_answer_is_an_error() -> None:

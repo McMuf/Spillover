@@ -118,16 +118,24 @@ def http_get(
 
 
 def http_post_json(
-    url: str, payload: Mapping[str, Any], timeout: float = 30.0, opener: Any = None
+    url: str,
+    payload: Mapping[str, Any],
+    timeout: float = 30.0,
+    opener: Any = None,
+    headers: Mapping[str, str] | None = None,
 ) -> str:
     """POST a JSON body over https and return the response text (for JSON APIs such as
-    Hyperliquid's public info endpoint). Same limits as ``http_get``; nothing secret is sent."""
+    Hyperliquid's public info endpoint). Same limits as ``http_get``."""
     if urllib.parse.urlsplit(url).scheme != "https":
         raise FetchError(f"POST {redact(url)} refused: only https is allowed")
     request = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"User-Agent": USER_AGENT, "Content-Type": "application/json"},
+        headers={
+            "User-Agent": USER_AGENT,
+            "Content-Type": "application/json",
+            **(headers or {}),
+        },
         method="POST",
     )
     opener = opener or urllib.request.build_opener(SafeRedirects)

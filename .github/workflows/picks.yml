@@ -1,0 +1,72 @@
+name: picks
+
+# Once a day: fingerprints the finished days' picks and commits only each day's count and hash. Never who
+# picked what. stamp.yml then timestamps the files. Asking every day also keeps the free database awake:
+# Supabase pauses one that nobody has used for a week. health.yml opens an issue if this stops succeeding.
+#
+# One-time setup. Until step 4 is done, the site shows no sign-in at all.
+#   1. Create a free project at supabase.com. In SQL Editor, run db/migrations/0001_picks.sql.
+#   2. Authentication > URL Configuration: set both the Site URL and the one redirect URL to
+#      https://mcmuf.github.io/Spillover/you/
+#   3. Authentication > Sign In / Providers: turn Email off, and Google and/or GitHub on.
+#   4. On GitHub, Settings > Secrets and variables > Actions:
+#        variables  SUPABASE_URL   https://yourproject.supabase.co
+#                   SUPABASE_KEY   the publishable key (sb_publishable_...), which is safe to show
+#                   SIGN_IN        google,github   (the ones you turned on)
+#        secret     SUPABASE_SECRET_KEY   the secret key (sb_secret_...), which must never be shown
+#   5. Run this workflow once by hand, then the site workflow.
+on:
+  schedule:
+    - cron: "43 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ledger-writes
+  cancel-in-progress: false
+
+jobs:
+  close:
+    if: github.repository == 'McMuf/Spillover' && vars.SUPABASE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install
+        run: uv sync
+
+      # If the database disagrees with a published day, the new days are still saved and the job then fails.
+      - name: Fingerprint the finished days
+        id: close
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: uv run spillover close-picks
+
+      - name: Commit the fingerprints
+        run: |
+          if [ -d picks ]; then git add picks; fi
+          if git diff --cached --quiet; then
+            echo "nothing new"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -s -m "chore: fingerprint the day's picks"
+          git pull --rebase --autostash origin main
+          git push
+
+      - name: Fail if the record does not hold together
+        if: steps.close.outcome == 'failure'
+        run: |
+          echo "::error::See the 'Fingerprint the finished days' step."
+          exit 1

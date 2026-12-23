@@ -31,7 +31,7 @@ from spillover.gold import (
     load_gold,
     write_candidates,
 )
-from spillover.health import check_jobs, github_get, issue_body
+from spillover.health import JOBS, PICKS_JOB, check_jobs, github_get, issue_body
 from spillover.ideas import same_idea
 from spillover.ingest.config import ConfigError, load_config
 from spillover.ingest.discussions import DiscussionsError, fetch_discussions
@@ -85,6 +85,7 @@ from spillover.models import (
     load_claim,
     superseded_ids,
 )
+from spillover.picks import PICKS_DIR, Ask, PicksError, backup, close_days, database
 from spillover.placebo import placebo_rejection_rate
 from spillover.placebo_events import PLACEBO_DIR, ensure_future_draws
 from spillover.pr_bot import BotError, make_request
@@ -435,11 +436,15 @@ def health_cmd(
     issue: Annotated[
         Path | None, typer.Option(help="Write an issue body here, only if a job is late.")
     ] = None,
+    picks: Annotated[
+        bool, typer.Option(envvar="WATCH_PICKS", help="Also watch the daily picks job.")
+    ] = False,
 ) -> None:
     """Say whether grading and ingestion have succeeded recently (reads GitHub Actions)."""
     now = datetime.now(UTC)
     try:
-        jobs = check_jobs(github_get(os.environ.get("GITHUB_TOKEN", "")), now)
+        watch = {**JOBS, **(PICKS_JOB if picks else {})}
+        jobs = check_jobs(github_get(os.environ.get("GITHUB_TOKEN", "")), now, watch)
     except FetchError as exc:
         raise _fail(redact(str(exc))) from exc
     for j in jobs:
@@ -1081,6 +1086,42 @@ def upgrade(predictions: PredictionsOpt = DEFAULT_PREDICTIONS) -> None:
     except StampError as exc:
         raise _fail(str(exc)) from exc
     typer.echo(f"{len(summary.confirmed)} confirmed, {len(summary.pending)} still pending")
+
+
+# --- people's picks ------------------------------------------------------------------------------
+
+
+def _picks_database() -> Ask:
+    env = os.environ
+    return database(env.get("SUPABASE_URL", ""), env.get("SUPABASE_SECRET_KEY", ""))
+
+
+@app.command("close-picks")
+def close_picks(
+    root: Annotated[Path, typer.Option("--root", help="Folder of daily fingerprints.")] = PICKS_DIR,
+) -> None:
+    """Fingerprint each finished day's picks (needs SUPABASE_URL and SUPABASE_SECRET_KEY)."""
+    try:
+        written = close_days(_picks_database(), root)
+    except (PicksError, FetchError) as exc:
+        raise _fail(redact(str(exc))) from exc
+    typer.echo(f"{len(written)} new day(s)")
+
+
+@app.command("backup-picks")
+def backup_picks(
+    out: Annotated[Path, typer.Argument(help="Where to save it. Holds emails: keep it private.")],
+) -> None:
+    """Save a private copy of the picks database. Refuses to write inside this public repository."""
+    if out.resolve().is_relative_to(Path.cwd().resolve()):
+        raise _fail("save the backup outside this folder: it holds people's emails")
+    try:
+        saved = backup(_picks_database())
+    except (PicksError, FetchError) as exc:
+        raise _fail(redact(str(exc))) from exc
+    out.write_text(json.dumps(saved) + "\n", encoding="utf-8")
+    out.chmod(0o600)
+    typer.echo(f"saved {len(saved['people'])} account(s) and {len(saved['picks'])} pick(s)")
 
 
 # --- minute data (the 24/7 store) ---------------------------------------------------------------

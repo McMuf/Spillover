@@ -108,10 +108,14 @@ jobs:
 
       # The published address: pages, share images and files are linked from it.
       # GOATCOUNTER_CODE (a repository variable, not a secret) turns on cookie-free visit counts.
+      # SUPABASE_URL, SUPABASE_KEY and SIGN_IN (variables too) turn on sign-in: see picks.yml.
       - name: Build
         env:
           SITE_URL: https://mcmuf.github.io/Spillover/
           GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ vars.SUPABASE_KEY }}
+          SIGN_IN: ${{ vars.SIGN_IN }}
         run: pnpm --dir web build
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

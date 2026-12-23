@@ -39,6 +39,8 @@ jobs:
       - name: Check the scheduled jobs
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # The daily picks job only runs once sign-in is set up, so only then can it be late.
+          WATCH_PICKS: ${{ vars.SUPABASE_URL != '' }}
         run: uv run spillover health --issue health.md
 
       - name: Open or close the issue

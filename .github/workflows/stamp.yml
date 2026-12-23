@@ -1,7 +1,8 @@
 name: stamp
 
 # Submits new predictions to OpenTimestamps and completes pending proofs once Bitcoin has
-# confirmed them. Only a salted SHA-256 digest of each prediction file leaves the runner.
+# confirmed them. The same for each day's fingerprint of people's picks. Only a salted SHA-256 digest of
+# each file leaves the runner.
 on:
   schedule:
     - cron: "17 */6 * * *"
@@ -34,14 +35,19 @@ jobs:
         run: uv run spillover verify-ledger
 
       - name: Stamp new predictions
-        run: uv run --group ots spillover stamp
+        run: |
+          uv run --group ots spillover stamp
+          uv run --group ots spillover stamp --predictions picks
 
       - name: Upgrade pending proofs
-        run: uv run --group ots spillover upgrade
+        run: |
+          uv run --group ots spillover upgrade
+          uv run --group ots spillover upgrade --predictions picks
 
       - name: Commit proofs
         run: |
           git add predictions
+          if [ -d picks ]; then git add picks; fi
           if git diff --cached --quiet; then
             echo "no proof changes"
             exit 0

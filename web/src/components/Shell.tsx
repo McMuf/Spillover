@@ -233,7 +233,7 @@ export function Shell() {
           </p>
           <p>
             Market data via FRED, Federal Reserve Bank of St. Louis: dollar and yen series from the
-            Board of Governors of the Federal Reserve System (public domain). Single-stock prices from Tiingo. S&amp;P 500 © S&amp;P Dow Jones Indices LLC; Nasdaq Composite © Nasdaq,
+            Board of Governors of the Federal Reserve System (public domain). S&amp;P 500 © S&amp;P Dow Jones Indices LLC; Nasdaq Composite © Nasdaq,
             Inc.; used for non-commercial educational research. Only statistics derived from them are shown. Headlines come from the outlets&apos; own public feeds and the{" "}
             <a className="underline hover:text-on-backdrop" href="https://www.gdeltproject.org/" rel="noopener noreferrer">
               GDELT Project
@@ -241,6 +241,14 @@ export function Shell() {
             , with each article linked, never copied, and charts are drawn with{" "}
             <a className="underline hover:text-on-backdrop" href="https://www.tradingview.com/" rel="noopener noreferrer">
               TradingView Lightweight Charts
+            </a>
+            .
+          </p>
+          <p>
+            This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. By using this
+            site you agree to the{" "}
+            <a className="underline hover:text-on-backdrop" href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" rel="noopener noreferrer">
+              FRED® API Terms of Use
             </a>
             .
           </p>

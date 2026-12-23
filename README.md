@@ -169,7 +169,6 @@ sign-off (`git commit -s`). Only derived statistics are stored or shown, never r
 | Source | Used for | Terms |
 |---|---|---|
 | [FRED](https://fred.stlouisfed.org/) | S&P 500, Nasdaq Composite, dollar and yen series | Index series are copyrighted and used for non-commercial educational research only; the rest are public domain |
-| [Tiingo](https://www.tiingo.com/) | Daily adjusted closes for 11 large US stocks | Free plan with the maintainer's key |
 | Fed and BLS calendars | Fed, CPI and jobs-report dates | Public |
 | SEC EDGAR | Company events from 8-K item numbers | Public domain |
 | Outlets' public RSS feeds | Headlines for the News tab (titles and links only, shown only) | Each outlet's feed terms |
@@ -177,7 +176,10 @@ sign-off (`git commit -s`). Only derived statistics are stored or shown, never r
 | [Hyperliquid](https://hyperliquid.xyz/) info API | 1-minute crypto perpetual-futures candles (BTC, ETH, SOL) | Public on-chain market data, no key |
 | Wikidata | Company names for the labeler | CC0 |
 
-Anyone reusing this commercially needs permission from S&P Dow Jones Indices and Nasdaq, or other sources.
+Single-stock prices are paused until a source whose terms allow published results is in place. The rights to
+each source are recorded in [`data/sources.ci.toml`](data/sources.ci.toml), and the checks fail if the site is
+marked commercial while any source is not cleared for it. Anyone reusing this commercially needs permission
+from S&P Dow Jones Indices and Nasdaq, or other sources.
 
 ## Quick start
 

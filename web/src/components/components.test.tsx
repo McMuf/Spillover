@@ -3,14 +3,12 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import type { CalibrationBin, ForwardRow } from "../generated/site";
 import { STATUSES } from "../lib/format";
-import { makeClaim, makeSite } from "../test-utils";
 import { CalibrationPlot } from "./CalibrationPlot";
-import { FeedRow } from "./FeedRow";
+import { QuestionRow } from "./QuestionRow";
 import { dayToTime, timeToDay } from "./EventWindowChart";
 import { EvidenceMeter } from "./EvidenceMeter";
 import { ForwardLogTable } from "./ForwardLogTable";
 import { histogram } from "./Histogram";
-import { InstrumentChip } from "./InstrumentChip";
 import { NodeLegend } from "./NodeLegend";
 import { StatusBadge } from "./StatusBadge";
 
@@ -71,14 +69,6 @@ describe("EvidenceMeter", () => {
   });
 });
 
-describe("InstrumentChip", () => {
-  it("always shows symbol and venue together", () => {
-    render(<InstrumentChip instrument={{ venue: "crypto_perp", symbol: "BTC", basket: null }} />);
-    expect(screen.getByText("BTC")).toBeInTheDocument();
-    expect(screen.getByText(/crypto perp/)).toBeInTheDocument();
-  });
-});
-
 describe("ForwardLogTable", () => {
   it("explains an empty log instead of showing a bare table", () => {
     render(<ForwardLogTable rows={[]} />);
@@ -119,49 +109,7 @@ describe("CalibrationPlot", () => {
   });
 });
 
-describe("FeedRow", () => {
-  it("shows a claim as a post: who, the plain headline, its number and market, with a link to its profile", () => {
-    const item = makeClaim();
-    render(
-      <MemoryRouter>
-        <ul>
-          <FeedRow item={{ kind: "claim", id: "claim-x", at: "2026-11-16T00:00:00Z", topic: "Markets", claim: item }} site={makeSite([item])} />
-        </ul>
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole("link", { name: /ABC lags the market/ })).toHaveAttribute("href", "/claims/clm_demo_v1");
-    expect(screen.getByRole("link", { name: "someone" })).toHaveAttribute("href", "/people/someone");
-    expect(screen.getByText("Claim")).toBeInTheDocument();
-    // The demo backtest is −1.23%: in red, with its minus sign, so colour is never the only cue.
-    expect(screen.getAllByText("−1.23%")[0]!.closest("span.font-bold")?.className).toContain("text-negative");
-  });
-
-  it("links a headline out safely and shows its picture from the publisher", () => {
-    const { container } = render(
-      <MemoryRouter>
-        <ul>
-          <FeedRow
-            item={{
-              kind: "headline",
-              id: "h",
-              at: "2026-11-18T01:00:00Z",
-              topic: "Headlines",
-              headline: { headline_id: "g1", title: "Nvidia beats", url: "https://x.example/a", domain: "x.example", seen_at: "2026-11-18T01:00:00Z", image: "https://x.example/og.jpg", event_type: "NONE", entities: [], confidence: "low" },
-            }}
-            site={makeSite()}
-          />
-        </ul>
-      </MemoryRouter>,
-    );
-    const link = screen.getByRole("link", { name: "Nvidia beats" });
-    expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
-    const img = container.querySelector("img")!;
-    expect(img.getAttribute("src")).toBe("https://x.example/og.jpg");
-    expect(img.getAttribute("referrerpolicy")).toBe("no-referrer");
-    expect(img.getAttribute("loading")).toBe("lazy");
-    expect(container.innerHTML).not.toMatch(/gradient/);
-  });
-
+describe("QuestionRow", () => {
   const Q = {
     number: 7,
     title: "Do airline stocks fall after a big outage?",
@@ -179,7 +127,7 @@ describe("FeedRow", () => {
     const { container } = render(
       <MemoryRouter>
         <ul>
-          <FeedRow item={{ kind: "question", id: "question-7", at: Q.created_at, topic: "Questions", question: Q }} site={makeSite()} />
+          <QuestionRow q={Q} />
         </ul>
       </MemoryRouter>,
     );
@@ -196,25 +144,11 @@ describe("FeedRow", () => {
     const { container } = render(
       <MemoryRouter>
         <ul>
-          <FeedRow item={{ kind: "question", id: "q", at: Q.created_at, topic: "Questions", question: { ...Q, url: "https://evil.example/x" } }} site={makeSite()} />
+          <QuestionRow q={{ ...Q, url: "https://evil.example/x" }} />
         </ul>
       </MemoryRouter>,
     );
     expect(container.querySelector("li")).toBeNull();
-  });
-
-  it("counts a claim's discussion comments when the build read them", () => {
-    const item = makeClaim();
-    const site = makeSite([item]);
-    site.community.threads = [{ term: "claim:clm_demo_v1", url: "https://github.com/McMuf/Spillover/discussions/3", comments: 4 }];
-    render(
-      <MemoryRouter>
-        <ul>
-          <FeedRow item={{ kind: "claim", id: "claim-x", at: "2026-11-16T00:00:00Z", topic: "Markets", claim: item }} site={site} />
-        </ul>
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole("link", { name: "4 comments" })).toHaveAttribute("href", "/claims/clm_demo_v1");
   });
 });
 

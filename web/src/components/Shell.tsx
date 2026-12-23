@@ -1,32 +1,42 @@
-import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useRef } from "react";
-import type { SiteData } from "../generated/site";
 import { COUNTER, countView, countVisit } from "../lib/count";
 import { useSiteState } from "../lib/data";
 import { titleFor } from "../lib/pages";
-import { categoryOf, liveClaims, TOPIC_ICON } from "../lib/plain";
 import { useView } from "../lib/view";
 import { BrandMark } from "./BrandMark";
 import { DelayedNotice } from "./DelayedNotice";
-import { Icon, type IconName } from "./Icon";
+import { Icon } from "./Icon";
 import { VisitTotal } from "./VisitTotal";
 
-const NAV: { to: string; label: string; end: boolean; icon: IconName }[] = [
-  { to: "/", label: "Home", end: true, icon: "home" },
-  { to: "/after", label: "Compare", end: false, icon: "scoreboard" },
-  { to: "/browse", label: "Browse claims", end: false, icon: "explore" },
-  { to: "/news", label: "News", end: false, icon: "news" },
-  { to: "/method", label: "How it works", end: false, icon: "method" },
+/** The whole menu. "under" lists the addresses that belong to a section besides its own. */
+const NAV: { to: string; label: string; under?: string }[] = [
+  { to: "/", label: "Look it up", under: "/after" },
+  { to: "/browse", label: "Browse", under: "/claims" },
+  { to: "/news", label: "News", under: "/events" },
+  { to: "/method", label: "How it works" },
 ];
 
-/** Topics that have claims, most claims first. */
-function topicCounts(site: SiteData): [string, number][] {
-  const n = new Map<string, number>();
-  for (const c of liveClaims(site)) {
-    const t = categoryOf(c.claim.event_type);
-    if (t !== "Control test") n.set(t, (n.get(t) ?? 0) + 1);
-  }
-  return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+const within = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
+
+function Menu({ pathname, className }: { pathname: string; className: string }) {
+  return (
+    <nav aria-label="Main" className={`no-scrollbar flex gap-6 overflow-x-auto ${className}`}>
+      {NAV.map((n) => {
+        const on = (n.to === "/" ? pathname === "/" : within(pathname, n.to)) || (n.under !== undefined && within(pathname, n.under));
+        return (
+          <Link
+            key={n.to}
+            to={n.to}
+            aria-current={pathname === n.to ? "page" : on ? "true" : undefined}
+            className={`shrink-0 whitespace-nowrap border-b-2 py-1.5 text-[15px] font-medium ${on ? "border-fg text-fg" : "border-transparent text-muted hover:text-fg"}`}
+          >
+            {n.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
 }
 
 export function Shell() {
@@ -69,7 +79,7 @@ export function Shell() {
   }, [site, pathname]);
   const repo = site?.meta.repo ?? "McMuf/Spillover";
   // Listing and claim pages use the full width; reading pages stay at a readable measure.
-  const wide = ["/", "/claims", "/browse", "/news", "/questions", "/scoreboard", "/method", "/architecture"].includes(pathname) || pathname.startsWith("/claims/") || pathname.startsWith("/after");
+  const wide = ["/", "/browse", "/news", "/questions", "/scoreboard", "/method", "/architecture"].includes(pathname) || pathname.startsWith("/claims/") || pathname.startsWith("/after");
   // Only pages that have a Lab view offer the switch.
   const hasLab = pathname.startsWith("/after");
 
@@ -79,7 +89,6 @@ export function Shell() {
     if (unsaid) setLab(true);
   }, [unsaid, setLab]);
 
-  const topics = site ? topicCounts(site) : [];
   const search = (
     <label className="relative block w-full">
       <span className="sr-only">Search claims</span>
@@ -116,11 +125,12 @@ export function Shell() {
       <header className="sticky top-0 z-40 px-2 pt-2 md:px-4 md:pt-3">
         <div className="sheet mx-auto max-w-[1440px]">
         <div className="flex items-center gap-4 px-3 py-2.5 md:px-4 xl:gap-8">
-          <Link to="/" className="flex shrink-0 items-center gap-2.5 text-[19px] font-extrabold tracking-tight xl:w-[208px]">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5 text-[19px] font-extrabold tracking-tight">
             <BrandMark size={30} />
             Spillover
           </Link>
-          <div className="hidden max-w-xl flex-1 md:block">{search}</div>
+          <Menu pathname={pathname} className="hidden shrink-0 lg:flex" />
+          <div className="hidden max-w-md flex-1 md:block">{search}</div>
           <div className="ml-auto flex shrink-0 items-center gap-2">
             {hasLab && (
               <div role="group" aria-label="View" className="btn flex border border-line p-0.5 text-[13px] font-semibold">
@@ -147,24 +157,9 @@ export function Shell() {
             </a>
           </div>
         </div>
-        {/* Below the wide layout: the sections as a tab row (swipe on a phone), then search. */}
-        <div className="px-3 md:px-4 xl:hidden">
-          <nav aria-label="Main" className="no-scrollbar -mx-3 flex gap-6 overflow-x-auto px-3 md:-mx-4 md:px-4">
-            {NAV.map((n) => (
-              <NavLink
-                key={n.to}
-                to={n.to}
-                end={n.end}
-                className={({ isActive }) =>
-                  `flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 pb-2.5 pt-1 text-[15px] font-medium ${
-                    isActive ? "border-fg text-fg" : "border-transparent text-muted hover:text-fg"
-                  }`
-                }
-              >
-                {n.label}
-              </NavLink>
-            ))}
-          </nav>
+        {/* Narrower screens: the menu gets its own row, then search. */}
+        <div className="px-3 md:px-4 lg:hidden">
+          <Menu pathname={pathname} className="-mx-3 px-3 pb-2 md:-mx-4 md:px-4" />
           <div className="pb-3 pt-1 md:hidden">{search}</div>
         </div>
         </div>
@@ -180,61 +175,6 @@ export function Shell() {
       )}
 
       <div className="mx-auto mt-3 flex w-full max-w-[1440px] flex-1 gap-3 px-2 md:px-4">
-        {/* Wide screens: a sidebar with the sections and topics. */}
-        <aside aria-label="Sections" className="sheet hidden w-[240px] shrink-0 xl:block">
-          <div className="no-scrollbar sticky top-[76px] max-h-[calc(100vh-76px)] overflow-y-auto px-4 py-6">
-            <nav aria-label="Main">
-              <ul className="space-y-1">
-                {NAV.map((n) => (
-                  <li key={n.to}>
-                    <NavLink
-                      to={n.to}
-                      end={n.end}
-                      className={({ isActive }) =>
-                        `flex items-center gap-3 px-3 py-2.5 text-[15px] font-medium ${
-                          isActive ? "bg-accent-soft font-semibold text-fg" : "text-muted hover:bg-surface hover:text-fg"
-                        }`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          <span className={isActive ? "text-fg" : ""}>
-                            <Icon name={n.icon} size={19} />
-                          </span>
-                          {n.label}
-                        </>
-                      )}
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-            {topics.length > 0 && (
-              <>
-                <h2 className="mb-2 mt-6 border-t border-line px-3 pt-5 text-[13px] font-medium text-muted">Topics</h2>
-                <ul className="space-y-1">
-                  {topics.map(([topic, n]) => (
-                    <li key={topic}>
-                      <Link
-                        to={`/browse?topic=${encodeURIComponent(topic)}`}
-                        className="flex items-center justify-between gap-3 px-3 py-2 text-sm text-muted hover:bg-surface hover:text-fg"
-                      >
-                        <span className="flex items-center gap-3">
-                          <span aria-hidden="true" className="grid h-6 w-6 place-items-center bg-accent-soft text-accent">
-                            <Icon name={TOPIC_ICON[topic] ?? "layers"} size={13} />
-                          </span>
-                          {topic}
-                        </span>
-                        <span className="text-xs">{n}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-        </aside>
-
         <main id="main" className="sheet min-w-0 flex-1 px-4 py-8 md:px-6 xl:px-10">
           <div className={`mx-auto w-full ${wide ? "max-w-[1180px]" : "max-w-3xl"}`}>
             <Outlet />

@@ -11,7 +11,6 @@ import { countLookup } from "../lib/count";
 import { findClaim } from "../lib/data";
 import { intervalText, pct, rankPct } from "../lib/format";
 import { answer, findLookup, isBigger, isCounted, longDate, lookupPath, marketName, question, reportName, sharedWith, upAndDown, verdict } from "../lib/lookup";
-import { shortHeadline } from "../lib/plain";
 import { remember } from "../lib/recent";
 import { useView } from "../lib/view";
 import NotFound from "./NotFound";

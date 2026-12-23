@@ -16,15 +16,10 @@ test("loads the site, opens a claim and reads its chain", async ({ page }) => {
     if (/content security policy|refused to (load|apply|execute|connect)/i.test(m.text())) errors.push(m.text());
   });
 
-  await page.goto("/claims");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Spillover");
+  await page.goto("/browse");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Browse claims");
   await expect(page.getByTestId("synthetic-banner")).toBeVisible();
-  // The ledger numbers live claims in the order they were frozen.
-  const ledger = page.getByRole("region", { name: "The ledger" });
-  await expect(ledger.getByRole("listitem").first()).toBeVisible();
-
-
-  await page.getByRole("link", { name: /The S&P 500 moves more than usual after Fed rate decisions/ }).first().click();
+  await page.getByRole("link", { name: /When the Fed announces rates, the S&P 500 should move more than usual/ }).first().click();
   await expect(page).toHaveURL(/\/claims\/clm_fomc_abs_move_spx_v\d+$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("S&P 500");
   await expect(page.getByText(/On FOMC decision days, the S&P 500/).first()).toBeVisible();
@@ -304,3 +299,16 @@ for (const width of [390, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+test("the menu has four links, marks where you are, and old addresses lead to the new pages", async ({ page }) => {
+  await page.goto("/after/fed/sp500");
+  const menu = page.getByRole("navigation", { name: "Main" });
+  await expect(menu.getByRole("link")).toHaveText(["Look it up", "Browse", "News", "How it works"]);
+  await expect(menu.getByRole("link", { name: "Look it up" })).toHaveAttribute("aria-current", "true");
+  await menu.getByRole("link", { name: "Browse" }).click();
+  await expect(menu.getByRole("link", { name: "Browse" })).toHaveAttribute("aria-current", "page");
+  for (const [old, now] of [["/claims", "/browse"], ["/explore", "/browse"], ["/feed", "/news"], ["/#/explore", "/browse"], ["/#/claims", "/browse"]] as const) {
+    await page.goto(old);
+    await expect(page).toHaveURL(new RegExp(`${now}$`));
+  }
+});

@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeSite } from "../test-utils";
 import { askUrl, commentsOn, isOwnDiscussion } from "./community";
-import { feedItems, ordered, topics } from "./feed";
 
 const BASE = "https://github.com/McMuf/Spillover/discussions";
 
@@ -32,26 +30,5 @@ describe("questions", () => {
     const c = { ask_category: null, questions: [], threads: [{ term: "claim:a", url: `${BASE}/1`, comments: 3 }], fetched_at: null };
     expect(commentsOn(c, "claim:a")).toBe(3);
     expect(commentsOn(c, "claim:ab")).toBe(0);
-  });
-
-  it("puts open questions into the feed, in Trending after the first claim, with their own topic", () => {
-    const site = makeSite();
-    const q = (number: number, answered: boolean) => ({
-      number,
-      title: `Q${number}`,
-      url: `${BASE}/${number}`,
-      author: "asker",
-      created_at: `2026-11-1${number}T00:00:00Z`,
-      updated_at: `2026-11-1${number}T00:00:00Z`,
-      excerpt: "",
-      comments: 0,
-      upvotes: 0,
-      answered,
-    });
-    site.community.questions = [q(1, false), q(2, true)];
-    const items = feedItems(site, []);
-    expect(topics(items)).toContain("Questions");
-    const trending = ordered(items, "trending", site).map((i) => (i.kind === "question" ? `q${i.question.number}` : i.kind));
-    expect(trending).toEqual(["claim", "q1", "q2"]);
   });
 });

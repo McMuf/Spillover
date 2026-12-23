@@ -36,9 +36,11 @@ const plain = (path: string, heading: string, description: string): PageMeta => 
 const STATIC: PageMeta[] = [
   { ...plain("", "What usually happens after the news?", ABOUT), title: `${NAME}: what usually happens after the news?` },
   plain("community", "Community", "For people who want to write, check or challenge claims."),
-  plain("claims", "Claims feed", "Claims, headlines and frozen predictions in one list."),
   plain("browse", "Browse claims", "Browse every claim about what a market does after a kind of news, with its record so far."),
+  // Old addresses keep a file of their own, so links to them open instead of failing.
+  { ...plain("claims", "Browse claims", "This page has moved to Browse claims."), hidden: true },
   { ...plain("explore", "Browse claims", "This page has moved to Browse claims."), hidden: true },
+  { ...plain("feed", "News", "This page has moved to News."), hidden: true },
   plain("news", "News", "Recent market headlines, and the events in the public record. Every story links to its source."),
   plain("questions", "Questions", "Open questions about news and markets that could become testable claims."),
   plain("people", "People", "Who wrote the claims, and their track records."),

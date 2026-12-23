@@ -1,4 +1,3 @@
-import type { IconName } from "../components/Icon";
 import type { SiteData } from "../generated/site";
 import type { SiteClaim, SiteEvent } from "../generated/site";
 import { instrumentName, NAME_BY_SYMBOL } from "./brands";
@@ -26,23 +25,6 @@ const CATEGORY: Record<string, string> = {
   RESTATEMENT: "Filings",
   RANDOM_DATE: "Control test",
   MEGA_TECH_IPO: "Deals",
-};
-
-/** Each topic's icon in menus (a real symbol for the topic, never its first letter). */
-export const TOPIC_ICON: Record<string, IconName> = {
-  Earnings: "trend",
-  "AI & Tech": "bolt",
-  Crypto: "currency",
-  Deals: "tag",
-  Regulation: "scale",
-  Leadership: "people",
-  "Fed & Macro": "calendar",
-  "Price moves": "arrowUpRight",
-  Filings: "news",
-  "Control test": "shield",
-  Markets: "scoreboard",
-  Headlines: "news",
-  Questions: "message",
 };
 
 /** Claims that are live tests: everything except versions a newer registered version replaced. */
@@ -216,16 +198,6 @@ export function whatPastDataSays(item: SiteClaim): Verdict {
     headline: `${past.label}. ${past.sentence.replace(/\.$/, "")}`,
     detail: past.clear ? `${range}. That is a pattern in history, not proof it will repeat.` : `${range}, so the difference is small enough to be chance.`,
   };
-}
-
-/** Claims worth showing first: ones with a result, then ones with a backtest, then the rest. */
-export function trendingScore(item: SiteClaim): number {
-  const graded = item.status === "Supported" || item.status === "Not supported" || item.status === "Inconclusive";
-  return (graded ? 2_000_000 : 0) + (item.backtest ? 1_000_000 : 0) + (item.backtest?.n_effective ?? 0);
-}
-
-export function byTrending(claims: SiteClaim[]): SiteClaim[] {
-  return [...claims].sort((a, b) => trendingScore(b) - trendingScore(a) || a.claim.id.localeCompare(b.claim.id));
 }
 
 const ACRONYMS: Record<string, string> = { fomc: "FOMC", cpi: "CPI", fcf: "FCF", capex: "Capex", ceo: "CEO", cfo: "CFO" };

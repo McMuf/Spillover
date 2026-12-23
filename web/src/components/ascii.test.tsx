@@ -2,7 +2,6 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { fbm, gradient, Grid, noise2 } from "../lib/ascii";
 import { ArchitectureMap, COLS, EDGES, NODES, ROWS, makeArchitectureMap } from "./ArchitectureMap";
-import { Waterfall, makeWaterfall } from "./Waterfall";
 
 describe("the ASCII kit", () => {
   it("makes smooth noise in [0, 1] that is the same for the same input", () => {
@@ -22,22 +21,6 @@ describe("the ASCII kit", () => {
     expect(g.get(0, 0)).toBe("╭");
     expect(g.get(5, 2)).toBe("╯");
     g.set(99, 99, "x", "#fff"); // off the grid is ignored
-  });
-});
-
-describe("the waterfall", () => {
-  it("fills the grid with rock, falling water and a pool, and moves over time", () => {
-    const frame = makeWaterfall(60, 30);
-    const a = frame(1).ch.join("");
-    expect(a).not.toContain(" ");
-    expect(a).toMatch(/[│|▒▓█]/);
-    expect(a).toMatch(/[~≈]/);
-    expect(frame(2).ch.join("")).not.toBe(a);
-  });
-
-  it("is hidden from screen readers", () => {
-    const { container } = render(<Waterfall />);
-    expect(container.querySelector("canvas")?.getAttribute("aria-hidden")).toBe("true");
   });
 });
 

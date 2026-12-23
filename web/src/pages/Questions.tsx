@@ -1,11 +1,10 @@
 import { useMemo, useState } from "react";
-import { FeedRow } from "../components/FeedRow";
 import { Icon } from "../components/Icon";
+import { QuestionRow } from "../components/QuestionRow";
 import { Ready } from "../components/Ready";
 import { StatRow } from "../components/ui";
 import type { SiteData } from "../generated/site";
 import { askUrl, GISCUS } from "../lib/community";
-import type { FeedItem } from "../lib/feed";
 
 const CHIP = "shrink-0 whitespace-nowrap px-3.5 py-1.5 text-[13px] font-semibold";
 const chip = (on: boolean) => `${CHIP} ${on ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`;
@@ -88,9 +87,7 @@ function QuestionsBody({ site }: { site: SiteData }) {
   const answered = questions.filter((q) => q.answered).length;
   const shown = useMemo(
     () =>
-      questions
-        .filter((q) => filter === "all" || (filter === "answered") === q.answered)
-        .map((q): FeedItem => ({ kind: "question", id: `question-${q.number}`, at: q.created_at, topic: "Questions", question: q })),
+      questions.filter((q) => filter === "all" || (filter === "answered") === q.answered),
     [questions, filter],
   );
   const all = `https://github.com/${GISCUS.repo}/discussions`;
@@ -138,8 +135,8 @@ function QuestionsBody({ site }: { site: SiteData }) {
           ))}
         </div>
         <ul>
-          {shown.map((it) => (
-            <FeedRow key={it.id} item={it} site={site} />
+          {shown.map((q) => (
+            <QuestionRow key={q.number} q={q} />
           ))}
         </ul>
         {shown.length === 0 && (

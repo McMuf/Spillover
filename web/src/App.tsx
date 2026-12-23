@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Moved } from "./components/Moved";
 import { Shell } from "./components/Shell";
 import type { SiteData } from "./generated/site";
@@ -12,7 +12,6 @@ import EmbedClaim from "./pages/Embed";
 import EventPage from "./pages/Event";
 import BrowsePage from "./pages/Browse";
 import LabelPage from "./pages/Label";
-import ClaimsFeed from "./pages/ClaimsFeed";
 import CommunityPage from "./pages/Community";
 import Home from "./pages/Home";
 import Method from "./pages/Method";
@@ -35,9 +34,10 @@ export default function App({ initial }: { initial?: SiteData }) {
           <Routes>
             {/* Outside the shell on purpose: no header or footer, so it can be framed elsewhere. */}
             <Route path="embed/claims/:id" element={<EmbedClaim />} />
+            {/* Addresses that have moved keep working: claims, explore and feed. */}
             <Route element={<Shell />}>
               <Route index element={<Home />} />
-              <Route path="claims" element={<ClaimsFeed />} />
+              <Route path="claims" element={<Moved to="/browse" />} />
               <Route path="community" element={<CommunityPage />} />
               <Route path="claims/:id" element={<ClaimPage />} />
               <Route path="after" element={<ComparePage />} />
@@ -48,7 +48,7 @@ export default function App({ initial }: { initial?: SiteData }) {
               <Route path="questions" element={<QuestionsPage />} />
               <Route path="people" element={<PeoplePage />} />
               <Route path="people/:handle" element={<PeoplePage />} />
-              <Route path="feed" element={<Navigate to="/news" replace />} />
+              <Route path="feed" element={<Moved to="/news" />} />
               <Route path="label" element={<LabelPage />} />
               <Route path="events/:id" element={<EventPage />} />
               <Route path="scoreboard" element={<ScoreboardPage />} />

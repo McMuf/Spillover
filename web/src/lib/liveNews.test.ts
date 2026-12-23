@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { makeClaim, makeSite } from "../test-utils";
-import { briefing, feedItems, ordered, topics } from "./feed";
 import { gdeltUrl, parseGdelt, tidy, type Headline } from "./liveNews";
 
 const H = (over: Partial<Headline> = {}): Headline => ({
@@ -14,38 +12,6 @@ const H = (over: Partial<Headline> = {}): Headline => ({
   entities: [],
   confidence: "low",
   ...over,
-});
-
-describe("the feed", () => {
-  it("mixes claims, events on record and headlines, and Latest is newest first", () => {
-    const site = makeSite([makeClaim()]);
-    site.news = [{ event_id: "e1", event_type: "FOMC_DECISION", origin: "calendar", date: "2026-11-17", entities: ["FED"], scheduled: true, sources: [], claim_ids: ["clm_demo_v1"] }];
-    const items = feedItems(site, [H()]);
-    expect(items.map((i) => i.kind).sort()).toEqual(["claim", "event", "headline"]);
-    const latest = ordered(items, "latest", site).map((i) => i.kind);
-    expect(latest[0]).toBe("headline");
-  });
-
-  it("Trending weaves news and claims together so pictures reach the top", () => {
-    const site = makeSite([makeClaim()]);
-    const items = feedItems(site, [H(), H({ headline_id: "g2", url: "https://a.example/2", title: "SEC charges Acme", event_type: "REGULATORY_ACTION", entities: ["ABC"] })]);
-    const kinds = ordered(items, "trending", site).map((i) => (i.kind === "headline" ? i.headline.event_type : i.kind));
-    // Headline, claim, headline, event, and round again; testable headlines lead their kind.
-    expect(kinds).toEqual(["REGULATORY_ACTION", "claim", "NONE"]);
-    expect(topics(items)).toContain("Headlines");
-  });
-
-  it("writes the briefing from the data, never inventing anything", () => {
-    const site = makeSite([makeClaim()]);
-    site.upcoming = [{ event_id: "u1", event_type: "CPI_RELEASE", origin: "calendar", date: "2026-12-10", entities: ["BLS"], scheduled: true, sources: [], claim_ids: ["clm_demo_v1"] }];
-    const b = briefing(site, [H({ event_type: "REGULATORY_ACTION", title: "SEC charges Acme", entities: ["ABC"] })], new Date("2026-11-18T12:00:00Z"));
-    expect(b?.kind).toBe("briefing");
-    if (b?.kind !== "briefing") return;
-    expect(b.lead).toContain("Next up: the inflation report (CPI) on 2026-12-10, with 1 claim waiting");
-    expect(b.lead).toContain("1 testable headline");
-    expect(b.bullets[0]).toContain("SEC charges Acme");
-    expect(b.symbols).toEqual(["ABC"]);
-  });
 });
 
 describe("live headlines", () => {

@@ -54,6 +54,7 @@ from spillover.ledger import (
     load_prediction,
     prediction_files,
 )
+from spillover.lookup import LookupResult, look_up_all
 from spillover.models import Claim, superseded_ids
 from spillover.placebo_events import BACKTEST_ONLY_PREFIX
 from spillover.relations import Relation, supporting
@@ -487,6 +488,40 @@ class SiteIcons(_M):
     people: dict[str, str]  # GitHub handle -> "icons/<file>"
 
 
+class LookupEvent(_M):
+    """One past report on a lookup page."""
+
+    event_id: str
+    date: date
+    move: float  # the market's return over the window
+    size_rank: float | None  # share of ordinary stretches that moved less; None: not counted
+    shared_with: list[str]  # other scheduled reports in the same days, so it is not counted
+
+
+class Lookup(_M):
+    """What a market did after every past report of one kind. History only, never graded."""
+
+    report: str  # page name: fed, cpi, jobs
+    market: str  # page name: sp500, nasdaq, dollar, yen
+    event_type: str
+    symbol: str
+    window_days: int
+    n_counted: int
+    n_bigger: int
+    n_up: int
+    ordinary_up: float | None
+    n_ordinary: int
+    mean: float | None  # average size rank minus one half, as in a "bigger move" claim's backtest
+    ci_lo: float | None
+    ci_hi: float | None
+    p_value: float
+    verdict: Literal["bigger", "smaller", "too_close", "too_few"]
+    n_no_history: int
+    next_date: date | None
+    events: list[LookupEvent]
+    claim_ids: list[str]  # live registered claims about the same report and market
+
+
 EMPTY_ICONS = SiteIcons(domains={}, symbols={}, people={})
 
 
@@ -521,6 +556,7 @@ class SiteData(_M):
     community: Community  # questions and discussion counts (GitHub Discussions), display only
     icons: SiteIcons  # real icons stored with the site, so nothing shows a placeholder
     relations: list[Relation]  # reviewed second-order links (labels/relations.csv)
+    lookups: list[Lookup]  # every scheduled report paired with every market it can be checked on
 
 
 EMPTY_COMMUNITY = Community(ask_category=None, questions=[], threads=[], fetched_at=None)
@@ -698,6 +734,52 @@ def build_news(
         (s for s in stories if s.date > today and s.scheduled), key=lambda s: (s.date, s.event_id)
     )
     return past[:NEWS_MAX], ahead[:UPCOMING_MAX]
+
+
+def build_lookup(r: LookupResult, claims: list[Claim]) -> Lookup:
+    b = r.backtest
+    lo, hi = _f(b.ci_lo), _f(b.ci_hi)
+    verdict: Literal["bigger", "smaller", "too_close", "too_few"] = "too_close"
+    if b.n_effective < b.min_events or lo is None or hi is None:
+        verdict = "too_few"
+    elif lo > 0:
+        verdict = "bigger"
+    elif hi < 0:
+        verdict = "smaller"
+    return Lookup(
+        report=r.report_page,
+        market=r.market_page,
+        event_type=r.event_type,
+        symbol=r.symbol,
+        window_days=b.window_days,
+        n_counted=b.n_effective,
+        n_bigger=r.n_bigger,
+        n_up=r.n_up,
+        ordinary_up=r.ordinary_up,
+        n_ordinary=r.n_ordinary,
+        mean=_f(b.mean),
+        ci_lo=lo,
+        ci_hi=hi,
+        p_value=b.p_value,
+        verdict=verdict,
+        n_no_history=b.n_no_history,
+        next_date=r.next_date,
+        events=[
+            LookupEvent(
+                event_id=e.event_id,
+                date=e.event_date,
+                move=e.move,
+                size_rank=e.size_rank,
+                shared_with=e.shared_with,
+            )
+            for e in r.events
+        ],
+        claim_ids=sorted(
+            c.id
+            for c in claims
+            if c.event_type == r.event_type and c.instrument.members == [r.symbol]
+        ),
+    )
 
 
 def _event_types() -> list[EventTypeInfo]:
@@ -1140,6 +1222,10 @@ def build_site_data(
         community=community or EMPTY_COMMUNITY,
         icons=EMPTY_ICONS,
         relations=links,
+        lookups=[
+            build_lookup(r, [c for c, _ in claims if c.id not in replaced])
+            for r in look_up_all(data, today or data.as_of)
+        ],
     )
 
 

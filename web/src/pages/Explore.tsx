@@ -9,12 +9,12 @@ import { AreaChart } from "../components/AreaChart";
 import { PillButton, StatRow } from "../components/ui";
 import type { SiteData } from "../generated/site";
 import { instrumentName } from "../lib/brands";
-import { claimStat, scoreboardRow } from "../lib/format";
+import { resultStat, scoreboardRow } from "../lib/format";
 import { categoryOf, highlightTerms, liveClaims, shortHeadline } from "../lib/plain";
 
 
 const TH = "px-3 py-3 text-[13px] font-medium text-muted";
-const TONE = { up: "up", down: "down", flat: "accent" } as const;
+const TONE = { up: "up", down: "down", flat: "neutral" } as const;
 
 function ExploreBody({ site }: { site: SiteData }) {
   const [params, setParams] = useSearchParams();
@@ -138,9 +138,9 @@ function ExploreBody({ site }: { site: SiteData }) {
                       <p className="text-xs text-muted">{categoryOf(c.event_type)}</p>
                     </td>
                     <td className="px-3 py-4 text-right tabular-nums">{it.backtest?.n_effective ?? 0}</td>
-                    <td className={`px-3 py-4 text-right font-semibold tabular-nums ${claimStat(it.claim.measure, it.backtest?.mean).cls}`}>{claimStat(it.claim.measure, it.backtest?.mean).text}</td>
+                    <td className={`px-3 py-4 text-right font-semibold tabular-nums ${resultStat(it.claim.measure, it.backtest).cls}`}>{resultStat(it.claim.measure, it.backtest).text}</td>
                     <td className="w-28 px-3 py-4" aria-hidden="true">
-                      <AreaChart values={it.chart?.mean ?? []} height={30} tone={TONE[claimStat(c.measure, it.backtest?.mean).dir]} />
+                      <AreaChart values={it.chart?.mean ?? []} height={30} tone={TONE[resultStat(c.measure, it.backtest).dir]} />
                     </td>
                     <td className="px-3 py-4 text-right tabular-nums">{fwd} of {c.success.min_forward_events}</td>
                     <td className="px-3 py-4"><StatusBadge status={it.status} /></td>

@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import type { SiteData } from "../generated/site";
 import { commentsOn, discussionTerm, isOwnDiscussion } from "../lib/community";
 import type { FeedItem } from "../lib/feed";
-import { claimStat } from "../lib/format";
-import { ORIGIN_TAG, storySentence, storyTitle } from "../lib/news";
+import { resultStat, TOO_CLOSE } from "../lib/format";
+import { isTestable, ORIGIN_TAG, storySentence, storyTitle } from "../lib/news";
 import { entityName, eventLabel, highlightTerms, shortHeadline, whatWeTest } from "../lib/plain";
 import { BrandMark } from "./BrandMark";
 import { HeadlineActions } from "./HeadlineActions";
@@ -118,7 +118,7 @@ export function FeedRow({ item, site, fresh }: { item: FeedItem; site: SiteData;
       const it = item.claim;
       const c = it.claim;
       const b = it.backtest;
-      const stat = claimStat(c.measure, b?.mean);
+      const stat = resultStat(c.measure, b);
       const comments = commentsOn(site.community, discussionTerm("claim", c.id));
       return (
         <Row
@@ -146,7 +146,7 @@ export function FeedRow({ item, site, fresh }: { item: FeedItem; site: SiteData;
               <span className={`font-bold ${stat.cls}`}>
                 <Ticker text={stat.value} />
               </span>{" "}
-              {stat.note ? `${stat.note},` : "abnormal move"} across {b.n_effective} past events. {it.forward_log.length} predictions frozen
+              {stat.note ? `${stat.note},` : "abnormal move"} across {b.n_effective} past events{stat.short === TOO_CLOSE ? `, ${TOO_CLOSE}` : ""}. {it.forward_log.length} predictions frozen
               {comments > 0 && (
                 <>
                   {", "}
@@ -172,7 +172,7 @@ export function FeedRow({ item, site, fresh }: { item: FeedItem; site: SiteData;
           when={ago(`${s.date}T21:00:00Z`)}
           label={ORIGIN_TAG[s.origin]}
           chips={claims.map((c) => (
-            <TickerChip key={c.claim.id} symbol={c.claim.instrument.symbol} to={`/claims/${c.claim.id}`} dir={claimStat(c.claim.measure, c.backtest?.mean).dir} />
+            <TickerChip key={c.claim.id} symbol={c.claim.instrument.symbol} to={`/claims/${c.claim.id}`} dir={resultStat(c.claim.measure, c.backtest).dir} />
           ))}
         >
           <Link to={`/events/${s.event_id}`} className="text-[16px] leading-snug hover:underline">
@@ -226,15 +226,15 @@ export function FeedRow({ item, site, fresh }: { item: FeedItem; site: SiteData;
           avatar={<SourceIcon domain={h.domain} size={40} />}
           name={h.domain.replace(/^www\./, "")}
           when={ago(h.seen_at)}
-          label={h.event_type === "NONE" ? "Headline" : "Testable"}
+          label={isTestable(h, site) ? "Testable" : "Headline"}
           fresh={fresh}
           chips={
-            h.entities.length > 0 || h.event_type !== "NONE" ? (
+            h.entities.length > 0 ? (
               <>
                 {h.entities.map((e) => (
                   <TickerChip key={e} symbol={e} />
                 ))}
-                {h.event_type !== "NONE" && (
+                {isTestable(h, site) && (
                   <Link
                     to={`/submit?eventType=${encodeURIComponent(h.event_type)}`}
                     className="btn inline-flex shrink-0 items-center gap-1 border border-line px-3 py-1 text-[13px] font-semibold hover:bg-surface-alt"

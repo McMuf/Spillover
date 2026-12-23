@@ -58,7 +58,7 @@ from spillover.models import Claim, superseded_ids
 from spillover.placebo_events import BACKTEST_ONLY_PREFIX
 from spillover.relations import Relation, supporting
 from spillover.replicate import load_result, result_path
-from spillover.rules_extractor import COMPANIES_FILE, RulesExtractor
+from spillover.rules_extractor import COMPANIES_FILE, RulesExtractor, shown_event_type
 from spillover.scoreboard import build_scoreboard
 from spillover.scoring import load_outcome, outcome_files, prediction_symbols, window_closed
 from spillover.taxonomy import EXTRACTABLE, NONE, TAXONOMY, Origin
@@ -567,13 +567,14 @@ def label_headlines(
             if rules
             else Extraction(event_type=NONE, entities=[], confidence="low")
         )
+        event_type = shown_event_type(h.title, ex.event_type)
         # Off-topic stories (a house listing, a fashion piece) match GDELT's query through words
         # deep in the article. Keep such a headline only if it is itself about companies or
         # markets. Headlines from an outlet's own business feed ("feed-") are on topic already.
         from_feed = h.headline_id.startswith("feed-")
         if (
             not from_feed
-            and ex.event_type == NONE
+            and event_type == NONE
             and not ex.entities
             and not MARKET_WORDS.search(h.title)
         ):
@@ -586,7 +587,7 @@ def label_headlines(
                 domain=h.domain,
                 seen_at=h.seen_at,
                 image=h.image,
-                event_type=ex.event_type,
+                event_type=event_type,
                 entities=ex.entities,
                 confidence=ex.confidence,
             )

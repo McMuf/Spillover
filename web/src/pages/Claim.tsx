@@ -24,7 +24,7 @@ import type { SiteClaim, SiteData } from "../generated/site";
 import { instrumentName } from "../lib/brands";
 import { findClaim } from "../lib/data";
 import { embedSnippet } from "../lib/embed";
-import { claimStat, dirText, intervalText, pct, scoreboardRow, venueLabel, windowLabel, type Direction } from "../lib/format";
+import { claimStat, dirText, intervalText, pct, resultStat, scoreboardRow, TOO_CLOSE, venueLabel, windowLabel, type Direction } from "../lib/format";
 import { challengeTemplate, newFileUrl, replicationTemplate } from "../lib/lanes";
 import { entryNumbers, stampTime } from "../lib/ledger";
 import { factorNames } from "../lib/paths";
@@ -151,14 +151,14 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
           {outlets && <Row label="Counts stories first reported by">{outlets}</Row>}
           {b?.priced_in && b.priced_in.n_events >= 2 && (
             <Row label={`Before the news (${b.priced_in.pre_days} days)`}>
-              <span className={claimStat(c.measure, b.priced_in.mean).cls}>{claimStat(c.measure, b.priced_in.mean).text}</span>{" "}
+              <span className={resultStat(c.measure, b.priced_in).cls}>{resultStat(c.measure, b.priced_in).text}</span>{" "}
               <span className="text-muted">{intervalText(b.priced_in.ci_lo, b.priced_in.ci_hi, c.measure)}</span>
             </Row>
           )}
           {b ? (
             <>
               <Row label="Backtest estimate">
-                <span className={claimStat(c.measure, b.mean).cls}>{claimStat(c.measure, b.mean).text}</span> <span className="text-muted">{intervalText(b.ci_lo, b.ci_hi, c.measure)}</span>
+                <span className={resultStat(c.measure, b).cls}>{resultStat(c.measure, b).text}</span> <span className="text-muted">{intervalText(b.ci_lo, b.ci_hi, c.measure)}</span>
               </Row>
               <Row label="Backtest sample">
                 n={b.n_effective} effective of {b.n_matched} matched
@@ -262,8 +262,8 @@ function Markets({ item, setTab }: { item: SiteClaim; setTab: (t: string) => voi
             </div>
             {m.main && b && (
               <div className="text-right">
-                <p className={`text-[17px] font-bold tabular-nums ${claimStat(c.measure, b.mean).cls}`}>{claimStat(c.measure, b.mean).value}</p>
-                {claimStat(c.measure, b.mean).note && <p className="text-xs text-muted">{claimStat(c.measure, b.mean).note}</p>}
+                <p className={`text-[17px] font-bold tabular-nums ${resultStat(c.measure, b).cls}`}>{resultStat(c.measure, b).value}</p>
+                {resultStat(c.measure, b).note && <p className="text-xs text-muted">{resultStat(c.measure, b).note}</p>}
                 <p className="text-[13px] font-medium text-muted">Backtest, {b.n_effective} events</p>
               </div>
             )}
@@ -274,7 +274,7 @@ function Markets({ item, setTab }: { item: SiteClaim; setTab: (t: string) => voi
             </span>
             {m.idea}
           </p>
-          {m.main && chart && <AreaChart values={chart.mean} markIndex={chart.days.indexOf(0)} height={170} tone={TONE[claimStat(c.measure, b?.mean).dir]} />}
+          {m.main && chart && <AreaChart values={chart.mean} markIndex={chart.days.indexOf(0)} height={170} tone={TONE[resultStat(c.measure, b).dir]} />}
           {m.main && (
             <div className="mt-4 grid grid-cols-2 gap-3">
               <button type="button" onClick={() => setTab("evidence")} className="bg-fg py-2.5 font-bold text-bg hover:opacity-90">
@@ -440,7 +440,7 @@ function Evidence({ item, site }: { item: SiteClaim; site: SiteData }) {
           </div>
           {mode === "chart" ? (
             <Suspense fallback={<p className="text-muted">Loading chart…</p>}>
-              <EventWindowChart chart={chart} tone={TONE[claimStat(item.claim.measure, b?.mean).dir]} />
+              <EventWindowChart chart={chart} tone={TONE[resultStat(item.claim.measure, b).dir]} />
             </Suspense>
           ) : (
             <div tabIndex={0} role="region" aria-label="Mean path by day (scrollable)" className={`${tableWrap} max-h-80`}>
@@ -546,6 +546,7 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
     engineVersion: site.meta.engine_version,
   };
   const forward = scoreboardRow(site.scoreboard.claims, c.id)?.effective_events ?? 0;
+  const stat = resultStat(c.measure, b);
   const entryNo = entryNumbers(site).get(c.id);
 
   const copy = async (kind: "text" | "bibtex") => {
@@ -625,20 +626,20 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
             {b ? (
               <div>
                 <p className="text-[13px] font-medium text-muted">Backtest estimate</p>
-                <p data-testid="claim-number" className={`mt-1 text-[40px] font-extrabold leading-none tabular-nums ${claimStat(c.measure, b.mean).cls}`}>
-                  <Ticker text={claimStat(c.measure, b.mean).value} />
+                <p data-testid="claim-number" className={`mt-1 text-[40px] font-extrabold leading-none tabular-nums ${resultStat(c.measure, b).cls}`}>
+                  <Ticker text={resultStat(c.measure, b).value} />
                 </p>
                 {/* As on a quote: ▲ in green above zero, ▼ in red below, with the meaning in words. */}
-                <p className={`mt-2 text-sm font-semibold ${claimStat(c.measure, b.mean).cls}`}>
+                <p className={`mt-2 text-sm font-semibold ${resultStat(c.measure, b).cls}`}>
                   <span aria-hidden="true">
-                    {claimStat(c.measure, b.mean).dir === "down" ? "▼ " : claimStat(c.measure, b.mean).dir === "up" ? "▲ " : ""}
+                    {resultStat(c.measure, b).dir === "down" ? "▼ " : resultStat(c.measure, b).dir === "up" ? "▲ " : ""}
                   </span>
-                  {claimStat(c.measure, b.mean).short ? `${claimStat(c.measure, b.mean).short} than usual` : "abnormal move"}{" "}
+                  {stat.short === TOO_CLOSE ? "Too close to call" : stat.short ? `${stat.short} than usual` : "abnormal move"}{" "}
                   <span className="font-normal text-muted">in past events</span>
                 </p>
-                {claimStat(c.measure, b.mean).note && (
+                {resultStat(c.measure, b).note && (
                   <p className="mt-1 text-xs text-muted">
-                    {claimStat(c.measure, b.mean).value} {claimStat(c.measure, b.mean).note}
+                    {resultStat(c.measure, b).value} {resultStat(c.measure, b).note}
                   </p>
                 )}
                 <p className="mt-1 text-xs text-muted">

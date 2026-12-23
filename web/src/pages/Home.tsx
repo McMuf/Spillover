@@ -14,7 +14,7 @@ import { ActionLink, StatRow } from "../components/ui";
 import type { SiteClaim, SiteData } from "../generated/site";
 import { instrumentName } from "../lib/brands";
 import { briefing, feedItems, ordered, topics } from "../lib/feed";
-import { claimStat } from "../lib/format";
+import { resultStat } from "../lib/format";
 import { useLiveNews } from "../lib/liveNews";
 import { people } from "../lib/people";
 import { byTrending, liveClaims } from "../lib/plain";
@@ -152,7 +152,7 @@ function Markets({ site }: { site: SiteData }) {
       <ul className="mt-2">
         {rows.map(([symbol, claims]) => {
           const lead = claims[0]!;
-          const stat = claimStat(lead.claim.measure, lead.backtest?.mean);
+          const stat = resultStat(lead.claim.measure, lead.backtest);
           return (
             <li key={symbol} className="border-b border-line last:border-b-0">
               <Link to={`/claims/${lead.claim.id}`} className="grid grid-cols-[auto_minmax(0,1fr)_64px_auto] items-center gap-3 py-3 hover:bg-surface">

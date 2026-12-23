@@ -42,7 +42,10 @@ describe("claim path", () => {
         { event_id: "c", event_date: "2026-02-03", created_at: "2026-02-03T12:00:00Z", sha256: "c".repeat(64), status: "open", hit: null, value: null, proof: "none", checkins: [] },
       ],
     });
-    expect(claimPath(c, makeSite([c])).predictions.recent.map((r) => r.outcome)).toEqual(["hit", "miss", "open"]);
+    const { predictions } = claimPath(c, makeSite([c]));
+    expect(predictions.recent.map((r) => r.outcome)).toEqual(["hit", "miss", "open"]);
+    // Progress is results, not dates already scheduled ("9 of 8 needed" once counted the latter).
+    expect(predictions).toMatchObject({ graded: 2, total: 3 });
   });
 });
 

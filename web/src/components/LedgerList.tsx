@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import type { SiteData } from "../generated/site";
-import { claimStat, scoreboardRow } from "../lib/format";
+import { resultStat, scoreboardRow } from "../lib/format";
 import { ledger } from "../lib/ledger";
 import { shortHeadline } from "../lib/plain";
 import { Logo } from "./Logo";
@@ -25,7 +25,7 @@ export function LedgerList({ site }: { site: SiteData }) {
         {entries.map(({ no, item }) => {
           const c = item.claim;
           const b = item.backtest;
-          const stat = claimStat(c.measure, b?.mean);
+          const stat = resultStat(c.measure, b);
           const done = scoreboardRow(site.scoreboard.claims, c.id)?.effective_events ?? 0;
           return (
             <li key={c.id} className="border-b border-line last:border-b-0">

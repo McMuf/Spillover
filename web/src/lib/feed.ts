@@ -2,7 +2,7 @@ import type { SiteClaim, SiteData } from "../generated/site";
 import type { Question } from "./community";
 import { claimStat } from "./format";
 import type { Headline } from "./liveNews";
-import { storyTitle, type Story } from "./news";
+import { isTestable, storyTitle, type Story } from "./news";
 import { byTrending, categoryOf, eventLabel, shortHeadline, liveClaims } from "./plain";
 
 export type FeedItem =
@@ -26,7 +26,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
  */
 export function briefing(site: SiteData, headlines: Headline[], now: Date): FeedItem | null {
   const next = site.upcoming[0];
-  const testable = headlines.filter((h) => h.event_type !== "NONE");
+  const testable = headlines.filter((h) => isTestable(h, site));
   const frozen = site.claims.reduce((n, c) => n + c.forward_log.length, 0);
   const clear = liveClaims(site).filter(
     (c) => c.claim.event_type !== "RANDOM_DATE" && c.backtest && c.backtest.ci_lo !== null && c.backtest.ci_hi !== null && (c.backtest.ci_lo > 0 || c.backtest.ci_hi < 0),
@@ -94,7 +94,7 @@ export function ordered(items: FeedItem[], mode: "trending" | "latest", site: Si
     .filter((it): it is Extract<FeedItem, { kind: "headline" }> => it.kind === "headline")
     .sort(
       (a, b) =>
-        Number(b.headline.event_type !== "NONE") - Number(a.headline.event_type !== "NONE") ||
+        Number(isTestable(b.headline, site)) - Number(isTestable(a.headline, site)) ||
         Number(!!b.headline.image) - Number(!!a.headline.image) ||
         newest(a, b),
     );

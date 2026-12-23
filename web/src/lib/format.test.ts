@@ -62,6 +62,21 @@ describe("claimStat", () => {
     expect(intervalText(0.05, 0.31, "abs_excess_return")).toBe("[55%, 81%]");
   });
 
+  it("has no direction or colour when the range includes a normal day", async () => {
+    const { resultStat } = await import("./format");
+    // The S&P 500 Fed claim, December 2026: 57%, range 49% to 66%.
+    expect(resultStat("abs_excess_return", { mean: 0.07, ci_lo: -0.01, ci_hi: 0.16 })).toMatchObject({
+      value: "57%",
+      short: "too close to call",
+      cls: "text-muted",
+      dir: "flat",
+    });
+    expect(resultStat("abnormal_return", { mean: 0.01, ci_lo: null, ci_hi: null }).cls).toBe("text-muted");
+    expect(resultStat("abs_excess_return", { mean: 0.07, ci_lo: 0.01, ci_hi: 0.16 })).toMatchObject({ short: "bigger swing", cls: "text-positive" });
+    expect(resultStat("abnormal_return", { mean: -0.02, ci_lo: -0.03, ci_hi: -0.01 }).cls).toBe("text-negative");
+    expect(resultStat("abnormal_return", null).text).toBe("n/a");
+  });
+
   it("keeps red and green for moves", async () => {
     const { claimStat } = await import("./format");
     expect(claimStat("abnormal_return", -0.02)).toMatchObject({ value: "−2.00%", note: null, cls: "text-negative", dir: "down" });

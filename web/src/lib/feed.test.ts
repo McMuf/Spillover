@@ -28,7 +28,7 @@ describe("the feed", () => {
 
   it("Trending weaves news and claims together so pictures reach the top", () => {
     const site = makeSite([makeClaim()]);
-    const items = feedItems(site, [H(), H({ headline_id: "g2", url: "https://a.example/2", title: "SEC charges Acme", event_type: "REGULATORY_ACTION" })]);
+    const items = feedItems(site, [H(), H({ headline_id: "g2", url: "https://a.example/2", title: "SEC charges Acme", event_type: "REGULATORY_ACTION", entities: ["ABC"] })]);
     const kinds = ordered(items, "trending", site).map((i) => (i.kind === "headline" ? i.headline.event_type : i.kind));
     // Headline, claim, headline, event, and round again; testable headlines lead their kind.
     expect(kinds).toEqual(["REGULATORY_ACTION", "claim", "NONE"]);
@@ -38,7 +38,7 @@ describe("the feed", () => {
   it("writes the briefing from the data, never inventing anything", () => {
     const site = makeSite([makeClaim()]);
     site.upcoming = [{ event_id: "u1", event_type: "CPI_RELEASE", origin: "calendar", date: "2026-12-10", entities: ["BLS"], scheduled: true, sources: [], claim_ids: ["clm_demo_v1"] }];
-    const b = briefing(site, [H({ event_type: "REGULATORY_ACTION", title: "SEC charges Acme" })], new Date("2026-11-18T12:00:00Z"));
+    const b = briefing(site, [H({ event_type: "REGULATORY_ACTION", title: "SEC charges Acme", entities: ["ABC"] })], new Date("2026-11-18T12:00:00Z"));
     expect(b?.kind).toBe("briefing");
     if (b?.kind !== "briefing") return;
     expect(b.lead).toContain("Next up: the inflation report (CPI) on 2026-12-10, with 1 claim waiting");

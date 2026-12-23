@@ -1,5 +1,5 @@
 import type { SiteClaim } from "../generated/site";
-import { claimStat, intervalText } from "../lib/format";
+import { intervalText, resultStat } from "../lib/format";
 
 /**
  * Check-ins: how the claim's effect looks after 1 week, 1 month, 6 months, 1 year and 5 years. The
@@ -23,7 +23,7 @@ export function CheckIns({ item }: { item: SiteClaim }) {
       </div>
       <ol className="grid gap-2 sm:grid-cols-5" aria-label="Check-ins from past events">
         {horizons.map((h) => {
-          const stat = claimStat(m, h.mean);
+          const stat = resultStat(m, h);
           return (
             <li key={h.label} className="border border-line bg-bg p-3">
               <p className="text-[13px] font-medium text-muted">{h.label}</p>

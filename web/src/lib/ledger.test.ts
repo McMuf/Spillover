@@ -10,6 +10,7 @@ const registered = (id: string, at: string, over: Partial<SiteClaim> = {}): Site
 
 const row = (created_at: string, sha256 = "ab".repeat(32)): ForwardRow => ({
   checkins: [],
+  counted: false,
   created_at,
   event_date: created_at.slice(0, 10),
   event_id: "ev",

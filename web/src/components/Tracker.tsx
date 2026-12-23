@@ -1,0 +1,104 @@
+import { useState, type ReactNode } from "react";
+import type { SiteClaim, SiteData } from "../generated/site";
+import { countedRows, layersOf, liveSlots, nextDate, shortDate } from "../lib/card";
+import { STATUS_LABEL } from "../lib/format";
+import { isSize, layerName, questionOf, scoreLine, scoreNote, sizeText } from "../lib/moments";
+import { whyBoth } from "../lib/score";
+import { Basin } from "./Basin";
+import { Logo } from "./Logo";
+import { Remind } from "./Remind";
+import { Share } from "./Share";
+import { CutOffs } from "./SimpleScore";
+import { StatusBadge } from "./StatusBadge";
+
+type ForwardRow = SiteClaim["forward_log"][number];
+const ROW = "flex w-full flex-wrap items-baseline gap-x-4 gap-y-0.5 px-4 py-3 text-left text-[15px]";
+const REPORT: Record<string, string> = { FOMC_DECISION: "fed", CPI_RELEASE: "cpi", JOBS_REPORT: "jobs" };
+
+function Result({ row, item }: { row: ForwardRow; item: SiteClaim }) {
+  return (
+    <>
+      <span className="w-24 shrink-0 text-muted">{shortDate(row.event_date)}</span>
+      <span className="order-last w-full text-[13px] text-muted sm:order-none sm:w-auto sm:flex-1 sm:text-[15px]">
+        {isSize(item) && row.value !== null ? sizeText(item, row.value) : ""}
+      </span>
+      <span className="ml-auto font-medium">{row.hit ? "As claimed" : "Missed"}</span>
+    </>
+  );
+}
+
+/**
+ * The top of a claim's page: the question, the score next to what ordinary days would give, the basin, and
+ * one row per event. Tapping a row picks out its layer. `children` goes under the buttons.
+ */
+export function Tracker({ item, site, children }: { item: SiteClaim; site: SiteData; children?: ReactNode }) {
+  const [lit, setLit] = useState<string | null>(null);
+  const { slots } = liveSlots(item);
+  const { perLayer } = layersOf(slots);
+  const rows = countedRows(item);
+  const aside = item.forward_log.filter((f) => f.status === "graded" && !f.counted);
+  const at = rows.findIndex((r) => r.event_id === lit);
+  const next = nextDate(item, site);
+  const report = REPORT[item.claim.event_type];
+  const done = rows.length >= slots.length;
+  const canRemind = !done && next && report && site.lookups.some((l) => l.report === report && l.next_date);
+  const note = scoreNote(item);
+
+  return (
+    <section aria-label="Live test" className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div>
+        <div className="flex items-start gap-4">
+          <Logo symbol={item.claim.instrument.symbol} size={48} />
+          <h1 className="min-w-0 text-[28px] font-semibold leading-[1.12] tracking-tight md:text-[42px]">{questionOf(item)}</h1>
+        </div>
+        <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p data-testid="score-line" className="text-[26px] font-semibold leading-tight tracking-tight text-accent">
+            {scoreLine(item)}
+          </p>
+          {!item.score?.result && <StatusBadge status={item.status} />}
+        </div>
+        {note && <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">{note}</p>}
+        {item.score?.result && (
+          <p data-testid="ending" className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
+            Strict test: <span className="font-medium text-fg">{STATUS_LABEL[item.status]}</span>. {whyBoth(item.score, item.status)}
+          </p>
+        )}
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          <Share item={item} />
+          {canRemind && <Remind report={report} />}
+        </div>
+        {children}
+      </div>
+
+      <div className="flex justify-center lg:row-span-2 lg:items-start lg:pt-2">
+        <Basin slots={slots} lit={at === -1 ? null : Math.floor(at / perLayer)} className="h-64 w-auto lg:h-auto lg:w-full" />
+      </div>
+
+      <div>
+        <h2 className="mb-3 font-semibold">{perLayer === 1 ? `Each ${layerName(item)} adds a layer` : `Every ${perLayer} results add a layer`}</h2>
+        <ul className="lift divide-y divide-line overflow-hidden">
+          {rows.map((r) => (
+            <li key={r.event_id}>
+              <button type="button" aria-pressed={lit === r.event_id} onClick={() => setLit(lit === r.event_id ? null : r.event_id)} className={`${ROW} !rounded-none ${lit === r.event_id ? "bg-surface-alt" : "hover:bg-surface-alt"}`}>
+                <Result row={r} item={item} />
+              </button>
+            </li>
+          ))}
+          {aside.map((r) => (
+            <li key={r.event_id} className={`${ROW} text-muted`}>
+              <span className="w-24 shrink-0">{shortDate(r.event_date)}</span>
+              <span className="flex-1">{done && r.event_date > rows.at(-1)!.event_date ? "Not counted: it came after the last result needed" : "Not counted: its days overlapped other scheduled news"}</span>
+            </li>
+          ))}
+          {!done && (
+            <li className={ROW}>
+              <span className="w-24 shrink-0 font-medium text-accent">Next</span>
+              <span className="flex-1">{next ? shortDate(next) : "Date not set yet"}</span>
+            </li>
+          )}
+        </ul>
+        <CutOffs item={item} />
+      </div>
+    </section>
+  );
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SiteClaim, SiteData } from "../generated/site";
 import { makeBacktest, makeClaim, makeSite } from "../test-utils";
-import { claimParts, liveSlots, lockedOn, nextDate, pastBars, stageOf } from "./card";
+import { claimParts, layersOf, liveSlots, lockedOn, nextDate, pastBars, stageOf, type Slot } from "./card";
 
 const fed = (over: Partial<SiteClaim> = {}, claim: Partial<SiteClaim["claim"]> = {}): SiteClaim => {
   const base = makeClaim("clm_fed_v1", over);
@@ -11,7 +11,7 @@ const fed = (over: Partial<SiteClaim> = {}, claim: Partial<SiteClaim["claim"]> =
   };
 };
 type Log = SiteClaim["forward_log"][number];
-const graded = (date: string, hit: boolean): Log => ({ event_id: `ev_${date}`, event_date: date, status: "graded", hit, value: hit ? 0.2 : -0.2, proof: "none" }) as Log;
+const graded = (date: string, hit: boolean, counted = true): Log => ({ counted, event_id: `ev_${date}`, event_date: date, status: "graded", hit, value: hit ? 0.2 : -0.2, proof: "none" }) as Log;
 const scored = (item: SiteClaim, effective_events: number, hits: number): SiteData => {
   const site = makeSite([item]);
   site.scoreboard.claims = [{ claim_id: item.claim.id, effective_events, hits } as SiteData["scoreboard"]["claims"][number]];
@@ -46,21 +46,32 @@ describe("history marks", () => {
 
 describe("the live test", () => {
   it("has one empty slot per event needed before anything is graded", () => {
-    const l = liveSlots(fed(), makeSite([fed()]));
+    const l = liveSlots(fed());
     expect(l.slots).toEqual(Array(8).fill("empty"));
     expect(l.said).toBe("None of 8 results in yet.");
   });
   it("fills in date order, each showing which way it went", () => {
-    const item = fed({ forward_log: [graded("2026-03-01", false), graded("2026-01-01", true)] });
-    const l = liveSlots(item, scored(item, 2, 1));
+    const l = liveSlots(fed({ forward_log: [graded("2026-03-01", false), graded("2026-01-01", true)] }));
     expect(l.slots.slice(0, 3)).toEqual(["hit", "miss", "empty"]);
     expect(l.said).toBe("2 of 8 results in, 1 went as claimed; ordinary days go that way about half the time.");
   });
-  it("does not guess which results counted when some were set aside", () => {
-    const item = fed({ forward_log: [graded("2026-01-01", true), graded("2026-01-03", false), graded("2026-03-01", true)] });
-    const l = liveSlots(item, scored(item, 2, 2));
-    expect(l.slots.slice(0, 3)).toEqual(["counted", "counted", "empty"]);
-    expect(l.said).toContain("2 of 8 results in, 2 went as claimed");
+  it("leaves out a result the engine set aside", () => {
+    const l = liveSlots(fed({ forward_log: [graded("2026-01-01", true), graded("2026-01-03", false, false), graded("2026-03-01", true)] }));
+    expect(l.slots.slice(0, 3)).toEqual(["hit", "hit", "empty"]);
+  });
+});
+
+describe("the basin's layers", () => {
+  const n = (hits: number, misses: number, empty: number) => [...Array(hits).fill("hit"), ...Array(misses).fill("miss"), ...Array(empty).fill("empty")] as Slot[];
+  it("are one per event up to twelve", () => {
+    expect(layersOf(n(2, 1, 9))).toEqual({ layers: n(2, 1, 9), perLayer: 1 });
+  });
+  it("hold several events past that, solid only when more than half went as claimed, and only once all are in", () => {
+    const { layers, perLayer } = layersOf(n(3, 6, 15));
+    expect(perLayer).toBe(2);
+    expect(layers).toHaveLength(12);
+    // hit hit, hit miss (a tie is not more than half), miss miss, miss miss, then one of two in.
+    expect(layers.slice(0, 5)).toEqual(["hit", "miss", "miss", "miss", "empty"]);
   });
 });
 

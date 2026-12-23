@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { SiteClaim, SiteData } from "../generated/site";
-import { claimParts, liveSlots, lockedOn, nextDate, pastBars, shortDate, stageOf, type Slot } from "../lib/card";
+import { claimParts, liveSlots, lockedOn, nextDate, pastBars, shortDate, stageOf } from "../lib/card";
 import { pastAnswer } from "../lib/plain";
+import { Basin } from "./Basin";
 import { Logo } from "./Logo";
 import { drawn, MiniBars } from "./MiniBars";
 import { Ending } from "./SimpleScore";
@@ -21,25 +22,12 @@ export function ClaimSentence({ item }: { item: SiteClaim }) {
   );
 }
 
-const SLOT: Record<Slot, { cls: string; mark: string }> = {
-  hit: { cls: "bg-accent text-on-accent", mark: "✓" },
-  miss: { cls: "bg-surface-alt text-fg", mark: "✕" },
-  counted: { cls: "bg-muted", mark: "" },
-  empty: { cls: "border border-line", mark: "" },
-};
-
-/** One round mark per event the claim needs, filling in as results arrive. */
-export function LiveSlots({ item, site }: { item: SiteClaim; site: SiteData }) {
-  const { slots, said } = liveSlots(item, site);
+/** The live test so far: a small basin with a layer per result, and the count in words. */
+function Live({ item }: { item: SiteClaim }) {
+  const { slots, said } = liveSlots(item);
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-      <span aria-hidden="true" className="flex gap-1" data-testid="slots">
-        {slots.map((s, i) => (
-          <span key={i} data-slot={s} className={`grid h-[18px] w-[18px] place-items-center !rounded-full text-[10px] font-bold ${SLOT[s].cls}`}>
-            {SLOT[s].mark}
-          </span>
-        ))}
-      </span>
+    <div className="flex items-center gap-3">
+      <Basin slots={slots} small className="h-10 w-auto shrink-0" />
       <span className="text-[13px] leading-snug text-muted">{said}</span>
     </div>
   );
@@ -99,9 +87,9 @@ export function ClaimCard({ item, site, level: H = "h3", away, note }: { item: S
       <div className="mt-auto pt-5">
         <div className="space-y-3 border-t border-line pt-4 !rounded-none">
           {stageOf(item, site) === "finished" && <Ending item={item} />}
-          <LiveSlots item={item} site={site} />
+          <Live item={item} />
           <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-muted">
-            <span>{next ? `Next event ${shortDate(next)}` : "Next date not set"}</span>
+            <span>{stageOf(item, site) === "finished" ? "All results in" : next ? `Next event ${shortDate(next)}` : "Next date not set"}</span>
             {locked ? (
               <span>
                 Locked {locked}{" "}

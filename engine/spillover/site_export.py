@@ -63,7 +63,12 @@ from spillover.placebo_events import BACKTEST_ONLY_PREFIX
 from spillover.relations import Relation, supporting
 from spillover.replicate import load_result, result_path
 from spillover.rules_extractor import COMPANIES_FILE, RulesExtractor, shown_event_type
-from spillover.scoreboard import FDR_LEVEL, build_scoreboard
+from spillover.scoreboard import (
+    FDR_LEVEL,
+    build_scoreboard,
+    effective_outcomes,
+    verdict_sample,
+)
 from spillover.scoring import load_outcome, outcome_files, prediction_symbols, window_closed
 from spillover.simple_score import cut_offs
 from spillover.simple_score import result as score_result
@@ -280,6 +285,9 @@ class ForwardRow(_M):
     status: Literal["open", "closed", "graded"]
     hit: bool | None
     value: float | None
+    # One of the events the score and the verdict rest on. A graded event can be left out: its days
+    # overlapped other scheduled news, or it came after the fixed sample was complete.
+    counted: bool
     proof: Literal["none", "present"]
     checkins: list[CheckIn]
 
@@ -1067,11 +1075,11 @@ def _own_calendar(data: MarketData, pred: Prediction) -> MarketData:
 def _forward_log(
     claim: Claim, data: MarketData, predictions_root: Path, outcomes_root: Path
 ) -> list[ForwardRow]:
-    graded = {}
-    for path in outcome_files(outcomes_root):
-        o = load_outcome(path)
-        if o.claim_id == claim.id and o.corrects is None:
-            graded[o.event_id] = o
+    mine = [o for p in outcome_files(outcomes_root) if (o := load_outcome(p)).claim_id == claim.id]
+    sample = verdict_sample(effective_outcomes(mine)[0], claim.success.min_forward_events)
+    counted = {o.event_id for o in sample}
+    # A counted event shows the outcome that counted, which may correct an earlier one.
+    graded = {o.event_id: o for o in [*(o for o in mine if o.corrects is None), *sample]}
     rows: list[ForwardRow] = []
     for path in prediction_files(predictions_root):
         pred = load_prediction(path)
@@ -1094,6 +1102,7 @@ def _forward_log(
                 status=status,
                 hit=outcome.hit if outcome else None,
                 value=outcome.value if outcome else None,
+                counted=pred.event_id in counted,
                 proof=proof,
                 checkins=_checkins(pred, data),
             )

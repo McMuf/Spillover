@@ -48,6 +48,10 @@ export function wrap(text: string, max: number, lines: number): string[] {
   return kept;
 }
 
+/** The font files the pictures use. Each weight is a family of its own; asking for "Geist" at 800 gives regular. */
+export const FACES: Record<number, string> = { 400: "Geist", 500: "Geist Medium", 600: "Geist SemiBold", 800: "Geist ExtraBold" };
+export const face = (weight: keyof typeof FACES) => `font-family="${FACES[weight]}" font-weight="${weight}"`;
+
 export interface ShareColors {
   backdrop: string;
   bg: string;
@@ -64,7 +68,7 @@ export function shareSvg(page: Pick<PageMeta, "heading" | "answer">, c: ShareCol
   const top = 236;
   const below = top + heading.length * 66 + 20;
   const text = (x: number, y: number, size: number, weight: number, fill: string, s: string) =>
-    `<text x="${x}" y="${y}" font-family="Geist" font-size="${size}" font-weight="${weight}" fill="${fill}">${esc(s)}</text>`;
+    `<text x="${x}" y="${y}" ${face(weight)} font-size="${size}" fill="${fill}">${esc(s)}</text>`;
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">`,
     `<rect width="1200" height="630" fill="${c.backdrop}"/><rect x="28" y="28" width="1144" height="574" fill="${c.bg}" stroke="${c.line}"/>`,

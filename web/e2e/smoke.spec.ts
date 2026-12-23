@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { SiteData } from "../src/generated/site";
@@ -379,4 +380,16 @@ test("the form says how likely a clear answer is, and asking for more events imp
 
   await page.getByRole("radio", { name: /Goes up/ }).click();
   await expect(chance).toContainText("The check on your pull request will estimate this");
+});
+
+test("a claim's page saves a real story card and links to its own live page", async ({ page }) => {
+  await page.goto("/claims/clm_fomc_abs_move_spx_v2");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Does the S&P 500 move more than usual on Fed days?");
+  await expect(page.getByTestId("score-line")).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save story image" }).click()]);
+  expect(file.suggestedFilename()).toBe("spillover-clm_fomc_abs_move_spx_v2.png");
+  const png = readFileSync(await file.path());
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1920]);
+  const post = new URL((await page.getByRole("link", { name: "Post to X" }).getAttribute("href")) ?? "");
+  expect(post.searchParams.get("url")).toMatch(/\/claims\/clm_fomc_abs_move_spx_v2\/$/);
 });

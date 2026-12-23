@@ -1216,6 +1216,10 @@
           "title": "Checkins",
           "type": "array"
         },
+        "counted": {
+          "title": "Counted",
+          "type": "boolean"
+        },
         "created_at": {
           "format": "date-time",
           "title": "Created At",
@@ -1282,6 +1286,7 @@
         "status",
         "hit",
         "value",
+        "counted",
         "proof",
         "checkins"
       ],

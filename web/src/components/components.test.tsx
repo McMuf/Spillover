@@ -20,6 +20,7 @@ const row = (over: Partial<ForwardRow>): ForwardRow => ({
   status: "open",
   hit: null,
   value: null,
+  counted: false,
   proof: "none",
   ...over,
 });

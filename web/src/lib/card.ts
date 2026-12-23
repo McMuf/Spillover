@@ -1,7 +1,6 @@
 import type { Bar } from "../components/MiniBars";
 import type { SiteClaim, SiteData } from "../generated/site";
 import { NAME_BY_SYMBOL } from "./brands";
-import { scoreboardRow } from "./format";
 import { claimPath } from "./paths";
 import { eventLabel, shortName } from "./plain";
 
@@ -88,22 +87,37 @@ export function pastBars(item: SiteClaim): PastBars {
   return { bars, centered: !size, count: size ? `${bars.filter((b) => b.over).length} of ${bars.length} were bigger than on a normal day. By chance, about half would be.` : null };
 }
 
-export type Slot = "hit" | "miss" | "counted" | "empty";
+export type Slot = "hit" | "miss" | "empty";
+
+/** The results that count, in the order the events happened. The engine decides which ones do. */
+export const countedRows = (item: SiteClaim) => item.forward_log.filter((f) => f.counted).sort((a, b) => a.event_date.localeCompare(b.event_date));
+
+/** One slot per event the claim needs, filled in order, and the count in words. */
+export function liveSlots(item: SiteClaim): { slots: Slot[]; said: string } {
+  const needed = item.claim.success.min_forward_events;
+  const rows = countedRows(item);
+  const slots = Array.from({ length: needed }, (_, i): Slot => (i >= rows.length ? "empty" : rows[i]!.hit ? "hit" : "miss"));
+  const hits = rows.filter((r) => r.hit).length;
+  const ordinary = item.claim.measure === "abs_excess_return" ? "; ordinary days go that way about half the time" : "";
+  const said = rows.length === 0 ? `None of ${needed} results in yet.` : `${rows.length} of ${needed} results in, ${hits} went as claimed${ordinary}.`;
+  return { slots, said };
+}
+
+/** Most layers the basin draws. A claim that needs more events than this gets several to a layer. */
+const MAX_LAYERS = 12;
 
 /**
- * One slot per event the claim needs. Filled in the order the events happened; when some graded results
- * were set aside we cannot say here which ones counted, so those slots are filled without a side.
+ * The basin's layers from the bottom up, and which layer each counted result is in. A layer holding
+ * several events appears once they are all in, solid when more than half went as claimed.
  */
-export function liveSlots(item: SiteClaim, site: SiteData): { slots: Slot[]; said: string } {
-  const p = claimPath(item, site).predictions;
-  const graded = item.forward_log.filter((f) => f.status === "graded").sort((a, b) => a.event_date.localeCompare(b.event_date));
-  const counted = Math.min(p.counted, p.needed);
-  const known = p.setAside === 0;
-  const slots = Array.from({ length: p.needed }, (_, i): Slot => (i >= counted ? "empty" : !known || !graded[i] ? "counted" : graded[i].hit ? "hit" : "miss"));
-  const hits = known ? slots.filter((s) => s === "hit").length : (scoreboardRow(site.scoreboard.claims, item.claim.id)?.hits ?? null);
-  const ordinary = item.claim.measure === "abs_excess_return" ? "; ordinary days go that way about half the time" : "";
-  const said = counted === 0 ? `None of ${p.needed} results in yet.` : `${counted} of ${p.needed} results in${hits === null ? "" : `, ${hits} went as claimed${ordinary}`}.`;
-  return { slots, said };
+export function layersOf(slots: Slot[]): { layers: Slot[]; perLayer: number } {
+  const perLayer = Math.ceil(slots.length / MAX_LAYERS);
+  const layers: Slot[] = [];
+  for (let i = 0; i < slots.length; i += perLayer) {
+    const group = slots.slice(i, i + perLayer);
+    layers.push(group.includes("empty") ? "empty" : group.filter((x) => x === "hit").length * 2 > group.length ? "hit" : "miss");
+  }
+  return { layers, perLayer };
 }
 
 /** "21 Nov 2026", the day the claim was locked, or null for a draft. */

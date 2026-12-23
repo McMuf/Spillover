@@ -9,7 +9,14 @@ from spillover.cli import app
 from spillover.data import MarketData
 from spillover.eventstudy import mean_window_path, run_backtest
 from spillover.models import Claim, load_claim
-from spillover.site_export import SiteData, build_site_data, site_json_schema
+from spillover.scoreboard import effective_outcomes
+from spillover.scoring import load_outcome, outcome_files
+from spillover.site_export import (
+    SiteData,
+    _forward_log,  # pyright: ignore[reportPrivateUsage]
+    build_site_data,
+    site_json_schema,
+)
 
 from .conftest import CLAIMS, FIXTURES
 from .test_models import write
@@ -247,3 +254,17 @@ def test_the_chance_of_a_clear_answer_is_exported_for_claims_and_lookups(site: S
                 assert c.backtest.clear_chance.events == c.backtest.min_events
     for page in site.lookups:
         assert [p.events for p in page.chances] == sorted(p.events for p in page.chances)
+
+
+def test_forward_rows_mark_exactly_the_results_the_scoreboard_counts(market: MarketData) -> None:
+    root = Path(__file__).resolve().parents[2]
+    outcomes = [load_outcome(p) for p in outcome_files(root / "outcomes")]
+    seen = 0
+    for claim, _ in claims_with_text():
+        rows = _forward_log(claim, market, root / "predictions", root / "outcomes")
+        effective, _, _ = effective_outcomes([o for o in outcomes if o.claim_id == claim.id])
+        kept = {o.event_id for o in effective[: claim.success.min_forward_events]}
+        assert {r.event_id for r in rows if r.counted} == kept
+        assert all(r.status == "graded" for r in rows if r.counted)
+        seen += len(kept)
+    assert seen > 0

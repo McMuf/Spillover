@@ -61,6 +61,7 @@ regarding a particular claim or outcome.
   BBC, CNBC and others), from their own public feeds, topped up from GDELT. Any headline can start a
   pre-filled claim.
 - **One claim per idea.** Up and down are two sides of the same claim, so nobody registers it twice.
+- **Results you can share.** Each claim's page fills a basin by one layer per result, next to what ordinary days would score. Story images and link previews are drawn from the same record when the site is built; an image is a snapshot, and its link leads to the live page.
   Challenges, replications and related claims are on each claim's page.
 - **Fair ordering.** Lists are sorted by facts anyone can check, never by votes.
 - **Citable.** Every claim page gives a reference or BibTeX entry for the exact version, and releases are

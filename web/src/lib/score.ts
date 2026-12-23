@@ -8,11 +8,12 @@ export const SCORE_LABEL: Record<NonNullable<SimpleScoreOut["result"]>, string> 
   too_close: "Too close",
 };
 
-const oneIn = (p: number) => `about 1 time in ${Math.round(1 / p)}`;
+/** "about 1 time in 7". */
+export const luckOdds = (p: number) => `about 1 time in ${Math.round(1 / p)}`;
 
 /** Never shown without this: how often ordinary days would reach the same ends. */
 export function luckText(s: SimpleScoreOut): string {
-  return `Luck alone gives ${s.called_it} or more ${oneIn(s.luck)}, and ${s.busted} or fewer just as often.`;
+  return `Luck alone gives ${s.called_it} or more ${luckOdds(s.luck)}, and ${s.busted} or fewer just as often.`;
 }
 
 export function cutOffText(s: SimpleScoreOut): string {
@@ -30,7 +31,7 @@ export function whyBoth(s: SimpleScoreOut, status: SiteClaim["status"]): string 
 
 export function oddsText(p: number): string {
   if (p < 0.02) return "almost never";
-  if (p < 0.45) return `only ${oneIn(p)}`;
+  if (p < 0.45) return `only ${luckOdds(p)}`;
   if (p < 0.95) return `about ${Math.round(p * 10)} times in 10`;
   return "almost every time";
 }

@@ -3,12 +3,13 @@ import { citeBibtex, citeText } from "../lib/cite";
 import { Discussion } from "../components/Discussion";
 import { PersonLink } from "../components/PersonLink";
 import { Ticker } from "../components/Ticker";
+import { Tracker } from "../components/Tracker";
 import { commentsOn, discussionTerm } from "../lib/community";
 import * as Tabs from "@radix-ui/react-tabs";
 import { lazy, Suspense, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AreaChart } from "../components/AreaChart";
-import { ClaimSentence, LiveSlots } from "../components/ClaimCard";
+import { ClaimSentence } from "../components/ClaimCard";
 import { ForwardLogTable } from "../components/ForwardLogTable";
 import { HonestLine } from "../components/HonestLine";
 import { Histogram } from "../components/Histogram";
@@ -17,13 +18,11 @@ import { Logo } from "../components/Logo";
 import { drawn, MiniBars } from "../components/MiniBars";
 import { SpilloverPath } from "../components/SpilloverPath";
 import { Ready, Row } from "../components/Ready";
-import { CutOffs, Ending } from "../components/SimpleScore";
-import { StatusBadge } from "../components/StatusBadge";
 import { ChallengeList, ReplicationList } from "../components/Submissions";
 import { OutlineTag, PillButton, TAB_CLASS, VerdictPill } from "../components/ui";
 import type { SiteClaim, SiteData } from "../generated/site";
 import { instrumentName } from "../lib/brands";
-import { nextDate, pastBars, shortDate } from "../lib/card";
+import { pastBars, shortDate } from "../lib/card";
 import { findClaim } from "../lib/data";
 import { embedSnippet } from "../lib/embed";
 import { relatedClaims } from "../lib/ideas";
@@ -67,6 +66,10 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
   return (
     <div className="space-y-4">
       <section className={`${PANEL} space-y-5 text-[15px] leading-relaxed`} aria-label="Situation overview">
+        <div className={fact}>
+          <h2 className="font-semibold">What we test</h2>
+          <p className="mt-1 text-muted">{whatWeTest(item)}</p>
+        </div>
         <div className={fact}>
           <h2 className="font-semibold">What the past shows</h2>
           <p className="mt-1 text-muted">
@@ -566,7 +569,6 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
   };
   const past = pastAnswer(item, site.lookups);
   const marks = pastBars(item);
-  const next = nextDate(item, site);
   const entryNo = entryNumbers(site).get(c.id);
 
   const copy = async (kind: "text" | "bibtex") => {
@@ -582,25 +584,20 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
 
   return (
     <div>
-      <header className="mb-10 max-w-4xl">
+      <header className="mb-12">
         <Link to="/browse" className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-fg">
           <Icon name="back" size={16} />
           All claims
         </Link>
-        <div className="flex items-start gap-4">
-          <Logo symbol={c.instrument.symbol} size={52} />
-          <div className="min-w-0">
-            <h1 className="text-[28px] font-semibold leading-[1.12] tracking-tight md:text-[42px]">{shortHeadline(item)}</h1>
-          </div>
-        </div>
-        <p className="mt-4 max-w-3xl text-[17px] leading-relaxed text-muted">{whatWeTest(item)}</p>
-        <div className="mt-4 text-[13px] text-muted">
+        <Tracker item={item} site={site}>
+        <div className="mt-5 text-[13px] text-muted">
           <span>
             By <PersonLink handle={c.registered_by} className="font-medium text-fg hover:underline" />
             {entryNo ? `, entry no. ${entryNo}. ` : ". "}
           </span>
           <Verify item={item} repo={site.meta.repo} />
         </div>
+        </Tracker>
       </header>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -651,20 +648,6 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
             ) : (
               <p className="mt-2 text-sm text-muted">No backtest available.</p>
             )}
-            <div className="mt-6 border-t border-line pt-5 !rounded-none">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-[13px] font-medium text-muted">Live test</h2>
-                {!item.score?.result && <StatusBadge status={item.status} />}
-              </div>
-              {item.score?.result && (
-                <div className="mb-4">
-                  <Ending item={item} />
-                </div>
-              )}
-              <LiveSlots item={item} site={site} />
-              <CutOffs item={item} />
-              {next && <p className="mt-2 text-[13px] text-muted">Next event {shortDate(next)}</p>}
-            </div>
             <div className="mt-6 grid gap-2">
               <button type="button" onClick={() => setTab("sides")} className="flex items-center justify-center gap-2 bg-surface-alt py-2.5 text-sm font-medium hover:bg-line">
                 <Icon name="flag" size={16} />

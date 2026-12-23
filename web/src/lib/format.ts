@@ -79,8 +79,33 @@ export interface Stat {
   dir: Direction;
 }
 
+/** An average with its 95% range, as the engine exports backtests, check-ins, replications and rows. */
+export interface Estimate {
+  mean: number | null;
+  ci_lo: number | null;
+  ci_hi: number | null;
+}
+
+/** Is the whole range on one side of a normal day? Only then may a result be called up, down or bigger. */
+export function isClear(e: Estimate): boolean {
+  return e.ci_lo !== null && e.ci_hi !== null && (e.ci_lo > 0 || e.ci_hi < 0);
+}
+
+export const TOO_CLOSE = "too close to call";
+
 /**
- * A claim's statistic as text and colour. Above zero is green, below zero is red, everywhere. A claim
+ * An average across events as text and colour. Use this, not claimStat, wherever a range exists: when
+ * the range includes a normal day the number is neutral grey and "too close to call", because the
+ * colour would claim a direction the data does not show.
+ */
+export function resultStat(measure: string, e: Estimate | null | undefined): Stat {
+  const s = claimStat(measure, e?.mean);
+  if (!e || s.value === "n/a" || isClear(e)) return s;
+  return { ...s, short: TOO_CLOSE, cls: "text-muted", dir: "flat" };
+}
+
+/**
+ * One value (a single event's move) as text and colour. Above zero is green, below zero is red, everywhere. A claim
  * that measures swing size ("moves more than usual", measure abs_excess_return) is a rank (rules 0.2):
  * "72% of normal days moved less", green above the typical 50% and red below, never read as a fall.
  */

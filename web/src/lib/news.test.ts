@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { SiteData } from "../generated/site";
 import { makeClaim, makeSite } from "../test-utils";
-import { claimsAboutType, findStory, measuredValue, measurements, pastEvents, storyTitle, type Story } from "./news";
+import { claimsAboutType, findStory, isTestable, measuredValue, measurements, pastEvents, storyTitle, type Story } from "./news";
+
+describe("isTestable", () => {
+  it("needs both a kind of event and a company we have prices for", () => {
+    const s = makeSite([makeClaim()]); // prices: SPX and ABC
+    expect(isTestable({ event_type: "EARNINGS_BEAT", entities: ["ABC"] }, s)).toBe(true);
+    expect(isTestable({ event_type: "EARNINGS_BEAT", entities: ["ZZZ"] }, s)).toBe(false);
+    expect(isTestable({ event_type: "EARNINGS_BEAT", entities: [] }, s)).toBe(false);
+    expect(isTestable({ event_type: "NONE", entities: ["ABC"] }, s)).toBe(false);
+  });
+});
 
 const filing: Story = {
   event_id: "cyber_incident_2026-11-17_ab12cd34",

@@ -8,7 +8,7 @@ import pytest
 
 from spillover.company_names import parse_companies
 from spillover.extractor import Headline, extract
-from spillover.rules_extractor import Company, RulesExtractor, target_segment
+from spillover.rules_extractor import Company, RulesExtractor, shown_event_type, target_segment
 
 COMPANIES = [
     Company("MU", "Micron Technology"),
@@ -85,6 +85,26 @@ def test_proposals_approvals_and_terminations_are_not_events(rules: RulesExtract
         "Agencies extend comment period for proposed third-party risk management guidance",
     ):
         assert rules.label(title)["event_type"] == "NONE", title
+
+
+@pytest.mark.parametrize(
+    ("title", "shown"),
+    [
+        # Both were shown as events on the site in December 2026.
+        ("Red Cross blindsided by Trump's plan to buy its headquarters", "NONE"),
+        ("Ford sued by families of crash victims", "NONE"),
+        ("Three chip stocks to buy before earnings", "NONE"),
+        ("Ford sued by US regulators over recall delays", "REGULATORY_ACTION"),
+        ("Coinbase fined by New York state watchdog", "REGULATORY_ACTION"),
+        ("SEC charges Coinbase with operating an unregistered exchange", "REGULATORY_ACTION"),
+        ("Block Inc to buy Afterpay in $29 billion deal", "ACQUISITION_ANNOUNCED"),
+        ("Microsoft agrees to acquire gaming studio for $2 billion", "ACQUISITION_ANNOUNCED"),
+    ],
+)
+def test_known_mislabels_are_not_shown_as_events(
+    rules: RulesExtractor, title: str, shown: str
+) -> None:
+    assert shown_event_type(title, str(rules.label(title)["event_type"])) == shown
 
 
 def test_instructions_inside_a_headline_are_just_text(rules: RulesExtractor) -> None:

@@ -1,6 +1,6 @@
 import { PersonLink } from "./PersonLink";
 import type { ChallengeOut, ReplicationOut } from "../generated/site";
-import { claimStat, intervalText } from "../lib/format";
+import { intervalText, resultStat } from "../lib/format";
 
 const ASPECT: Record<ChallengeOut["aspect"], string> = {
   definition: "the claim's definition",
@@ -82,7 +82,7 @@ export function ReplicationList({ items, measure = "abnormal_return" }: { items:
                     {r.result.data_synthetic && " on synthetic data"}.
                   </p>
                   <p className="mt-1">
-                    <span className={claimStat(measure, r.result.mean).cls}>{claimStat(measure, r.result.mean).text}</span> <span className="text-muted">{intervalText(r.result.ci_lo, r.result.ci_hi, measure)}</span>{" "}
+                    <span className={resultStat(measure, r.result).cls}>{resultStat(measure, r.result).text}</span> <span className="text-muted">{intervalText(r.result.ci_lo, r.result.ci_hi, measure)}</span>{" "}
                     over {r.result.n_effective} of {r.result.n_matched} matched events, as of {r.result.as_of}
                   </p>
                   <p className="mt-1 text-muted">{r.result.verdict}</p>

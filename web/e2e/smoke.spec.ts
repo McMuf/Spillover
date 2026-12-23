@@ -95,7 +95,7 @@ test("submit form validates live and the scoreboard states what is missing", asy
   await expect(table).toBeVisible();
   await expect(table.getByRole("row")).toHaveCount(registered + 1); // + header
   await expect(table.getByText("Proposed")).toHaveCount(registered);
-  await expect(table.getByText("0 of 8")).toHaveCount(registered);
+  await expect(table.getByText(/^\d+ of 8$/)).toHaveCount(registered);
   await expect(page.getByText("No placebo claim has shown a significant result.")).toBeVisible();
 });
 
@@ -155,7 +155,8 @@ test("a story with no claim offers to start one with its event type chosen", asy
 test("latest headlines link out safely, tag testable ones, and switch to the record", async ({ page }) => {
   await page.route("**/data/site.json", async (route) => {
     const res = await route.fetch();
-    const site = (await res.json()) as { headlines: unknown[] };
+    const site = (await res.json()) as { headlines: unknown[]; meta: { priced_symbols: string[] } };
+    site.meta.priced_symbols.push("COIN"); // "Testable" needs a company we have prices for
     site.headlines = [
       { headline_id: "gdelt-1", title: "SEC charges Coinbase with operating an unregistered exchange", url: "https://x.example/1", domain: "x.example", seen_at: "2026-11-18T01:15:00Z", event_type: "REGULATORY_ACTION", entities: ["COIN"], confidence: "high" },
       { headline_id: "gdelt-2", title: "Analyst reacts to widespread tech issues", url: "https://y.example/2", domain: "y.example", seen_at: "2026-11-18T01:00:00Z", event_type: "NONE", entities: [], confidence: "medium" },
@@ -185,13 +186,13 @@ test("a claim's author links to a profile with their claims and track record", a
   await expect(page.getByText(/has anything on the record/)).toBeVisible();
 });
 
-test("a swing-size claim is green when bigger and says so in words", async ({ page }) => {
+test("a swing-size claim says its direction in words, and is grey when too close to call", async ({ page }) => {
   await page.goto("/#/claims/clm_fomc_abs_move_spx_v1");
   const summary = page.getByRole("complementary", { name: "Claim summary" });
-  await expect(summary.getByText(/(bigger|smaller) swing than usual/)).toBeVisible();
+  await expect(summary.getByText(/(bigger|smaller) swing than usual|Too close to call/)).toBeVisible();
   const big = summary.getByTestId("claim-number");
-  const words = (await summary.getByText(/(bigger|smaller) swing than usual/).first().textContent()) ?? "";
-  await expect(big).toHaveClass(words.includes("bigger") ? /text-positive/ : /text-negative/);
+  const words = (await summary.getByText(/(bigger|smaller) swing than usual|Too close to call/).first().textContent()) ?? "";
+  await expect(big).toHaveClass(words.includes("Too close") ? /text-muted/ : words.includes("bigger") ? /text-positive/ : /text-negative/);
 });
 
 test("the Questions page drafts a question and hands it to GitHub, posting nothing itself", async ({ page }) => {

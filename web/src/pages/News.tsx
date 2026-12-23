@@ -7,7 +7,7 @@ import { NewsImage } from "../components/NewsImage";
 import { UpcomingStrip } from "../components/UpcomingStrip";
 import { ActionLink, Segmented, Tag, TickerChip } from "../components/ui";
 import type { SiteData } from "../generated/site";
-import { claimsFor, ORIGIN_TAG, storySentence, storyTitle, type Origin, type Story } from "../lib/news";
+import { claimsFor, isTestable, ORIGIN_TAG, storySentence, storyTitle, type Origin, type Story } from "../lib/news";
 import { HeadlineActions } from "../components/HeadlineActions";
 import { SourceIcon } from "../components/SourceIcon";
 import { useLiveNews, type LiveNews } from "../lib/liveNews";
@@ -34,8 +34,8 @@ function ago(iso: string, now: number): string {
 // --- Latest headlines ---------------------------------------------------------------------------
 
 /** "Testable", "a CEO or CFO leaves", "NVDA" plus a way to start a claim, when the labeler matched a type. */
-function Testable({ h }: { h: Headline }) {
-  if (h.event_type === "NONE") return null;
+function Testable({ h, site }: { h: Headline; site: SiteData }) {
+  if (!isTestable(h, site)) return null;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
       <Tag>Testable</Tag>
@@ -70,11 +70,11 @@ function Meta({ h, now }: { h: Headline; now: number }) {
   );
 }
 
-function Headlines({ live }: { live: LiveNews }) {
+function Headlines({ live, site }: { live: LiveNews; site: SiteData }) {
   const now = live.updatedAt ?? Date.now();
   const list = live.headlines;
   const newest = list.reduce((m, h) => (h.seen_at > m ? h.seen_at : m), "");
-  const testable = list.filter((h) => h.event_type !== "NONE").length;
+  const testable = list.filter((h) => isTestable(h, site)).length;
   // Pictures that failed to load; the lead moves on to a story whose picture works.
   const [broken, setBroken] = useState<Set<string>>(() => new Set());
   const markBroken = useCallback((src: string) => setBroken((b) => (b.has(src) ? b : new Set(b).add(src))), []);
@@ -83,7 +83,7 @@ function Headlines({ live }: { live: LiveNews }) {
   const pictured = list.filter((h) => h.image && !broken.has(h.image));
   const readable = pictured.filter((h) => h.title.length <= 110);
   const lead =
-    readable.find((h) => h.event_type !== "NONE") ?? readable[0] ?? pictured[0] ?? list[0];
+    readable.find((h) => isTestable(h, site)) ?? readable[0] ?? pictured[0] ?? list[0];
   const rest = list.filter((h) => h !== lead);
   const cut = Math.ceil(rest.length * 0.6);
   const [main, side] = [rest.slice(0, cut), rest.slice(cut)];
@@ -99,7 +99,7 @@ function Headlines({ live }: { live: LiveNews }) {
         </span>
         The latest business and market news from established outlets such as Bloomberg, the WSJ, the FT and the BBC, refreshed every hour
         {live.source === "live" ? " and every few minutes while this page is open" : ""}. Pictures load from
-        each publisher. A headline marked <span className="font-semibold text-fg">testable</span> matches a kind of event that claims can be tested on (
+        each publisher. A headline marked <span className="font-semibold text-fg">testable</span> is about a company we have prices for, and matches a kind of event that claims can be tested on (
         {testable} of {list.length} right now). Tags come from a free automatic labeler and can be wrong;{" "}
         <Link to="/label" className="text-accent underline underline-offset-2">
           help check them
@@ -119,7 +119,7 @@ function Headlines({ live }: { live: LiveNews }) {
                 <HeadlineLink h={lead} />
               </h2>
               <Meta h={lead} now={now} />
-              <Testable h={lead} />
+              <Testable h={lead} site={site} />
             </article>
           )}
           <ul>
@@ -130,7 +130,7 @@ function Headlines({ live }: { live: LiveNews }) {
                     <HeadlineLink h={h} />
                   </h3>
                   <Meta h={h} now={now} />
-                  <Testable h={h} />
+                  <Testable h={h} site={site} />
                 </div>
                 {h.image && (
                   <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" tabIndex={-1} aria-hidden="true" className="shrink-0">
@@ -150,7 +150,7 @@ function Headlines({ live }: { live: LiveNews }) {
                   <div className="min-w-0 flex-1">
                     <HeadlineLink h={h} className="text-sm font-semibold leading-snug" />
                     <Meta h={h} now={now} />
-                    <Testable h={h} />
+                    <Testable h={h} site={site} />
                   </div>
                   {h.image && (
                     <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" tabIndex={-1} aria-hidden="true" className="shrink-0">
@@ -298,7 +298,7 @@ function News({ site }: { site: SiteData }) {
       <UpcomingStrip site={site} />
       {view === "headlines" ? (
         live.headlines.length > 0 ? (
-          <Headlines live={live} />
+          <Headlines live={live} site={site} />
         ) : (
           <p className="text-muted" role="status">
             {live.checked ? "No headlines right now. They are fetched live while this page is open." : "Loading the latest headlines…"}

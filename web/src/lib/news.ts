@@ -65,6 +65,14 @@ export function claimsFor(site: SiteData, s: Story): SiteClaim[] {
     .filter((c): c is SiteClaim => !!c);
 }
 
+/**
+ * Can someone test this headline here? Only when the labeler matched a kind of event AND the news is
+ * about a company or institution whose prices we have. The kind of event alone is not enough.
+ */
+export function isTestable(h: { event_type: string; entities: string[] }, site: SiteData): boolean {
+  return h.event_type !== "NONE" && h.entities.some((e) => site.meta.priced_symbols.includes(e));
+}
+
 /** Registered claims about this kind of event, triggered or not (another company, say). */
 export function claimsAboutType(site: SiteData, eventType: string): SiteClaim[] {
   return liveClaims(site).filter((c) => c.claim.event_type === eventType);

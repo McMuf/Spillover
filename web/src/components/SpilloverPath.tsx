@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { type NodeTypeKey } from "../design/nodes";
 import type { SiteClaim, SiteData } from "../generated/site";
-import { claimStat } from "../lib/format";
+import { resultStat, TOO_CLOSE } from "../lib/format";
 import { claimPath } from "../lib/paths";
 import { shortName } from "../lib/plain";
 import { Icon } from "./Icon";
@@ -44,6 +44,7 @@ export function SpilloverPath({ item, site }: { item: SiteClaim; site: SiteData 
   const trigger = p.triggers.map((t) => t.name).join(", ") || "No one in particular";
   const triggerInSentence = /^(Federal|US |European|Bank of)/.test(trigger) ? `the ${trigger}` : trigger;
   const dashed = !p.effect || p.effect.lowSample;
+  const stat = resultStat(item.claim.measure, item.backtest);
 
   return (
     <figure data-testid="spillover-path" aria-labelledby="path-caption">
@@ -93,12 +94,13 @@ export function SpilloverPath({ item, site }: { item: SiteClaim; site: SiteData 
           )}
           {p.effect ? (
             <div className="mt-3 border-t border-line pt-3">
-              <p className={`text-2xl font-extrabold tabular-nums ${claimStat(item.claim.measure, item.backtest?.mean).cls}`}>
-                {claimStat(item.claim.measure, item.backtest?.mean).value}
+              <p className={`text-2xl font-extrabold tabular-nums ${stat.cls}`}>
+                {stat.value}
               </p>
-              {claimStat(item.claim.measure, item.backtest?.mean).note && (
-                <p className="text-sm font-semibold">{claimStat(item.claim.measure, item.backtest?.mean).note}</p>
+              {stat.note && (
+                <p className="text-sm font-semibold">{stat.note}</p>
               )}
+              {stat.short === TOO_CLOSE && <p className="text-sm text-muted">Too close to call</p>}
               <p className="text-xs text-muted">
                 Backtest over {p.effect.n} events, {p.effect.window}. Range {p.effect.interval}, <span className="whitespace-nowrap">as of {p.effect.asOf}</span>.
               </p>
@@ -153,7 +155,7 @@ export function SpilloverPath({ item, site }: { item: SiteClaim; site: SiteData 
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 <span>
-                  {p.predictions.total} of {p.predictions.needed} needed. Latest:
+                  {p.predictions.graded} of {p.predictions.needed} graded. {p.predictions.total - p.predictions.graded} more locked in, waiting for results. Latest:
                 </span>
                 {p.predictions.recent.map((r) => (
                   <span

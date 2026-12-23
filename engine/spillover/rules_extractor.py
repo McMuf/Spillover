@@ -147,6 +147,41 @@ _NOT: dict[str, re.Pattern[str]] = {
 }
 
 
+# Headlines the rules above mislabel, corrected ONLY where headlines are shown (the News tab). The
+# ledger's labeler is left alone on purpose: tightening it changes which events count for registered
+# claims, which is a rules change (see GOVERNANCE.md). For the same reason these
+# patterns are not part of ``model_id``.
+_AUTHORITY = re.compile(
+    r"\b(?:SEC|CFTC|FTC|FINRA|DOJ|OCC|CFPB|EPA|FDA|NHTSA|EEOC|EU|U\.?S\.?|UK|Federal Reserve|Fed"
+    r"|European Commission|Securities and Exchange Commission|(?:Justice|Labor|Treasury) Department"
+    r"|regulators?|watchdogs?|governments?|states?|attorneys? general|prosecutors?"
+    r"|authorit(?:y|ies)|agenc(?:y|ies)|commission|ministry|court|judge)\b",
+    re.I,
+)
+_PASSIVE = re.compile(r"\b(?:charged|sued|fined|penalized|sanctioned)\s+by\b(?P<by>.{0,40})", re.I)
+_NOT_A_COMPANY = re.compile(
+    r"\b(?:to buy|to acquire|acquires|agrees? to (?:buy|acquire)|acquisition of|takeover of)\s+"
+    r"(?:[\w'’-]+\s+){0,3}?(?:headquarters|HQ|buildings?|mansion|farmland|aircraft|jets|planes"
+    r"|warships|missiles)\b"
+    r"|\b(?:stocks?|shares|ETFs?|funds|reasons|time)\s+to buy\b",
+    re.I,
+)
+
+
+def shown_event_type(title: str, event_type: str) -> str:
+    """The event type to show for a headline: NONE when the match is a known kind of mistake.
+
+    Being sued by customers is not a regulator's action, and buying a building is not a takeover.
+    """
+    if event_type == "REGULATORY_ACTION":
+        m = _PASSIVE.search(title)
+        if m and not _AUTHORITY.search(m.group("by")):
+            return NONE
+    if event_type == "ACQUISITION_ANNOUNCED" and _NOT_A_COMPANY.search(title):
+        return NONE
+    return event_type
+
+
 # For regulatory actions, the company must be the TARGET: the words after the charge ("SEC charges
 # X with...", "enforcement action against X to...", "X fined by..."), not a company merely
 # mentioned later ("...in funds that held interests in SpaceX").

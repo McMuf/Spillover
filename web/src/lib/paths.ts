@@ -1,6 +1,6 @@
 import type { SiteClaim, SiteData } from "../generated/site";
 import { instrumentName, NAME_BY_SYMBOL } from "./brands";
-import { claimStat, intervalText, pct, venueLabel, windowLabel } from "./format";
+import { claimStat, intervalText, pct, scoreboardRow, venueLabel, windowLabel } from "./format";
 import { categoryOf, eventTitle } from "./plain";
 
 /**
@@ -19,7 +19,10 @@ export interface ClaimPath {
   rules: string[];
   predictions: {
     needed: number;
+    /** Every frozen prediction, including dates that have not happened yet. */
     total: number;
+    /** Results that count toward the claim: the scoreboard's number, never the scheduled dates. */
+    graded: number;
     recent: { eventId: string; date: string; outcome: "hit" | "miss" | "open" }[];
   };
 }
@@ -82,6 +85,8 @@ export function claimPath(item: SiteClaim, site: SiteData): ClaimPath {
     predictions: {
       needed: c.success.min_forward_events,
       total: item.forward_log.length,
+      graded:
+        scoreboardRow(site.scoreboard.claims, c.id)?.effective_events ?? item.forward_log.filter((f) => f.status === "graded").length,
       recent: item.forward_log.slice(-5).map((f) => ({
         eventId: f.event_id,
         date: f.event_date,

@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from spillover.clear_chance import in_words, report_chance
 from spillover.data import DataError, MarketData
 from spillover.eventstudy import run_backtest
 from spillover.frozen import frozen_violations, is_claim_path, is_submission_path
@@ -135,6 +136,7 @@ class Feasibility:
     ci_hi: float | None
     verdict: str
     synthetic: bool
+    chance: str | None  # the chance of a clear answer, in words; None: too little history
 
 
 @dataclass(frozen=True)
@@ -202,6 +204,7 @@ def review_claim(path: str, text: str, data: MarketData | None) -> ClaimReview:
             _finite(report.ci_hi),
             report.verdict,
             report.data_synthetic,
+            in_words(chance) if (chance := report_chance(report)) else None,
         ),
         None,
     )
@@ -286,6 +289,11 @@ def render_comment(review: PrReview) -> str:
                 f"  - Backtest{tag}: {f.n_matched} matching events, {f.n_effective} effective "
                 f"(claim requires {f.min_events}); estimate {_pct(f.mean)} "
                 f"[{_pct(f.ci_lo)}, {_pct(f.ci_hi)}]. {code(f.verdict, 200)}"
+            )
+            lines.append(
+                f"  - Chance of a clear answer: {code(f.chance, 300)}"
+                if f.chance
+                else "  - Chance of a clear answer: not enough history to say."
             )
         elif c.note:
             lines.append(f"  - {code(c.note, 300)}")

@@ -1,4 +1,4 @@
-import type { Status } from "../lib/format";
+import { STATUS_LABEL, type Status } from "../lib/format";
 
 // Supported and Not supported are realized verdicts, so they take green and red; Proposed takes the accent.
 // Every badge also carries a text label and a distinct mark, so color is never the only cue.
@@ -17,7 +17,7 @@ export function StatusBadge({ status }: { status: Status }) {
       className={`inline-flex items-center gap-1 rounded-md bg-surface-alt px-2 py-0.5 text-xs font-medium ${s.cls}`}
     >
       <span aria-hidden="true">{s.mark}</span>
-      {status}
+      {STATUS_LABEL[status]}
     </span>
   );
 }

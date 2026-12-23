@@ -4,6 +4,7 @@ from pathlib import Path
 
 from spillover.eventstudy import EST_GAP, EST_LEN, MIN_EST_DAYS
 from spillover.models import MIN_FORWARD_EVENTS_FLOOR
+from spillover.simple_score import cut_offs
 
 ROOT = Path(__file__).resolve().parents[2]
 METHOD = (ROOT / "web" / "src" / "pages" / "Method.tsx").read_text()
@@ -16,9 +17,23 @@ def test_the_method_page_states_the_engines_real_constants() -> None:
     assert "Student" in METHOD and "t-interval" in METHOD, "the interval method"
 
 
-def test_the_method_page_uses_the_real_status_names() -> None:
-    for status in ("Draft", "Proposed", "Supported", "Not supported", "Inconclusive"):
-        assert f">{status}<" in METHOD or f"{status}</dt>" in METHOD, status
+def test_the_method_page_explains_every_label_the_site_shows() -> None:
+    labels = (ROOT / "web" / "src" / "lib" / "format.ts").read_text()
+    for status, label in {
+        "Draft": "Draft",
+        "Proposed": "Being tested",
+        "Supported": "Strong evidence for",
+        "Not supported": "Strong evidence against",
+        "Inconclusive": "Not proven yet",
+    }.items():
+        assert f'{status}: "{label}"' in labels or f'"{status}": "{label}"' in labels, status
+        assert f"{label}</dt>" in METHOD, label
+
+
+def test_the_method_page_states_the_real_score_cut_offs() -> None:
+    c = cut_offs(MIN_FORWARD_EVENTS_FLOOR)
+    assert (c.called_it, c.busted, round(1 / c.luck)) == (6, 2, 7)
+    assert "6 or more as claimed" in METHOD and "2 or fewer" in METHOD and "1 time in 7" in METHOD
 
 
 def test_the_claim_floor_is_still_what_the_readme_template_says() -> None:

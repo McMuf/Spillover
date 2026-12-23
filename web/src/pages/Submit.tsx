@@ -21,6 +21,7 @@ import {
 import { EMPTY_FORM, pullRequestUrl, toYaml, validateYaml, type ClaimForm } from "../lib/claimYaml";
 import { TIER_ONE } from "../lib/outlets";
 import { eventLabel, shortName } from "../lib/plain";
+import { draftChance } from "../lib/score";
 
 const MAX_OUTLETS = 5;
 // One name per outlet: BBC's second domain counts automatically, so it is not offered twice.
@@ -284,6 +285,7 @@ function Form({ site }: { site: SiteData }) {
   const groups = useMemo(() => groupedTypes(site.taxonomy), [site.taxonomy]);
   const chosen = site.taxonomy.find((t) => t.name === f.eventType);
   const sentence = plainSentence(f.eventType, f.symbol, derived.expectedSign, f.windowEnd, f.baseline, direction === "swing");
+  const chance = draftChance({ eventType: f.eventType, symbol: f.symbol.trim(), swing: direction === "swing", windowEnd: f.windowEnd, baseline: f.baseline, events: f.minEvents }, site.lookups);
   const hints = vagueHints(f.statement);
   const ready = readiness(f);
   const entityList = f.entities.split(",").map((e) => e.trim()).filter(Boolean);
@@ -473,6 +475,15 @@ function Form({ site }: { site: SiteData }) {
             <p className="text-[15px] leading-relaxed" data-testid="plain-sentence">
               {sentence ?? <span className="text-muted">Choose a kind of event and a market to see it.</span>}
             </p>
+            {sentence && (
+              <div className="mt-4 border-t border-line pt-4 text-sm leading-relaxed !rounded-none" data-testid="chance">
+                <h3 className="font-semibold">Chance of a clear answer</h3>
+                <p className="mt-1 text-muted">
+                  {chance ? chance.text : "The check on your pull request will estimate this from past events."}
+                  {chance?.low && " Ask for more events under Advanced, or choose an event that comes more often. This cannot be changed after the claim is registered."}
+                </p>
+              </div>
+            )}
             <ul className="mt-4 space-y-1.5 text-sm" aria-label="What the claim still needs">
               {ready.map((r) => (
                 <li key={r.label} className={r.done ? "" : "text-muted"}>

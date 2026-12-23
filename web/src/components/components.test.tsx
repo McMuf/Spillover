@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import type { CalibrationBin, ForwardRow } from "../generated/site";
-import { STATUSES } from "../lib/format";
+import { STATUS_LABEL, STATUSES } from "../lib/format";
 import { CalibrationPlot } from "./CalibrationPlot";
 import { QuestionRow } from "./QuestionRow";
 import { dayToTime, timeToDay } from "./EventWindowChart";
@@ -38,7 +38,7 @@ describe("NodeLegend", () => {
 describe("StatusBadge", () => {
   it.each(STATUSES)("labels %s in text, not just color", (s) => {
     render(<StatusBadge status={s} />);
-    expect(screen.getByText(s)).toBeInTheDocument();
+    expect(screen.getByText(STATUS_LABEL[s])).toBeInTheDocument();
   });
 
   it("uses green and red only for verdicts that came from realized outcomes", () => {

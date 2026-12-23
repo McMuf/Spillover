@@ -17,6 +17,7 @@ import { Logo } from "../components/Logo";
 import { drawn, MiniBars } from "../components/MiniBars";
 import { SpilloverPath } from "../components/SpilloverPath";
 import { Ready, Row } from "../components/Ready";
+import { CutOffs, Ending } from "../components/SimpleScore";
 import { StatusBadge } from "../components/StatusBadge";
 import { ChallengeList, ReplicationList } from "../components/Submissions";
 import { OutlineTag, PillButton, TAB_CLASS, VerdictPill } from "../components/ui";
@@ -31,6 +32,7 @@ import { Verify } from "../components/Verify";
 import { entryNumbers } from "../lib/ledger";
 import { factorNames } from "../lib/paths";
 import { beforeTheNews, eventHeadline, outletsText, pastAnswer, pastStat, relationText, shortHeadline, whatPastDataSays, whatWeTest } from "../lib/plain";
+import { chanceText } from "../lib/score";
 import { pageUrl } from "../lib/site";
 
 // The charting library is large, so it loads only when the Evidence tab is opened.
@@ -78,6 +80,16 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
             </p>
           </div>
         )}
+        {b?.clear_chance && c.event_type !== "RANDOM_DATE" && (
+          <div className={fact}>
+            <h2 className="font-semibold">Chance of a clear answer</h2>
+            <p className="mt-1 text-muted">{chanceText(b.clear_chance)}</p>
+            <p className="mt-2 text-[13px] text-muted">
+              An estimate from {b.clear_chance.n_history} past events, taking their average as the true one, so it is on the
+              hopeful side. It never changes the test.
+            </p>
+          </div>
+        )}
         <div className={fact}>
           <h2 className="font-semibold">What would prove it wrong</h2>
           <p className="mt-1 text-muted">{clean(c.falsifier)}</p>
@@ -93,7 +105,7 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
               </>
             )}
             A past pattern is not a prediction. Only events after registration count, and the claim needs at least {c.success.min_forward_events} of
-            them before it can be called Supported or Not supported.
+            them before the strict test can say anything.
           </p>
         </div>
       </section>
@@ -640,9 +652,15 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
             <div className="mt-6 border-t border-line pt-5 !rounded-none">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-[13px] font-medium text-muted">Live test</h2>
-                <StatusBadge status={item.status} />
+                {!item.score?.result && <StatusBadge status={item.status} />}
               </div>
+              {item.score?.result && (
+                <div className="mb-4">
+                  <Ending item={item} />
+                </div>
+              )}
               <LiveSlots item={item} site={site} />
+              <CutOffs item={item} />
               {next && <p className="mt-2 text-[13px] text-muted">Next event {shortDate(next)}</p>}
             </div>
             <div className="mt-6 grid gap-2">

@@ -199,6 +199,16 @@
           "title": "Claim Id",
           "type": "string"
         },
+        "clear_chance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClearChanceOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "data_synthetic": {
           "title": "Data Synthetic",
           "type": "boolean"
@@ -318,7 +328,8 @@
         "verdict",
         "events",
         "horizons",
-        "priced_in"
+        "priced_in",
+        "clear_chance"
       ],
       "title": "Backtest",
       "type": "object"
@@ -453,6 +464,25 @@
         "submitted_at"
       ],
       "title": "ChallengeOut",
+      "type": "object"
+    },
+    "ChancePoint": {
+      "additionalProperties": false,
+      "properties": {
+        "chance": {
+          "title": "Chance",
+          "type": "number"
+        },
+        "events": {
+          "title": "Events",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "events",
+        "chance"
+      ],
+      "title": "ChancePoint",
       "type": "object"
     },
     "Chart": {
@@ -765,6 +795,60 @@
         "registered_at"
       ],
       "title": "Claim",
+      "type": "object"
+    },
+    "ClearChanceOut": {
+      "additionalProperties": false,
+      "description": "How likely the claim is to reach a clear answer if its past pattern is real. Advice only.",
+      "properties": {
+        "chance": {
+          "title": "Chance",
+          "type": "number"
+        },
+        "events": {
+          "title": "Events",
+          "type": "integer"
+        },
+        "events_for_good": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Events For Good"
+        },
+        "n_history": {
+          "title": "N History",
+          "type": "integer"
+        },
+        "per_year": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Per Year"
+        },
+        "points_as_claimed": {
+          "title": "Points As Claimed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "n_history",
+        "events",
+        "chance",
+        "points_as_claimed",
+        "events_for_good",
+        "per_year"
+      ],
+      "title": "ClearChanceOut",
       "type": "object"
     },
     "Community": {
@@ -1669,6 +1753,13 @@
       "additionalProperties": false,
       "description": "What a market did after every past report of one kind. History only, never graded.",
       "properties": {
+        "chances": {
+          "items": {
+            "$ref": "#/$defs/ChancePoint"
+          },
+          "title": "Chances",
+          "type": "array"
+        },
         "ci_hi": {
           "anyOf": [
             {
@@ -1825,7 +1916,8 @@
         "n_no_history",
         "next_date",
         "events",
-        "claim_ids"
+        "claim_ids",
+        "chances"
       ],
       "title": "Lookup",
       "type": "object"
@@ -2657,6 +2749,63 @@
       "title": "ScoreboardClaim",
       "type": "object"
     },
+    "SimpleScoreOut": {
+      "additionalProperties": false,
+      "description": "Hits next to what luck gives. Display only: never part of the verdict or the scoreboard.",
+      "properties": {
+        "busted": {
+          "title": "Busted",
+          "type": "integer"
+        },
+        "called_it": {
+          "title": "Called It",
+          "type": "integer"
+        },
+        "counted": {
+          "title": "Counted",
+          "type": "integer"
+        },
+        "hits": {
+          "title": "Hits",
+          "type": "integer"
+        },
+        "luck": {
+          "title": "Luck",
+          "type": "number"
+        },
+        "needed": {
+          "title": "Needed",
+          "type": "integer"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "enum": [
+                "called_it",
+                "busted",
+                "too_close"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Result"
+        }
+      },
+      "required": [
+        "needed",
+        "counted",
+        "hits",
+        "called_it",
+        "busted",
+        "luck",
+        "result"
+      ],
+      "title": "SimpleScoreOut",
+      "type": "object"
+    },
     "SiteClaim": {
       "additionalProperties": false,
       "properties": {
@@ -2739,6 +2888,16 @@
           "title": "Responses",
           "type": "array"
         },
+        "score": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SimpleScoreOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "status": {
           "enum": [
             "Draft",
@@ -2779,7 +2938,8 @@
         "replications",
         "superseded_by",
         "responses",
-        "relation_source"
+        "relation_source",
+        "score"
       ],
       "title": "SiteClaim",
       "type": "object"

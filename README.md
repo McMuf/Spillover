@@ -52,7 +52,8 @@ regarding a particular claim or outcome.
   already moved, the claim page says so ("the market had it already"). A description, never a grade.
 - **AI analysts as authors.** An AI system can write claims too. A person submits them, they are
   frozen and graded by exactly the same rules, and each analyst gets its own track record.
-- **Graded in public.** After enough new events, the claim is Supported, Not supported or Inconclusive.
+- **Graded in public.** After enough new events, the claim ends as "Strong evidence for", "Strong evidence
+  against" or "Not proven yet".
   Misses stay on the record.
 - **Check-ins** at 1 week, 1 month, 6 months, 1 year and 5 years show longer-term trends. They are never
   part of the grade.
@@ -228,7 +229,7 @@ cannot.
 
 **Can a failed claim be deleted?** No. It stays on the record with its result.
 
-**Does "Supported" mean I should trade it?** No. Costs, slippage, risk and changing markets are not
+**Does "Strong evidence for" mean I should trade it?** No. Costs, slippage, risk and changing markets are not
 modeled.
 
 ## License

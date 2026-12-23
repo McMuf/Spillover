@@ -90,7 +90,7 @@ test("submit form validates live and the scoreboard states what is missing", asy
   const table = page.getByRole("table", { name: "Scoreboard by claim" });
   await expect(table).toBeVisible();
   await expect(table.getByRole("row")).toHaveCount(registered + 1); // + header
-  await expect(table.getByText("Proposed")).toHaveCount(registered);
+  await expect(table.getByText("Being tested")).toHaveCount(registered);
   await expect(table.getByText(/^\d+ of 8$/)).toHaveCount(registered);
   await expect(page.getByText("No placebo claim has shown a significant result.")).toBeVisible();
 });
@@ -350,4 +350,18 @@ test("a card's Verify link opens the proof on the claim's page", async ({ page }
   await expect(page.getByRole("link", { name: "See its history" })).toHaveAttribute("href", /github\.com\/McMuf\/Spillover\/commits\/main\/claims\/clm_/);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(results.violations.map((v) => v.id)).toEqual([]);
+});
+
+test("the form says how likely a clear answer is, and asking for more events improves it", async ({ page }) => {
+  await page.goto("/submit?eventType=FOMC_DECISION&symbol=SPX&direction=swing");
+  const chance = page.getByTestId("chance");
+  await expect(chance).toContainText("8 events would show it");
+  const first = await chance.textContent();
+  await page.getByText("Advanced (filled in for you)").click();
+  await page.getByLabel("New events needed for a verdict").fill("100");
+  await expect(chance).toContainText("100 events would show it");
+  expect(await chance.textContent()).not.toBe(first);
+
+  await page.getByRole("radio", { name: /Goes up/ }).click();
+  await expect(chance).toContainText("The check on your pull request will estimate this");
 });

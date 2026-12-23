@@ -196,13 +196,13 @@ function Statuses() {
           <dt className="font-bold">Draft</dt>
         </StatusRow>
         <StatusRow picture={<Collecting have={3} need={8} />} meaning="Registered and frozen; still collecting the forward events it needs.">
-          <dt className="font-bold">Proposed</dt>
+          <dt className="font-bold">Being tested</dt>
         </StatusRow>
         <StatusRow picture={<Interval lo={60} mid={72} hi={86} />} meaning="Enough events, the range is clear of zero in the stated direction, and it survives the adjustment across claims.">
-          <dt className="font-bold">Supported</dt>
+          <dt className="font-bold">Strong evidence for</dt>
         </StatusRow>
         <StatusRow picture={<Interval lo={14} mid={28} hi={40} />} meaning="Enough events, and the range is clear of zero in the opposite direction.">
-          <dt className="font-bold">Not supported</dt>
+          <dt className="font-bold">Strong evidence against</dt>
         </StatusRow>
         <StatusRow
           picture={<Interval lo={36} mid={56} hi={74} />}
@@ -213,7 +213,7 @@ function Statuses() {
             </>
           }
         >
-          <dt className="font-bold">Inconclusive</dt>
+          <dt className="font-bold">Not proven yet</dt>
         </StatusRow>
       </dl>
       <div className="mt-6 grid gap-4 md:grid-cols-2">
@@ -229,6 +229,17 @@ function Statuses() {
           claim asked for, so nobody can wait until the numbers happen to look good; later events are shown but never
           counted. Test enough claims and some look real by luck, so p-values are adjusted (Benjamini-Hochberg) together with
           the claims that finished first; a later claim can never move an earlier verdict.</span>
+        </p>
+        <p className="bg-surface p-5 text-[15px] leading-relaxed">
+          <strong>The simple score.</strong> <span className="text-muted">Claims about bigger moves also get a count: with 8 events,
+          6 or more as claimed is &ldquo;Called it&rdquo;, 2 or fewer is &ldquo;Busted&rdquo;, and the rest is &ldquo;Too close&rdquo;.
+          Luck alone reaches each end about 1 time in 7. It is easy to read, not proof, and it never changes the strict
+          test. Up and down claims get none, because we cannot say exactly what luck gives there.</span>
+        </p>
+        <p className="bg-surface p-5 text-[15px] leading-relaxed">
+          <strong>Chance of a clear answer.</strong> <span className="text-muted">Before a claim is registered we estimate how often
+          its number of events would show the pattern, by drawing that many from its own past again and again. A low chance
+          means the claim may well end as &ldquo;Not proven yet&rdquo; even if it is right.</span>
         </p>
       </div>
     </>

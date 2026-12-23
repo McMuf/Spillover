@@ -22,6 +22,7 @@ from typing import Any, Literal
 import polars as pl
 from pydantic import BaseModel, ConfigDict
 
+from spillover.clear_chance import chance_ladder, report_chance
 from spillover.data import DataError, MarketData
 from spillover.eventstore import load_records
 from spillover.eventstudy import (
@@ -63,6 +64,8 @@ from spillover.replicate import load_result, result_path
 from spillover.rules_extractor import COMPANIES_FILE, RulesExtractor, shown_event_type
 from spillover.scoreboard import FDR_LEVEL, build_scoreboard
 from spillover.scoring import load_outcome, outcome_files, prediction_symbols, window_closed
+from spillover.simple_score import cut_offs
+from spillover.simple_score import result as score_result
 from spillover.taxonomy import EXTRACTABLE, NONE, TAXONOMY, Origin
 
 REPO = "McMuf/Spillover"
@@ -174,6 +177,29 @@ class EventStatOut(_M):
     value: float
 
 
+class ClearChanceOut(_M):
+    """How likely the claim is to reach a clear answer if its past pattern is real. Advice only."""
+
+    n_history: int
+    events: int
+    chance: float
+    points_as_claimed: bool
+    events_for_good: int | None
+    per_year: float | None
+
+
+class SimpleScoreOut(_M):
+    """Hits next to what luck gives. Display only: never part of the verdict or the scoreboard."""
+
+    needed: int
+    counted: int
+    hits: int
+    called_it: int  # this many hits or more
+    busted: int  # this many hits or fewer
+    luck: float  # how often ordinary days alone reach either end
+    result: Literal["called_it", "busted", "too_close"] | None  # None until every event is in
+
+
 class Backtest(_M):
     claim_id: str
     statement: str
@@ -200,6 +226,8 @@ class Backtest(_M):
     horizons: list[HorizonOut]
     # Did prices move before the news? Same statistic over the days before day 0. Descriptive only.
     priced_in: PricedInOut | None
+    # None: too few past events to say.
+    clear_chance: ClearChanceOut | None
 
 
 class PricedInOut(_M):
@@ -316,6 +344,9 @@ class SiteClaim(_M):
     responses: list[ResponseOut]
     # For a second-order claim: the reviewed link it relies on, or None when it is not listed.
     relation_source: Relation | None
+    # Only for registered claims on the size of moves, where we know what luck gives. Never for
+    # control tests, which have nothing to call.
+    score: SimpleScoreOut | None
 
 
 class EventClaimStat(_M):
@@ -499,6 +530,11 @@ class LookupEvent(_M):
     shared_with: list[str]  # other scheduled reports in the same days, so it is not counted
 
 
+class ChancePoint(_M):
+    events: int
+    chance: float
+
+
 class Lookup(_M):
     """What a market did after every past report of one kind. History only, never graded."""
 
@@ -522,6 +558,8 @@ class Lookup(_M):
     next_date: date | None
     events: list[LookupEvent]
     claim_ids: list[str]  # live registered claims about the same report and market
+    # How likely a "bigger move" claim on this pairing is to get a clear answer, by its size.
+    chances: list[ChancePoint]
 
 
 EMPTY_ICONS = SiteIcons(domains={}, symbols={}, people={})
@@ -792,6 +830,7 @@ def _lookup(r: LookupResult, claims: list[Claim], q: float | None) -> Lookup:
             for c in claims
             if c.event_type == r.event_type and c.instrument.members == [r.symbol]
         ),
+        chances=[ChancePoint(events=n, chance=p) for n, p in chance_ladder(b)],
     )
 
 
@@ -926,6 +965,29 @@ def _backtest(r: BacktestReport, horizons: list[HorizonStat] | None = None) -> B
         ],
         horizons=[_horizon(h) for h in horizons or []],
         priced_in=_priced_in(r.priced_in) if r.priced_in else None,
+        clear_chance=_clear_chance(r),
+    )
+
+
+def _clear_chance(r: BacktestReport) -> ClearChanceOut | None:
+    c = report_chance(r)
+    return ClearChanceOut(**asdict(c)) if c else None
+
+
+def _score(claim: Claim, row: ScoreboardClaim | None) -> SimpleScoreOut | None:
+    """From the scoreboard's own fixed sample, so the score counts exactly the verdict's events."""
+    if row is None or claim.measure != "abs_excess_return" or row.placebo:
+        return None
+    c = cut_offs(row.min_events)
+    done = row.effective_events >= row.min_events
+    return SimpleScoreOut(
+        needed=row.min_events,
+        counted=row.effective_events,
+        hits=row.hits,
+        called_it=c.called_it,
+        busted=c.busted,
+        luck=c.luck,
+        result=score_result(row.hits, row.min_events) if done else None,
     )
 
 
@@ -1107,7 +1169,8 @@ def build_site_data(
 ) -> SiteData:
     """``claims`` pairs each claim with its raw YAML text (shown on the claim page)."""
     board = Scoreboard.model_validate(build_scoreboard([c for c, _ in claims], outcomes_root))
-    status_of = {row.claim_id: row.status for row in board.claims}
+    row_of = {row.claim_id: row for row in board.claims}
+    status_of = {cid: row.status for cid, row in row_of.items()}
 
     challenges_by_claim = _challenges(challenges_dir)
     replications_by_claim = _replications(replications_dir, results_dir)
@@ -1181,6 +1244,7 @@ def build_site_data(
                     if claim.relation
                     else None
                 ),
+                score=_score(claim, row_of.get(claim.id)),
             )
         )
 

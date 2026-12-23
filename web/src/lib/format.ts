@@ -30,6 +30,15 @@ export const HIT_RATE_NOTE = "Hit rate: the share of results that went as claime
 export type Status = SiteClaim["status"];
 export const STATUSES: readonly Status[] = ["Draft", "Proposed", "Supported", "Not supported", "Inconclusive"];
 
+/** The strict test's results in words. The data keeps the short names on the left. */
+export const STATUS_LABEL: Record<Status, string> = {
+  Draft: "Draft",
+  Proposed: "Being tested",
+  Supported: "Strong evidence for",
+  "Not supported": "Strong evidence against",
+  Inconclusive: "Not proven yet",
+};
+
 /** What an interval means in words, so numbers never stand alone. */
 /** A size rank (rules 0.2 store rank minus one half) as a share of normal days: 0.22 -> "72%". */
 export function rankPct(v: number): string {

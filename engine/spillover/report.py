@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 
+from spillover.clear_chance import MIN_HISTORY, in_words, report_chance
 from spillover.eventstudy import EST_GAP, EST_LEN, BacktestReport
 
 
@@ -29,6 +30,7 @@ def format_report(r: BacktestReport) -> str:
         else "mean cumulative abnormal return"
     )
     fmt = _rank if swing else _pct
+    chance = report_chance(r)
     lines = [
         "SPILLOVER BACKTEST REPORT (backtest only, not forward evidence)",
         data_line,
@@ -53,6 +55,11 @@ def format_report(r: BacktestReport) -> str:
         f"  expected sign: {r.expected_sign}    as of {r.as_of.isoformat()}",
         "",
         f"Result: {r.verdict}",
+        "",
+        "Chance of a clear answer:",
+        f"  {in_words(chance)}"
+        if chance
+        else f"  Not enough history to say (needs {MIN_HISTORY} past events).",
         "",
         "Research, not investment advice.",
     ]

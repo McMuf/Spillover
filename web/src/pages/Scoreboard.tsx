@@ -47,7 +47,7 @@ function Board({ site }: { site: SiteData }) {
       <header>
         <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">Scoreboard</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted">
-          Built automatically from the outcome records. Every number shows its sample size and interval. Small
+          Built automatically from the outcome records, using only the strict test. Every number shows its sample size and interval. Small
           samples are flagged.
         </p>
         <div className="mt-4">
@@ -115,7 +115,7 @@ function Board({ site }: { site: SiteData }) {
                 <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
                   {[
                     ["Claims", String(c.claims_registered)],
-                    ["Supported", plainPct(c.share_supported)],
+                    ["Strong evidence for", plainPct(c.share_supported)],
                     ["Hit rate", plainPct(c.hit_rate)],
                   ].map(([k, v]) => (
                     <div key={k} className="bg-surface-alt px-2 py-3">
@@ -152,7 +152,7 @@ function Board({ site }: { site: SiteData }) {
                 <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
                   {[
                     ["Claims", String(a.claims_registered)],
-                    ["Supported", plainPct(a.share_supported)],
+                    ["Strong evidence for", plainPct(a.share_supported)],
                     ["Hit rate", plainPct(a.hit_rate)],
                   ].map(([k, v]) => (
                     <div key={k} className="bg-surface-alt px-2 py-3">

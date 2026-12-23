@@ -5,7 +5,7 @@ import { claimParts, liveSlots, lockedOn, nextDate, pastBars, shortDate, stageOf
 import { pastAnswer } from "../lib/plain";
 import { Logo } from "./Logo";
 import { drawn, MiniBars } from "./MiniBars";
-import { StatusBadge } from "./StatusBadge";
+import { Ending } from "./SimpleScore";
 import { VerdictPill } from "./ui";
 
 const Part = ({ children }: { children: ReactNode }) => <strong className="font-semibold text-fg">{children}</strong>;
@@ -98,7 +98,7 @@ export function ClaimCard({ item, site, level: H = "h3", away, note }: { item: S
       )}
       <div className="mt-auto pt-5">
         <div className="space-y-3 border-t border-line pt-4 !rounded-none">
-          {stageOf(item, site) === "finished" && <StatusBadge status={item.status} />}
+          {stageOf(item, site) === "finished" && <Ending item={item} />}
           <LiveSlots item={item} site={site} />
           <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-muted">
             <span>{next ? `Next event ${shortDate(next)}` : "Next date not set"}</span>

@@ -80,6 +80,9 @@ t-interval** (95%, `n - 1` degrees of freedom) and the matching two-sided p-valu
 | **Not supported** | The fixed sample is complete and the interval excludes zero in the opposite direction. |
 | **Inconclusive** | The fixed sample is complete, but the interval includes zero or the result did not survive the adjustment. It means "cannot tell", not "failed". |
 
+The data files keep these names. The site shows them as "Being tested", "Strong evidence for", "Strong
+evidence against" and "Not proven yet".
+
 ### Why the test changed in rules 0.2
 
 Rules 0.1 used a **percentile bootstrap** interval. An outside review simulated it at the minimum
@@ -116,6 +119,29 @@ and shown on the claim page, but never change the verdict.
 Test enough claims and some will look real by luck. P-values are adjusted with Benjamini-Hochberg.
 Since rules 0.2 each claim is adjusted together with the claims that completed their fixed sample on
 or before the day it did, so a claim that finishes later can never move an earlier verdict.
+
+## Shown beside the test, never part of it
+
+Two numbers help people read a claim. Neither changes a statistic, a threshold, which events count, a
+verdict, the scoreboard or the adjustment across claims, so neither is a change to the rules.
+
+**The simple score** (`engine/spillover/simple_score.py`). For "bigger move" claims only: how many of the
+fixed sample's events went as claimed. A size is ranked among ordinary stretches, so ordinary days go
+that way about half the time, like a coin. The cut-offs are the widest ends that luck alone reaches no
+more than 15% of the time each. With 8 events, 6 or more is "Called it", 2 or fewer is "Busted" and the
+rest is "Too close"; luck gives 6 or more 14.5% of the time, about 1 in 7. The cut-offs follow from the
+number of events alone, which is fixed at registration. A score is not proof: a claim can be "Called it"
+and "Not proven yet" at once, because 8 events are often too few to rule out luck. Claims on direction
+get no score, since the share of ordinary days that go up or down is not one half, and control tests get
+none because they have nothing to call.
+
+**The chance of a clear answer** (`engine/spillover/clear_chance.py`). If the pattern in a claim's history
+is real, how often would the number of events it asks for show it? The engine draws that many of the
+claim's past events at random, with repeats, 10,000 times, runs the t-interval above on each draw, and
+counts how often it is clear in the stated direction. It needs at least 20 past events. The estimate is
+on the hopeful side: it takes the past average as the true one, and leaves out the adjustment across
+claims. It is shown before a claim is registered so that its author can ask for more events or a more
+frequent event. It never changes the minimum of a registered claim.
 
 ## Lookup pages
 

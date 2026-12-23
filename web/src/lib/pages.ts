@@ -54,9 +54,9 @@ const STATIC: PageMeta[] = [
 const STATUS: Record<SiteClaim["status"], string> = {
   Draft: "Not registered yet.",
   Proposed: "Being tested on new events; no result yet.",
-  Supported: "Result: supported.",
-  "Not supported": "Result: not supported.",
-  Inconclusive: "Result: too close to call.",
+  Supported: "Strict test: strong evidence for it.",
+  "Not supported": "Strict test: strong evidence against it.",
+  Inconclusive: "Strict test: not proven yet.",
 };
 
 export function claimMeta(item: SiteClaim, lookups: Lookup[]): PageMeta {

@@ -220,3 +220,30 @@ def test_news_lists_recent_real_events_with_their_sources(
     assert [s.date for s in site.upcoming] == sorted(s.date for s in site.upcoming)
     fomc = [s for s in site.news if s.event_type == "FOMC_DECISION"]
     assert fomc and all(s.claim_ids for s in fomc), "calendar events link the claims they trigger"
+
+
+def test_a_score_sits_beside_the_verdict_and_changes_nothing(site: SiteData) -> None:
+    rows = {r.claim_id: r for r in site.scoreboard.claims}
+    scored = 0
+    for c in site.claims:
+        row = rows.get(c.claim.id)
+        size_claim = c.claim.measure == "abs_excess_return"
+        if row is None or not size_claim or row.placebo:
+            assert c.score is None, "only registered claims on size, never control tests"
+            continue
+        scored += 1
+        assert c.score is not None
+        assert (c.score.needed, c.score.hits) == (row.min_events, row.hits)
+        assert c.score.result is None, "no score before every event is in"
+    assert scored, "at least one registered claim is about bigger moves"
+
+
+def test_the_chance_of_a_clear_answer_is_exported_for_claims_and_lookups(site: SiteData) -> None:
+    for c in site.claims:
+        if c.backtest is not None:
+            has = len(c.backtest.events) >= 20
+            assert (c.backtest.clear_chance is not None) == has
+            if c.backtest.clear_chance:
+                assert c.backtest.clear_chance.events == c.backtest.min_events
+    for page in site.lookups:
+        assert [p.events for p in page.chances] == sorted(p.events for p in page.chances)

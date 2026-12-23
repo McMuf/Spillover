@@ -26,6 +26,7 @@ export function makeBacktest(over: Partial<Backtest> = {}): Backtest {
     events: [{ event_id: "ev1", event_date: "2025-01-02", car: -0.01, value: -0.01 }],
     horizons: [],
     priced_in: null,
+    clear_chance: null,
     ...over,
   } as Backtest;
 }
@@ -67,6 +68,7 @@ export function makeClaim(id = "clm_demo_v1", over: Partial<SiteClaim> = {}): Si
     superseded_by: null,
     responses: [],
     relation_source: null,
+    score: null,
     ...over,
   };
 }
@@ -136,6 +138,7 @@ export function makeLookup(over: Partial<Lookup> = {}): Lookup {
       event("2025-07-30", -0.009, 0.7),
     ],
     claim_ids: [],
+    chances: [],
     ...over,
   };
 }

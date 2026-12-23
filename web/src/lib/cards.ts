@@ -96,11 +96,15 @@ export function storySvg(m: Moment, site: string, measure: Measure): string {
 /** 1200 by 630: what a link to the claim shows, in the site's own colours. */
 export function previewSvg(item: SiteClaim, c: ShareColors, mark: string, measure: Measure): string {
   const width = 640;
-  const size = [68, 60, 52, 46].find((s) => fit(questionOf(item), s, 800, width, measure).length <= 4) ?? 40;
-  const ask = fit(questionOf(item), size, 800, width, measure).slice(0, 5);
   const note = fit(item.backtest?.data_synthetic ? "Demo data, not real markets." : (scoreNote(item).match(/^[^.]*\./)?.[0] ?? ""), 28, 400, width, measure).slice(0, 2);
-  const top = 190 + size * 0.5;
-  const below = top + (ask.length - 1) * size * 1.08 + 72;
+  // The largest question that still leaves a clear gap between the last note line and the disclaimer.
+  const layout = (size: number) => {
+    const ask = fit(questionOf(item), size, 800, width, measure);
+    const top = 190 + size * 0.5;
+    return { size, ask, top, below: top + (ask.length - 1) * size * 1.08 + 72 };
+  };
+  const fits = (l: ReturnType<typeof layout>) => l.below + 44 + (note.length - 1) * 36 <= 536;
+  const { size, ask, top, below } = [68, 60, 52, 46].map(layout).find(fits) ?? layout(40);
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="${c.bg}"/>`,
     `<g transform="translate(64 60) scale(1.5)">${mark}</g>`,

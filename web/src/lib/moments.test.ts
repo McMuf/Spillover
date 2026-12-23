@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SiteClaim } from "../generated/site";
 import { makeClaim } from "../test-utils";
 import { basinShapes, basinText } from "./basin";
-import { fit, LOOK, storySvg } from "./cards";
+import { fit, LOOK, previewSvg, storySvg } from "./cards";
 import { contrast } from "../design/tokens";
 import { isEventDay, momentOf, ordinaryScore, questionOf, scoreLine, scoreNote, sizeText } from "./moments";
 
@@ -106,6 +106,21 @@ describe("story cards", () => {
     for (const { bg, main, text } of Object.values(LOOK)) {
       expect(contrast(bg, main)).toBeGreaterThan(4.5);
       expect(contrast(bg, text)).toBeGreaterThan(4.5);
+    }
+  });
+});
+
+describe("the preview a link shows", () => {
+  it("keeps every line clear of the one below, at any width of letter and any stage", () => {
+    const colours = { bg: "#000000", fg: "#ffffff", muted: "#999999", accent: "#8888ff", backdrop: "#000000", line: "#333333" };
+    for (const wide of [0.45, 0.52, 0.58, 0.64]) {
+      for (const c of STAGES) {
+        const svg = previewSvg(c, colours, "", (s, size) => s.length * size * wide);
+        const rows = [...svg.matchAll(/<text x="64" y="([\d.]+)"[^>]*font-size="([\d.]+)"/g)].map((m) => ({ y: Number(m[1]), size: Number(m[2]) }));
+        expect(rows.length).toBeGreaterThan(3);
+        rows.slice(1).forEach((r, i) => expect(r.y - rows[i]!.y).toBeGreaterThanOrEqual(r.size));
+        expect(rows.at(-1)!.y).toBe(580);
+      }
     }
   });
 });

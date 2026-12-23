@@ -37,6 +37,13 @@ class ScoreError(RuntimeError):
     """Raised when an outcome record is invalid or would overwrite history."""
 
 
+class NotEnoughHistory(ScoreError):
+    """Too few clean days before the event to say what normal looks like, so it is dropped.
+
+    This is the methodology's own rule (at least 60 clean days), not a fault in the record.
+    """
+
+
 class Outcome(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -124,15 +131,17 @@ def grade_prediction(pred: Prediction, data: MarketData, now: datetime) -> Outco
     day0 = data.day_index(pred.event_date)
     if day0 is None or day0 + end_offset > len(data.dates) - 1:
         return None
-    drop = contaminated_days(data, pred.event_type, end_offset)
-    if not has_history(len(data.dates), day0, end_offset, drop):
-        raise ScoreError(f"{pred.event_id}: not enough history before the event to grade it")
-
     window_start, window_end = data.dates[day0], data.dates[day0 + end_offset]
     if pred.created_at.astimezone(UTC).date() > window_end:
         raise ScoreError(
             f"{pred.claim_id}/{pred.event_id}: written after its window closed "
             f"({pred.created_at.date()} > {window_end}); that is hindsight, not a prediction"
+        )
+    # After the hindsight check, so a record written too late is never reported as merely dropped.
+    drop = contaminated_days(data, pred.event_type, end_offset)
+    if not has_history(len(data.dates), day0, end_offset, drop):
+        raise NotEnoughHistory(
+            f"{pred.claim_id}/{pred.event_id}: not enough clean history before the event"
         )
 
     baseline: Baseline = "factor_only" if pred.baseline == "factor_only" else "constant_mean"
@@ -184,6 +193,8 @@ class GradeSummary:
     refused: list[str] = field(default_factory=lambda: list[str]())
     # Not an error: the data to grade them is not available (yet), so they stay open.
     ungradable: list[str] = field(default_factory=lambda: list[str]())
+    # Not an error either: too few clean days before the event, dropped as the rules say.
+    dropped: list[str] = field(default_factory=lambda: list[str]())
 
 
 def grade_all(
@@ -198,6 +209,7 @@ def grade_all(
     graded: list[Path] = []
     refused: list[str] = []
     ungradable: list[str] = []
+    dropped: list[str] = []
     still_open = already = 0
 
     for path in prediction_files(predictions_root):
@@ -218,6 +230,9 @@ def grade_all(
             # Missing prices for one instrument must not stop everything else from being graded.
             ungradable.append(f"{pred.claim_id}/{pred.event_id}: {exc}")
             continue
+        except NotEnoughHistory as exc:
+            dropped.append(str(exc))
+            continue
         except ScoreError as exc:
             refused.append(str(exc))
             continue
@@ -226,7 +241,7 @@ def grade_all(
         else:
             graded.append(write_outcome(outcomes_root, outcome))
 
-    return GradeSummary(graded, still_open, already, refused, ungradable)
+    return GradeSummary(graded, still_open, already, refused, ungradable, dropped)
 
 
 @dataclass(frozen=True)
@@ -269,6 +284,7 @@ def verify_outcomes(outcomes_root: Path, predictions_root: Path) -> list[Outcome
 __all__ = [
     "OUTCOMES_DIR",
     "GradeSummary",
+    "NotEnoughHistory",
     "Outcome",
     "ScoreError",
     "grade_all",

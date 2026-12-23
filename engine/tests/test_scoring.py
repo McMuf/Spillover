@@ -161,6 +161,34 @@ def test_tampered_prediction_is_not_graded(market: MarketData, tmp_path: Path) -
     assert any("verification" in r for r in summary.refused)
 
 
+def test_an_event_without_clean_history_is_dropped_and_never_blocks_the_rest(
+    market: MarketData, tmp_path: Path
+) -> None:
+    """Regression, December 2026: six placebo dates without enough clean days made `grade` exit 1,
+    so the workflow threw away ten valid outcomes every night."""
+    claim = make_claim(tmp_path)
+    preds, outs = tmp_path / "predictions", tmp_path / "outcomes"
+    freeze(claim, preds, "too_early", market.dates[20])  # fewer than 120 days before it
+    for event_id, when in shock_events(market)[1:4]:
+        freeze(claim, preds, event_id, when)
+    args = ["grade", "--data", str(FIXTURES), "--predictions", str(preds), "--outcomes", str(outs)]
+    result = runner.invoke(app, [*args, "--allow-synthetic"])
+    assert result.exit_code == 0, result.output
+    assert "3 graded" in result.output and "1 dropped, 0 refused" in result.output
+    assert len(list(outs.glob("*/*.json"))) == 3
+
+
+def test_a_late_record_is_refused_even_without_history(market: MarketData, tmp_path: Path) -> None:
+    """Hindsight is a fault in the record, so it must not hide behind the milder "dropped"."""
+    claim = make_claim(tmp_path)
+    when = market.dates[20]
+    late = datetime(when.year, when.month, when.day, tzinfo=UTC) + timedelta(days=30)
+    preds = tmp_path / "predictions"
+    write_prediction(preds, build_prediction(claim, "too_early", when, late))
+    summary = grade_all(preds, tmp_path / "outcomes", market, NOW)
+    assert summary.dropped == [] and any("hindsight" in r for r in summary.refused)
+
+
 def test_grade_all_is_idempotent_and_append_only(market: MarketData, tmp_path: Path) -> None:
     claim = make_claim(tmp_path)
     preds, outs = tmp_path / "predictions", tmp_path / "outcomes"

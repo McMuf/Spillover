@@ -635,13 +635,16 @@ def grade(
         typer.echo(f"graded {path}")
     for problem in summary.refused:
         typer.echo(f"refused: {problem}", err=True)
+    for note in summary.dropped:
+        typer.echo(f"  note: dropped, {note}")
     for note in summary.ungradable[:10]:
         typer.echo(f"  note: not graded, no data: {redact(note)}")
     if len(summary.ungradable) > 10:
         typer.echo(f"  note: ...and {len(summary.ungradable) - 10} more without data")
     typer.echo(
         f"{len(summary.graded)} graded, {summary.still_open} window(s) still open, "
-        f"{summary.already_graded} already graded, {len(summary.refused)} refused"
+        f"{summary.already_graded} already graded, {len(summary.dropped)} dropped, "
+        f"{len(summary.refused)} refused"
     )
     if summary.refused:
         raise typer.Exit(code=1)

@@ -1771,6 +1771,17 @@
           "title": "P Value",
           "type": "number"
         },
+        "q_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Q Value"
+        },
         "report": {
           "title": "Report",
           "type": "string"
@@ -1809,6 +1820,7 @@
         "ci_lo",
         "ci_hi",
         "p_value",
+        "q_value",
         "verdict",
         "n_no_history",
         "next_date",

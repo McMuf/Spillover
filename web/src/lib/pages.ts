@@ -1,4 +1,5 @@
-import type { SiteClaim, SiteData } from "../generated/site";
+import type { Lookup, SiteClaim, SiteData } from "../generated/site";
+import { answer, compareAnswer, compared, lookupPath, question, verdict } from "./lookup";
 import { eventHeadline, shortHeadline, whatPastDataSays } from "./plain";
 
 /**
@@ -60,10 +61,24 @@ export function claimMeta(item: SiteClaim): PageMeta {
   return { path: `claims/${id}`, title: `${heading} | ${NAME}`, description: answer, heading, answer, image: `share/${id}.png` };
 }
 
+export function lookupMeta(l: Lookup, checked: number, demo: boolean): PageMeta {
+  const heading = question(l);
+  const words = `${answer(l)} ${verdict(l, checked).label}.${demo ? " Demo data, not real markets." : ""}`;
+  return { path: lookupPath(l), title: `${heading} | ${NAME}`, description: words, heading, answer: words, image: `share/${l.report}-${l.market}.png` };
+}
+
+function compareMeta(site: SiteData): PageMeta {
+  const heading = "Which reports are followed by bigger moves than on a normal day?";
+  const words = `${compareAnswer(compared(site.lookups))}${site.meta.data_synthetic ? " Demo data, not real markets." : ""}`;
+  return { path: "after", title: `${heading} | ${NAME}`, description: words, heading, answer: words, image: "share/compare.png" };
+}
+
 export function sitePages(site: SiteData): PageMeta[] {
   const claims = site.claims.map(claimMeta);
   return [
     ...STATIC,
+    compareMeta(site),
+    ...site.lookups.map((l) => lookupMeta(l, site.lookups.length, site.meta.data_synthetic)),
     ...claims,
     ...claims.map((c) => ({ ...c, path: `embed/${c.path}`, hidden: true })),
     ...site.events.map((e) => plain(`events/${e.event_id}`, `${eventHeadline(e)}, ${e.date}`, `What each claim about this kind of news shows for ${e.date}.`)),

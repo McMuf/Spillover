@@ -1,5 +1,6 @@
 """The lookup pages describe history with the engine's own numbers, and count nothing twice."""
 
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -7,10 +8,10 @@ import numpy as np
 import pytest
 
 from spillover.data import MarketData, load_market_data
-from spillover.eventstudy import run_backtest
+from spillover.eventstudy import fdr_adjust, run_backtest
 from spillover.lookup import MARKETS, REPORTS, look_up, look_up_all
 from spillover.models import load_claim
-from spillover.site_export import build_lookup
+from spillover.site_export import build_lookups
 
 ROOT = Path(__file__).resolve().parents[2]
 FED, SPX = REPORTS[0], MARKETS[0]
@@ -78,12 +79,33 @@ def test_the_next_date_is_the_first_one_after_today(data: MarketData) -> None:
     assert look_up(FED, SPX, data, date(2100, 1, 1)).next_date is None
 
 
-def test_verdicts_follow_the_whole_range(data: MarketData) -> None:
-    for r in look_up_all(data, data.as_of):
-        out = build_lookup(r, [])
-        assert out.ci_lo is not None and out.ci_hi is not None
-        expected = "bigger" if out.ci_lo > 0 else "smaller" if out.ci_hi < 0 else "too_close"
-        assert out.verdict == (expected if out.n_counted >= 8 else "too_few")
+def test_a_label_is_clear_only_if_it_survives_checking_every_pairing(data: MarketData) -> None:
+    results = look_up_all(data, data.as_of)
+    out = build_lookups(results, [])
+    assert [x.q_value for x in out] == fdr_adjust([r.backtest.p_value for r in results])
+    for x in out:
+        assert x.ci_lo is not None and x.ci_hi is not None and x.q_value is not None
+        if x.verdict == "bigger":
+            assert x.ci_lo > 0 and x.q_value < 0.05
+        elif x.verdict == "smaller":
+            assert x.ci_hi < 0 and x.q_value < 0.05
+        else:
+            assert x.verdict == "too_close"
+            assert (x.ci_lo <= 0 <= x.ci_hi) or x.q_value >= 0.05
+
+
+def test_one_lucky_pairing_among_many_is_too_close(data: MarketData) -> None:
+    base = look_up(FED, SPX, data, data.as_of)
+    lucky = replace(base.backtest, mean=0.06, ci_lo=0.005, ci_hi=0.115, p_value=0.03)
+    dull = replace(base.backtest, mean=0.0, ci_lo=-0.05, ci_hi=0.05, p_value=0.9)
+    alone = build_lookups([replace(base, backtest=lucky)], [])
+    assert alone[0].verdict == "bigger"
+    crowd = [replace(base, backtest=lucky)] + [
+        replace(base, market_page=f"m{i}", backtest=dull) for i in range(11)
+    ]
+    assert build_lookups(crowd, [])[0].verdict == "too_close"
+    few = replace(base.backtest, n_effective=7)
+    assert build_lookups([replace(base, backtest=few)], [])[0].verdict == "too_few"
 
 
 def test_markets_without_prices_are_left_out(data: MarketData) -> None:

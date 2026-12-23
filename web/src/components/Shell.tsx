@@ -4,6 +4,7 @@ import type { SiteData } from "../generated/site";
 import { useSiteState } from "../lib/data";
 import { titleFor } from "../lib/pages";
 import { categoryOf, liveClaims, TOPIC_ICON } from "../lib/plain";
+import { useView } from "../lib/view";
 import { BrandMark } from "./BrandMark";
 import { DelayedNotice } from "./DelayedNotice";
 import { Icon, type IconName } from "./Icon";
@@ -40,6 +41,7 @@ export function Shell() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const searchRef = useRef<HTMLInputElement>(null);
+  const { lab, setLab } = useView();
 
   useEffect(() => {
     window.scrollTo(0, 0); // braces: an effect must not return scrollTo's result
@@ -65,7 +67,15 @@ export function Shell() {
   }, [site, pathname]);
   const repo = site?.meta.repo ?? "McMuf/Spillover";
   // Listing and claim pages use the full width; reading pages stay at a readable measure.
-  const wide = ["/", "/explore", "/news", "/questions", "/scoreboard", "/method", "/architecture"].includes(pathname) || pathname.startsWith("/claims/");
+  const wide = ["/", "/explore", "/news", "/questions", "/scoreboard", "/method", "/architecture"].includes(pathname) || pathname.startsWith("/claims/") || pathname.startsWith("/after");
+  // Only pages that have a Lab view offer the switch.
+  const hasLab = pathname.startsWith("/after");
+
+  // Someone who prefers Lab passes it on when they copy the address.
+  const unsaid = hasLab && lab && !params.has("view");
+  useEffect(() => {
+    if (unsaid) setLab(true);
+  }, [unsaid, setLab]);
 
   const topics = site ? topicCounts(site) : [];
   const search = (
@@ -106,12 +116,27 @@ export function Shell() {
           </Link>
           <div className="hidden max-w-xl flex-1 md:block">{search}</div>
           <div className="ml-auto flex shrink-0 items-center gap-2">
+            {hasLab && (
+              <div role="group" aria-label="View" className="btn flex border border-line p-0.5 text-[13px] font-semibold">
+                {[false, true].map((on) => (
+                  <button
+                    key={String(on)}
+                    type="button"
+                    aria-pressed={lab === on}
+                    onClick={() => setLab(on)}
+                    className={`px-3 py-1 ${lab === on ? "bg-fg text-bg" : "text-muted hover:text-fg"}`}
+                  >
+                    {on ? "Lab" : "Simple"}
+                  </button>
+                ))}
+              </div>
+            )}
             <Link to="/submit" className="btn inline-flex items-center gap-1.5 whitespace-nowrap bg-pop px-4 py-2 text-sm font-semibold text-on-pop hover:brightness-95">
               <Icon name="submit" size={16} />
               <span className="sm:hidden">Submit</span>
               <span className="hidden sm:inline">Submit a claim</span>
             </Link>
-            <a href={`https://github.com/${repo}`} aria-label="Source on GitHub" className="btn grid h-9 w-9 place-items-center border border-line text-muted hover:text-fg">
+            <a href={`https://github.com/${repo}`} aria-label="Source on GitHub" className={`btn h-9 w-9 place-items-center border border-line text-muted hover:text-fg ${hasLab ? "hidden sm:grid" : "grid"}`}>
               <Icon name="source" size={16} />
             </a>
           </div>

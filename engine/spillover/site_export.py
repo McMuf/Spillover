@@ -35,6 +35,7 @@ from spillover.eventstudy import (
     WindowPath,
     compute_stat,
     contaminated_days,
+    fdr_adjust,
     has_history,
     horizon_profile,
     matching_events,
@@ -60,7 +61,7 @@ from spillover.placebo_events import BACKTEST_ONLY_PREFIX
 from spillover.relations import Relation, supporting
 from spillover.replicate import load_result, result_path
 from spillover.rules_extractor import COMPANIES_FILE, RulesExtractor, shown_event_type
-from spillover.scoreboard import build_scoreboard
+from spillover.scoreboard import FDR_LEVEL, build_scoreboard
 from spillover.scoring import load_outcome, outcome_files, prediction_symbols, window_closed
 from spillover.taxonomy import EXTRACTABLE, NONE, TAXONOMY, Origin
 
@@ -515,6 +516,7 @@ class Lookup(_M):
     ci_lo: float | None
     ci_hi: float | None
     p_value: float
+    q_value: float | None  # adjusted for checking every pairing; None: too few reports
     verdict: Literal["bigger", "smaller", "too_close", "too_few"]
     n_no_history: int
     next_date: date | None
@@ -736,15 +738,25 @@ def build_news(
     return past[:NEWS_MAX], ahead[:UPCOMING_MAX]
 
 
-def build_lookup(r: LookupResult, claims: list[Claim]) -> Lookup:
+def build_lookups(results: list[LookupResult], claims: list[Claim]) -> list[Lookup]:
+    """Every pairing, with its p-value adjusted for having checked all of them, as claims are."""
+    enough = [r for r in results if r.backtest.n_effective >= r.backtest.min_events]
+    qs = fdr_adjust([r.backtest.p_value for r in enough])
+    q_of = {(r.report_page, r.market_page): q for r, q in zip(enough, qs, strict=True)}
+    return [_lookup(r, claims, q_of.get((r.report_page, r.market_page))) for r in results]
+
+
+def _lookup(r: LookupResult, claims: list[Claim], q: float | None) -> Lookup:
+    """A label is clear only under the rule claims are graded by: the whole range on one side of a
+    normal day, and still significant after the adjustment."""
     b = r.backtest
     lo, hi = _f(b.ci_lo), _f(b.ci_hi)
     verdict: Literal["bigger", "smaller", "too_close", "too_few"] = "too_close"
-    if b.n_effective < b.min_events or lo is None or hi is None:
+    if q is None or lo is None or hi is None:
         verdict = "too_few"
-    elif lo > 0:
+    elif lo > 0 and q < FDR_LEVEL:
         verdict = "bigger"
-    elif hi < 0:
+    elif hi < 0 and q < FDR_LEVEL:
         verdict = "smaller"
     return Lookup(
         report=r.report_page,
@@ -761,6 +773,7 @@ def build_lookup(r: LookupResult, claims: list[Claim]) -> Lookup:
         ci_lo=lo,
         ci_hi=hi,
         p_value=b.p_value,
+        q_value=q,
         verdict=verdict,
         n_no_history=b.n_no_history,
         next_date=r.next_date,
@@ -1222,10 +1235,10 @@ def build_site_data(
         community=community or EMPTY_COMMUNITY,
         icons=EMPTY_ICONS,
         relations=links,
-        lookups=[
-            build_lookup(r, [c for c, _ in claims if c.id not in replaced])
-            for r in look_up_all(data, today or data.as_of)
-        ],
+        lookups=build_lookups(
+            look_up_all(data, today or data.as_of),
+            [c for c, _ in claims if c.id not in replaced],
+        ),
     )
 
 

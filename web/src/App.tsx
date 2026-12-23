@@ -6,6 +6,7 @@ import { SiteProvider } from "./lib/data";
 import { BASE } from "./lib/site";
 import Architecture from "./pages/Architecture";
 import ClaimPage from "./pages/Claim";
+import ComparePage from "./pages/Compare";
 import EmbedClaim from "./pages/Embed";
 import EventPage from "./pages/Event";
 import ExplorePage from "./pages/Explore";
@@ -15,6 +16,7 @@ import Method from "./pages/Method";
 import NewsPage from "./pages/News";
 import PeoplePage from "./pages/People";
 import QuestionsPage from "./pages/Questions";
+import LookupPage from "./pages/Lookup";
 import NotFound from "./pages/NotFound";
 import ScoreboardPage from "./pages/Scoreboard";
 
@@ -33,6 +35,8 @@ export default function App({ initial }: { initial?: SiteData }) {
             <Route element={<Shell />}>
               <Route index element={<Home />} />
               <Route path="claims/:id" element={<ClaimPage />} />
+              <Route path="after" element={<ComparePage />} />
+              <Route path="after/:report/:market" element={<LookupPage />} />
               <Route path="explore" element={<ExplorePage />} />
               <Route path="news" element={<NewsPage />} />
               <Route path="questions" element={<QuestionsPage />} />

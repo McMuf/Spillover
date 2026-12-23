@@ -4,7 +4,7 @@ import type { Lookup } from "../generated/site";
  * Visit counts, without cookies and without an outside script. A view asks GoatCounter for a 1 by 1
  * image whose address names the page (https://www.goatcounter.com/help/pixel). GoatCounter keeps totals
  * per page, not visitors, so it cannot say whether anyone came back. This browser works that out for
- * itself and sends two bare events, each at most once: a first lookup, and a lookup of something new on
+ * itself and sends two bare events, each at most once per browser: a first lookup, and a lookup of something new on
  * a later day. What was looked at, and when, stays here.
  *
  * Off unless the build is given a GoatCounter site code (the repository variable GOATCOUNTER_CODE).
@@ -12,6 +12,7 @@ import type { Lookup } from "../generated/site";
 export const COUNTER = __COUNTER__;
 
 const KEY = "spillover-lookups";
+const VISIT = "visit";
 const FIRST = "first-lookup";
 const RETURN = "new-lookup-on-a-later-day";
 
@@ -22,9 +23,37 @@ function send(code: string, query: Record<string, string>): void {
   new Image().src = address.href;
 }
 
+/** The day visits began to be counted. */
+export const COUNTED_SINCE = "2026-12-23";
+
 /** Count one page view. Only the page's path and title are sent, never what follows a "?". */
 export function countView(path: string, title: string, code = COUNTER): void {
   send(code, { p: path, t: title });
+}
+
+/**
+ * Count one visit to the site. GoatCounter counts the same name once per reader every 8 hours, however often
+ * it is sent, so this is visits; its own site total adds up every page a reader opens.
+ */
+export function countVisit(code = COUNTER): void {
+  send(code, { p: VISIT, e: "true" });
+}
+
+/**
+ * How many visits so far, as GoatCounter writes it ("1,234"), or null when it cannot be had: counting is off,
+ * there are none yet, the public count is switched off in GoatCounter's settings, or the reply is not a
+ * number. The answer may be up to four hours old.
+ */
+export async function visitTotal(code = COUNTER): Promise<string | null> {
+  if (!code) return null;
+  try {
+    const res = await fetch(`https://${code}.goatcounter.com/counter/${VISIT}.json?start=${COUNTED_SINCE}`);
+    if (!res.ok) return null;
+    const { count } = (await res.json()) as { count?: unknown };
+    return typeof count === "string" && /^\d[\d\s.,'’]*$/.test(count) ? count.trim() : null;
+  } catch {
+    return null;
+  }
 }
 
 interface Seen {

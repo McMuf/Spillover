@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useRef } from "react";
 import type { SiteData } from "../generated/site";
-import { COUNTER, countView } from "../lib/count";
+import { COUNTER, countView, countVisit } from "../lib/count";
 import { useSiteState } from "../lib/data";
 import { titleFor } from "../lib/pages";
 import { categoryOf, liveClaims, TOPIC_ICON } from "../lib/plain";
@@ -9,6 +9,7 @@ import { useView } from "../lib/view";
 import { BrandMark } from "./BrandMark";
 import { DelayedNotice } from "./DelayedNotice";
 import { Icon, type IconName } from "./Icon";
+import { VisitTotal } from "./VisitTotal";
 
 const NAV: { to: string; label: string; end: boolean; icon: IconName }[] = [
   { to: "/", label: "Home", end: true, icon: "home" },
@@ -61,6 +62,7 @@ export function Shell() {
     document.title = titleFor(site, pathname);
     // Once per page opened: a data refresh on an open page is not another view.
     if (counted.current !== pathname) {
+      if (counted.current === null) countVisit();
       counted.current = pathname;
       countView(pathname, document.title);
     }
@@ -238,6 +240,7 @@ export function Shell() {
 
       <footer className="mt-3 py-8 text-xs text-on-backdrop/75">
         <div className="mx-auto max-w-[1440px] space-y-2 px-4 md:px-6">
+          <VisitTotal />
           <p>
             <strong className="text-on-backdrop">Research, not investment advice.</strong> Spillover never places trades and holds no
             funds. Nothing here is a recommendation to buy or sell anything.

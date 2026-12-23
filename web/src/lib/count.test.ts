@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { countLookup, countView } from "./count";
+import { countLookup, countView, countVisit } from "./count";
 
 const sent: URL[] = [];
 const names = () => sent.map((u) => u.searchParams.get("p"));
@@ -25,6 +25,14 @@ describe("visit counts", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]!.origin + sent[0]!.pathname).toBe("https://mysite.goatcounter.com/count");
     expect([...sent[0]!.searchParams.keys()].sort()).toEqual(["p", "rnd", "t"]);
+  });
+
+  it("counts a visit without saying which page it was", () => {
+    countVisit("mysite");
+    countVisit("");
+    expect(sent).toHaveLength(1);
+    expect([...sent[0]!.searchParams.keys()].sort()).toEqual(["e", "p", "rnd"]);
+    expect(names()).toEqual(["visit"]);
   });
 
   it("counts a first lookup once, then one new lookup on a later day", () => {

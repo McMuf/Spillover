@@ -23,7 +23,7 @@ import re
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -31,6 +31,7 @@ from spillover.clear_chance import in_words, report_chance
 from spillover.data import DataError, MarketData
 from spillover.eventstudy import run_backtest
 from spillover.frozen import frozen_violations, is_claim_path, is_submission_path
+from spillover.ideas import same_idea
 from spillover.lanes import (
     Replication,
     apply_changes,
@@ -38,7 +39,7 @@ from spillover.lanes import (
     parse_challenge,
     parse_replication,
 )
-from spillover.models import ClaimError, parse_claim
+from spillover.models import ClaimError, claim_files, load_claim, parse_claim
 
 MARKER = "<!-- spillover-bot:pr-report -->"
 BOT_LOGIN = "github-actions[bot]"
@@ -147,6 +148,7 @@ class ClaimReview:
     feasibility: Feasibility | None
     note: str | None
     kind: str = "claim"
+    same_idea: str | None = None  # the id of a claim on main that already tests this idea
 
 
 @dataclass(frozen=True)
@@ -208,6 +210,17 @@ def review_claim(path: str, text: str, data: MarketData | None) -> ClaimReview:
         ),
         None,
     )
+
+
+def _twin(text: str, path: str, base_claims_dir: Path) -> str | None:
+    """A claim on trusted main that already tests the same idea as this new file."""
+    try:
+        claim = parse_claim(text, path)
+        existing = [load_claim(p) for p in claim_files(base_claims_dir)]
+    except ClaimError:
+        return None
+    twin = same_idea(claim, existing)
+    return twin.id if twin else None
 
 
 def review_submission(path: str, text: str, base_claims_dir: Path) -> ClaimReview:
@@ -282,6 +295,11 @@ def render_comment(review: PrReview) -> str:
             lines += [f"  - {code(e, 200)}" for e in c.errors[:12]]
             continue
         lines.append(f"- ✅ {head} is a valid {c.kind} (`{c.claim_id}`).")
+        if c.same_idea:
+            lines.append(
+                f"  - ❌ {code(c.same_idea, 100)} already tests this idea. Up and down are two "
+                "sides of one claim, so this one cannot be registered as well."
+            )
         f = c.feasibility
         if f is not None:
             tag = " on SYNTHETIC fixture data (a smoke test only)" if f.synthetic else ""
@@ -388,7 +406,8 @@ def build_review(
         if _LANE_PATH.match(path):
             reviews.append(review_submission(path, head_text[path], base_claims_dir))
         else:
-            reviews.append(review_claim(path, head_text[path], data))
+            review = review_claim(path, head_text[path], data)
+            reviews.append(replace(review, same_idea=_twin(head_text[path], path, base_claims_dir)))
     if len(claim_changes) > MAX_CLAIMS_REVIEWED:
         notes.append(f"Only the first {MAX_CLAIMS_REVIEWED} claim files are reviewed here.")
 

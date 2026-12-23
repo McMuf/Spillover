@@ -413,3 +413,18 @@ def test_a_challenge_that_stamps_its_own_time_is_flagged(base_claims: Path) -> N
     )
     _, body = go(gh, base_claims)
     assert "leave submitted_at" in body
+
+
+def test_a_copy_of_a_live_claim_is_pointed_to_it_even_with_the_other_direction(
+    tmp_path: Path,
+) -> None:
+    write(tmp_path, id="clm_old_v1", registered_at="2026-01-01T00:00:00Z")
+    path = "claims/clm_demo_v1.yaml"
+    flip = {"positive": "negative", "negative": "positive"}[VALID["expected_sign"]]
+    copy = FakeGitHub([added(path)], {f"{FORK}:{path}": claim_yaml(expected_sign=flip)})
+    _, body = go(copy, tmp_path)
+    assert "`clm_old_v1` already tests this idea" in body
+    other = {"start": "first_report", "end": "+9_trading_days"}
+    new = FakeGitHub([added(path)], {f"{FORK}:{path}": claim_yaml(window=other)})
+    _, body = go(new, tmp_path)
+    assert "already tests this idea" not in body

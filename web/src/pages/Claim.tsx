@@ -8,7 +8,7 @@ import * as Tabs from "@radix-ui/react-tabs";
 import { lazy, Suspense, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AreaChart } from "../components/AreaChart";
-import { LiveSlots } from "../components/ClaimCard";
+import { ClaimSentence, LiveSlots } from "../components/ClaimCard";
 import { ForwardLogTable } from "../components/ForwardLogTable";
 import { HonestLine } from "../components/HonestLine";
 import { Histogram } from "../components/Histogram";
@@ -26,6 +26,7 @@ import { instrumentName } from "../lib/brands";
 import { nextDate, pastBars, shortDate } from "../lib/card";
 import { findClaim } from "../lib/data";
 import { embedSnippet } from "../lib/embed";
+import { relatedClaims } from "../lib/ideas";
 import { claimStat, dirText, intervalText, pct, resultStat, scoreboardRow, venueLabel, windowLabel, type Direction } from "../lib/format";
 import { challengeTemplate, newFileUrl, replicationTemplate } from "../lib/lanes";
 import { Verify } from "../components/Verify";
@@ -316,6 +317,8 @@ function Sides({ item, site }: { item: SiteClaim; site: SiteData }) {
   const id = item.claim.id;
   const q = new URLSearchParams({ template: "challenge.yml", title: `Challenge: ${id}`, claim: id });
   const registered = item.status !== "Draft";
+  const answers = item.responses.map((r) => findClaim(site, r.claim_id)).filter((c) => c !== undefined && !c.superseded_by) as SiteClaim[];
+  const related = [...new Set([...relatedClaims(item, site), ...answers])];
   const verdict = whatPastDataSays(item, site.lookups);
   const link = "inline-flex bg-surface-alt px-4 py-2 text-sm font-semibold hover:bg-line";
   return (
@@ -352,33 +355,35 @@ function Sides({ item, site }: { item: SiteClaim; site: SiteData }) {
         </p>
       )}
 
-      <section aria-labelledby="resp-h">
-        <h2 id="resp-h" className={H3}>Counter-claims and refinements ({item.responses.length})</h2>
+      <section aria-labelledby="rel-h">
+        <h2 id="rel-h" className={H3}>Related claims ({related.length})</h2>
         {item.claim.responds_to && (
           <p className="mb-3 bg-surface p-4 text-sm">
-            This claim is a {item.claim.responds_to.stance === "counter" ? "counter-claim to" : "refinement of"}{" "}
+            This claim changes{" "}
             <Link className="font-semibold text-accent underline" to={`/claims/${item.claim.responds_to.claim}`}>
               {item.claim.responds_to.claim}
             </Link>
             .
           </p>
         )}
-        {item.responses.length > 0 ? (
-          <ul className="space-y-2">
-            {item.responses.map((r) => (
-              <li key={r.claim_id} className="lift p-4">
-                <span className={`mr-2 rounded-md px-2 py-0.5 text-[11px] font-semibold ${r.stance === "counter" ? "bg-pop text-on-pop" : "bg-surface-alt"}`}>
-                  {r.stance === "counter" ? "Counter-claim" : "Refinement"}
-                </span>
-                <Link className="text-[15px] font-semibold hover:underline" to={`/claims/${r.claim_id}`}>
-                  {r.statement}
-                </Link>
-              </li>
-            ))}
-          </ul>
+        {related.length > 0 ? (
+          <>
+            <ul className="space-y-2">
+              {related.map((r) => (
+                <li key={r.claim.id} className="lift p-4">
+                  <Link className="text-[15px] text-muted hover:underline" to={`/claims/${r.claim.id}`}>
+                    <ClaimSentence item={r} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-sm text-muted">
+              Claims about the same events are not separate evidence, so their results should not be added together.
+            </p>
+          </>
         ) : (
           <p className="bg-surface p-4 text-sm text-muted">
-            None yet. A counter-claim expects the opposite and is graded on its own, by the same rules, on the same events.
+            None yet. The opposite direction does not need its own claim: this test settles both sides.
           </p>
         )}
       </section>
@@ -396,11 +401,8 @@ function Sides({ item, site }: { item: SiteClaim; site: SiteData }) {
       <section aria-labelledby="start-h" className="space-y-3">
         <h2 id="start-h" className={H3}>Contribute</h2>
         <div className="flex flex-wrap gap-2">
-          <Link className="btn inline-flex bg-pop px-4 py-2 text-sm font-semibold text-on-pop hover:brightness-95" to={`/submit?counter=${encodeURIComponent(id)}`}>
-            Write a counter-claim
-          </Link>
           <Link className={link} to={`/submit?refine=${encodeURIComponent(id)}`}>
-            Refine this claim
+            Try another window or market
           </Link>
           <a className={link} href={newFileUrl(repo, "challenges", "chl_REPLACE_ME_v1.yaml", challengeTemplate(id))}>
             Write a challenge (pull request)

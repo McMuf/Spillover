@@ -2864,6 +2864,10 @@
           "title": "Forward Log",
           "type": "array"
         },
+        "idea": {
+          "title": "Idea",
+          "type": "string"
+        },
         "relation_source": {
           "anyOf": [
             {
@@ -2937,6 +2941,7 @@
         "challenges",
         "replications",
         "superseded_by",
+        "idea",
         "responses",
         "relation_source",
         "score"

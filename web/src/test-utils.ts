@@ -66,6 +66,7 @@ export function makeClaim(id = "clm_demo_v1", over: Partial<SiteClaim> = {}): Si
     challenges: [],
     replications: [],
     superseded_by: null,
+    idea: `DEMO_EVENT|ABC|us_equity:${id}|+1|direction|MKT|`,
     responses: [],
     relation_source: null,
     score: null,

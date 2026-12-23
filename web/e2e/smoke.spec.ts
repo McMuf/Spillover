@@ -1,5 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import type { SiteData } from "../src/generated/site";
+import { EMPTY_FORM } from "../src/lib/claimForm";
+import { draftIdea } from "../src/lib/ideas";
 
 // Live headlines come from GDELT while a page is open; tests use the site data only, so they never
 // depend on today's news or on GDELT being reachable.
@@ -218,14 +221,26 @@ test("the Questions page drafts a question and hands it to GitHub, posting nothi
 });
 
 
-test("a counter-claim starts from the claim it answers, with the opposite direction", async ({ page }) => {
+test("an idea that is already being tested leads to its claim, whichever way it points", async ({ page }) => {
   await page.goto("/claims/clm_fomc_nasdaq_beyond_spx_v2");
   await page.getByRole("tab", { name: /Opposite sides/ }).click();
-  await page.getByRole("link", { name: "Write a counter-claim" }).click();
-  await expect(page).toHaveURL(/\/submit\?counter=clm_fomc_nasdaq_beyond_spx_v2/);
-  await expect(page.getByRole("note").filter({ hasText: "counter-claim" })).toBeVisible();
-  await page.getByText("See the claim file").click();
-  await expect(page.getByTestId("yaml-preview")).toContainText("responds_to: {claim: clm_fomc_nasdaq_beyond_spx_v2, stance: counter}");
+  await expect(page.getByText("this test settles both sides")).toBeVisible();
+  await page.getByRole("link", { name: "Try another window or market" }).click();
+  const twin = page.getByTestId("already-tested");
+  await expect(twin.getByRole("link", { name: /Nasdaq/ })).toHaveAttribute("href", "/claims/clm_fomc_nasdaq_beyond_spx_v2");
+  await expect(page.getByText("Open pull request on GitHub")).toHaveCount(0);
+  await page.getByRole("radio", { name: "Within 1 week" }).click();
+  await expect(twin).toHaveCount(0);
+  await expect(page.getByText("Open pull request on GitHub")).toBeVisible();
+});
+
+test("the form and the engine agree on what counts as the same idea", async ({ page }) => {
+  const site = (await (await page.request.get("/data/site.json")).json()) as SiteData;
+  expect(site.claims.length).toBeGreaterThan(0);
+  for (const { claim: c, idea } of site.claims.filter((x) => !x.claim.instrument.basket && !x.claim.factors)) {
+    const form = { ...EMPTY_FORM, eventType: c.event_type, entities: c.trigger_entities.join(", "), venue: c.instrument.venue, symbol: c.instrument.symbol, windowEnd: c.window.end, measure: c.measure, baseline: c.baseline, reportedBy: c.reported_by ?? [] };
+    expect(draftIdea(form, site.taxonomy), c.id).toBe(idea);
+  }
 });
 
 test("a vague question gets guardrails, not a verdict", async ({ page }) => {
@@ -353,7 +368,7 @@ test("a card's Verify link opens the proof on the claim's page", async ({ page }
 });
 
 test("the form says how likely a clear answer is, and asking for more events improves it", async ({ page }) => {
-  await page.goto("/submit?eventType=FOMC_DECISION&symbol=SPX&direction=swing");
+  await page.goto("/submit?eventType=CPI_RELEASE&symbol=SPX&direction=swing");
   const chance = page.getByTestId("chance");
   await expect(chance).toContainText("8 events would show it");
   const first = await chance.textContent();

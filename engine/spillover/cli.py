@@ -32,6 +32,7 @@ from spillover.gold import (
     write_candidates,
 )
 from spillover.health import check_jobs, github_get, issue_body
+from spillover.ideas import same_idea
 from spillover.ingest.config import ConfigError, load_config
 from spillover.ingest.discussions import DiscussionsError, fetch_discussions
 from spillover.ingest.filings import ITEMS as FILING_ITEMS
@@ -237,7 +238,16 @@ def validate(
         failures += 1
         typer.echo(str(exc), err=True)
         links = []
+    replaced = superseded_ids(claims.values())
     for c in claims.values():
+        twin = None if c.id in replaced else same_idea(c, claims.values())
+        if twin is not None:
+            failures += 1
+            typer.echo(
+                f"{c.id}: {twin.id} already tests this idea. Up and down are two sides of one "
+                "claim, so one is enough.",
+                err=True,
+            )
         if c.relation and not supporting(
             links, c.trigger_entities, c.instrument.members, c.relation
         ):

@@ -60,7 +60,8 @@ regarding a particular claim or outcome.
 - **News tab** with the latest headlines from established outlets (Bloomberg, WSJ, NYT, FT, The Economist,
   BBC, CNBC and others), from their own public feeds, topped up from GDELT. Any headline can start a
   pre-filled claim.
-- **Counter-claims, challenges and replications**, grouped on each claim's page.
+- **One claim per idea.** Up and down are two sides of the same claim, so nobody registers it twice.
+  Challenges, replications and related claims are on each claim's page.
 - **Fair ordering.** Lists are sorted by facts anyone can check, never by votes.
 - **Citable.** Every claim page gives a reference or BibTeX entry for the exact version, and releases are
   archived on Zenodo ([10.5281/zenodo.24409543](https://doi.org/10.5281/zenodo.24409543)).

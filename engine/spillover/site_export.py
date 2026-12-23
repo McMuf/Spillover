@@ -45,6 +45,7 @@ from spillover.eventstudy import (
 )
 from spillover.extractor import Extraction, ExtractionError
 from spillover.gold import GOLD_FILE, GoldError, GoldRow, evaluate_gold, load_gold
+from spillover.ideas import idea_key
 from spillover.ingest.discussions import Discussions
 from spillover.ingest.filings import SOURCE as FILINGS_SOURCE
 from spillover.ingest.gdelt import MARKET_WORDS, GdeltHeadline
@@ -340,6 +341,9 @@ class SiteClaim(_M):
     # The newer registered version that replaced this one, or None. Superseded claims keep their
     # page and record but are left out of lists and counts.
     superseded_by: str | None
+    # What the claim tests, without its direction: event|who|market|window|measure|against|outlets.
+    # Claims that share the first three parts are related.
+    idea: str
     # Claims written in answer to this one (counter-claims and refinements), each graded on its own.
     responses: list[ResponseOut]
     # For a second-order claim: the reviewed link it relies on, or None when it is not listed.
@@ -1236,6 +1240,7 @@ def build_site_data(
                 challenges=challenges_by_claim.get(claim.id, []),
                 replications=replications_by_claim.get(claim.id, []),
                 superseded_by=latest[claim.id.rsplit("_v", 1)[0]] if claim.id in replaced else None,
+                idea=idea_key(claim),
                 responses=responses_to.get(claim.id, []),
                 relation_source=(
                     supporting(

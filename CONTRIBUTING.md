@@ -10,7 +10,7 @@ goes through a pull request, so it is reviewed in public.
 |---|---|
 | Ask a half-formed question | Use the site's **Questions** page (GitHub Discussions, Q&A category). No form, low bar. |
 | Write a claim | Use the guided form on the site (**Write a claim**). It fills in the YAML and opens GitHub's editor; choose "Create a new branch and start a pull request". Or copy `claims/_template.yaml` by hand. |
-| Disagree with a claim | Open a **challenge** or write a **counter-claim** (the claim page links both). |
+| Disagree with a claim | Open a **challenge** (the claim page links it). The opposite direction needs no claim of its own: one test settles both sides. |
 | Re-run a claim on other data | Open a **replication** (`replications/`). |
 | Label headlines | The site's **Label** page. Labels measure the automatic labeler; they are never used to grade claims directly. |
 | Improve the engine or site | Open an issue first for anything large, then a pull request. |

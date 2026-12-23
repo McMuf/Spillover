@@ -29,6 +29,11 @@ Claims are reviewed for clarity and testability only, never for whether they are
 independent review; that is stated here rather than hidden. **Once there is a second maintainer,**
 maintainers cannot merge their own claims, and every claim needs another maintainer's approval.
 
+**One claim per idea.** Two live claims may not test the same thing: the same kind of event, companies,
+market, window and measure, against the same normal. Direction does not make a new idea, because one
+test settles both sides. `spillover validate` checks this by fixed rules. Maintainers register new
+claims a few at a time, since every extra claim makes the adjustment across claims stricter for all.
+
 ## Rules changes
 
 Every change to scoring rules is recorded in the rules-change table in

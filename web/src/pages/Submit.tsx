@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { ClaimCard } from "../components/ClaimCard";
 import { Ready } from "../components/Ready";
 import type { SiteClaim, SiteData } from "../generated/site";
 import {
@@ -21,6 +22,7 @@ import {
 import { EMPTY_FORM, pullRequestUrl, toYaml, validateYaml, type ClaimForm } from "../lib/claimYaml";
 import { TIER_ONE } from "../lib/outlets";
 import { eventLabel, shortName } from "../lib/plain";
+import { existingClaim } from "../lib/ideas";
 import { draftChance } from "../lib/score";
 
 const MAX_OUTLETS = 5;
@@ -286,6 +288,7 @@ function Form({ site }: { site: SiteData }) {
   const chosen = site.taxonomy.find((t) => t.name === f.eventType);
   const sentence = plainSentence(f.eventType, f.symbol, derived.expectedSign, f.windowEnd, f.baseline, direction === "swing");
   const chance = draftChance({ eventType: f.eventType, symbol: f.symbol.trim(), swing: direction === "swing", windowEnd: f.windowEnd, baseline: f.baseline, events: f.minEvents }, site.lookups);
+  const twin = existingClaim(derived, site);
   const hints = vagueHints(f.statement);
   const ready = readiness(f);
   const entityList = f.entities.split(",").map((e) => e.trim()).filter(Boolean);
@@ -305,11 +308,10 @@ function Form({ site }: { site: SiteData }) {
         </p>
       </header>
 
-      {start.from && derived.respondsTo && (
+      {start.from && derived.respondsTo && !twin && (
         <p role="note" className="border border-line bg-accent-soft p-4 text-[15px]">
-          You are writing a <strong>{derived.respondsTo.stance === "counter" ? "counter-claim" : "refinement"}</strong> to{" "}
-          <strong>{start.from.claim.id}</strong>. It is graded on its own, by the same rules, and listed on that claim&apos;s page.
-          {derived.respondsTo.stance === "counter" ? " The direction is already set to the opposite." : ""}
+          You are changing <strong>{start.from.claim.id}</strong> into a claim of its own. It is graded by the same rules and
+          listed on that claim&apos;s page.
         </p>
       )}
 
@@ -415,6 +417,14 @@ function Form({ site }: { site: SiteData }) {
               The claim is graded on this window. Check-ins at 1 week, 1 month, 6 months, 1 year and 5 years are added
               automatically, to show longer-term trends; they are never part of the grade.
             </p>
+            {twin && (
+              <p className="mt-3 text-sm lg:hidden">
+                This is already being tested.{" "}
+                <Link className="text-accent underline" to={`/claims/${twin.claim.id}`}>
+                  See the claim
+                </Link>
+              </p>
+            )}
           </Step>
 
           <Step n={6} title="What would prove you wrong?" done={ready[3]!.done}>
@@ -470,68 +480,82 @@ function Form({ site }: { site: SiteData }) {
         </form>
 
         <div className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
-          <section aria-labelledby="plain-h" className="lift p-5">
-            <h2 id="plain-h" className="mb-1 text-lg font-extrabold">Your claim, made testable</h2>
-            <p className="text-[15px] leading-relaxed" data-testid="plain-sentence">
-              {sentence ?? <span className="text-muted">Choose a kind of event and a market to see it.</span>}
-            </p>
-            {sentence && (
-              <div className="mt-4 border-t border-line pt-4 text-sm leading-relaxed !rounded-none" data-testid="chance">
-                <h3 className="font-semibold">Chance of a clear answer</h3>
-                <p className="mt-1 text-muted">
-                  {chance ? chance.text : "The check on your pull request will estimate this from past events."}
-                  {chance?.low && " Ask for more events under Advanced, or choose an event that comes more often. This cannot be changed after the claim is registered."}
+          {twin && (
+            <section aria-labelledby="twin-h" data-testid="already-tested">
+              <h2 id="twin-h" className="text-lg font-semibold">This is already being tested</h2>
+              <p className="mt-1 mb-3 text-sm leading-relaxed text-muted">
+                Both directions are sides of one claim, so the same results settle it either way. Follow this one, or change
+                the event, market or window to ask something new.
+              </p>
+              <ClaimCard item={twin} site={site} />
+            </section>
+          )}
+          {!twin && (
+            <>
+              <section aria-labelledby="plain-h" className="lift p-5">
+                <h2 id="plain-h" className="mb-1 text-lg font-extrabold">Your claim, made testable</h2>
+                <p className="text-[15px] leading-relaxed" data-testid="plain-sentence">
+                  {sentence ?? <span className="text-muted">Choose a kind of event and a market to see it.</span>}
                 </p>
-              </div>
-            )}
-            <ul className="mt-4 space-y-1.5 text-sm" aria-label="What the claim still needs">
-              {ready.map((r) => (
-                <li key={r.label} className={r.done ? "" : "text-muted"}>
-                  <span aria-hidden="true" className={r.done ? "text-positive" : ""}>{r.done ? "✓ " : "○ "}</span>
-                  {r.label}
-                  <span className="sr-only">{r.done ? " (done)" : " (still needed)"}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-4 text-xs leading-relaxed text-muted">
-              Checked by fixed rules anyone can read, not by an AI: they decide whether a claim can be tested, never whether it
-              is right. The market decides that.
-            </p>
-          </section>
-
-          <section aria-labelledby="valid-h" className="lift p-5">
-            <h2 id="valid-h" className="mb-2 text-lg font-extrabold">Validation</h2>
-            {problems.length === 0 ? (
-              <p role="status" className="text-sm font-medium text-positive">✓ Valid against the claim schema.</p>
-            ) : (
-              <div role="status" aria-live="polite">
-                <ul className="list-disc space-y-1 pl-5 text-sm">
-                  {problems.map((p) => <li key={p}>{p}</li>)}
+                {sentence && (
+                  <div className="mt-4 border-t border-line pt-4 text-sm leading-relaxed !rounded-none" data-testid="chance">
+                    <h3 className="font-semibold">Chance of a clear answer</h3>
+                    <p className="mt-1 text-muted">
+                      {chance ? chance.text : "The check on your pull request will estimate this from past events."}
+                      {chance?.low && " Ask for more events under Advanced, or choose an event that comes more often. This cannot be changed after the claim is registered."}
+                    </p>
+                  </div>
+                )}
+                <ul className="mt-4 space-y-1.5 text-sm" aria-label="What the claim still needs">
+                  {ready.map((r) => (
+                    <li key={r.label} className={r.done ? "" : "text-muted"}>
+                      <span aria-hidden="true" className={r.done ? "text-positive" : ""}>{r.done ? "✓ " : "○ "}</span>
+                      {r.label}
+                      <span className="sr-only">{r.done ? " (done)" : " (still needed)"}</span>
+                    </li>
+                  ))}
                 </ul>
-              </div>
-            )}
-          </section>
+                <p className="mt-4 text-xs leading-relaxed text-muted">
+                  Checked by fixed rules anyone can read, not by an AI: they decide whether a claim can be tested, never whether it
+                  is right. The market decides that.
+                </p>
+              </section>
 
-          <a
-            href={problems.length === 0 ? pullRequestUrl(repo, derived.id.trim(), text) : undefined}
-            aria-disabled={problems.length > 0}
-            className={`inline-flex w-full justify-center px-5 py-2.5 text-sm font-semibold ${problems.length === 0 ? "bg-pop text-on-pop" : "cursor-not-allowed bg-surface-alt text-muted"}`}
-          >
-            Open pull request on GitHub
-          </a>
-          <p className="text-xs text-muted">
-            Opens GitHub&apos;s editor with this file pre-filled; choose &ldquo;Create a new branch and start a pull request&rdquo;.
-            After merge you cannot edit the claim, only register a new version.
-          </p>
+              <section aria-labelledby="valid-h" className="lift p-5">
+                <h2 id="valid-h" className="mb-2 text-lg font-extrabold">Validation</h2>
+                {problems.length === 0 ? (
+                  <p role="status" className="text-sm font-medium text-positive">✓ Valid against the claim schema.</p>
+                ) : (
+                  <div role="status" aria-live="polite">
+                    <ul className="list-disc space-y-1 pl-5 text-sm">
+                      {problems.map((p) => <li key={p}>{p}</li>)}
+                    </ul>
+                  </div>
+                )}
+              </section>
 
-          <details className="lift p-4">
-            <summary className="cursor-pointer text-sm font-semibold">See the claim file</summary>
-            <pre tabIndex={0} aria-label="Generated claim file (scrollable)" className="mt-3 max-h-96 overflow-auto bg-surface p-3 font-mono text-xs" data-testid="yaml-preview">{text}</pre>
-            <p className="mt-2 text-xs text-muted">
-              To check it locally first: save it as <code className="font-mono">claims/{derived.id}.yaml</code> and run{" "}
-              <code className="font-mono">make test-claim CLAIM=claims/{derived.id}.yaml</code>.
-            </p>
-          </details>
+              <a
+                href={problems.length === 0 ? pullRequestUrl(repo, derived.id.trim(), text) : undefined}
+                aria-disabled={problems.length > 0}
+                className={`inline-flex w-full justify-center px-5 py-2.5 text-sm font-semibold ${problems.length === 0 ? "bg-pop text-on-pop" : "cursor-not-allowed bg-surface-alt text-muted"}`}
+              >
+                Open pull request on GitHub
+              </a>
+              <p className="text-xs text-muted">
+                Opens GitHub&apos;s editor with this file pre-filled; choose &ldquo;Create a new branch and start a pull request&rdquo;.
+                After merge you cannot edit the claim, only register a new version.
+              </p>
+
+              <details className="lift p-4">
+                <summary className="cursor-pointer text-sm font-semibold">See the claim file</summary>
+                <pre tabIndex={0} aria-label="Generated claim file (scrollable)" className="mt-3 max-h-96 overflow-auto bg-surface p-3 font-mono text-xs" data-testid="yaml-preview">{text}</pre>
+                <p className="mt-2 text-xs text-muted">
+                  To check it locally first: save it as <code className="font-mono">claims/{derived.id}.yaml</code> and run{" "}
+                  <code className="font-mono">make test-claim CLAIM=claims/{derived.id}.yaml</code>.
+                </p>
+              </details>
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from
 import { useEffect, useRef } from "react";
 import type { SiteData } from "../generated/site";
 import { useSiteState } from "../lib/data";
+import { titleFor } from "../lib/pages";
 import { categoryOf, liveClaims, TOPIC_ICON } from "../lib/plain";
 import { BrandMark } from "./BrandMark";
 import { DelayedNotice } from "./DelayedNotice";
@@ -59,6 +60,9 @@ export function Shell() {
   }, []);
 
   const site = state.phase === "ready" ? state.site : null;
+  useEffect(() => {
+    if (site) document.title = titleFor(site, pathname);
+  }, [site, pathname]);
   const repo = site?.meta.repo ?? "McMuf/Spillover";
   // Listing and claim pages use the full width; reading pages stay at a readable measure.
   const wide = ["/", "/explore", "/news", "/questions", "/scoreboard", "/method", "/architecture"].includes(pathname) || pathname.startsWith("/claims/");

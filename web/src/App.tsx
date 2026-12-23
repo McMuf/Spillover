@@ -1,7 +1,9 @@
 import { lazy, Suspense } from "react";
-import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Shell } from "./components/Shell";
+import type { SiteData } from "./generated/site";
 import { SiteProvider } from "./lib/data";
+import { BASE } from "./lib/site";
 import Architecture from "./pages/Architecture";
 import ClaimPage from "./pages/Claim";
 import EmbedClaim from "./pages/Embed";
@@ -19,11 +21,12 @@ import ScoreboardPage from "./pages/Scoreboard";
 // The submit form pulls in the schema validator and YAML parser, so it loads on demand.
 const SubmitPage = lazy(() => import("./pages/Submit"));
 
-// Hash routing keeps the static build working on any path with no server rewrite rules.
-export default function App() {
+// Each page also has its own HTML file on the static host (scripts/prerender.mjs), so its address works
+// when it is opened directly, shared or refreshed.
+export default function App({ initial }: { initial?: SiteData }) {
   return (
-    <SiteProvider>
-        <HashRouter>
+    <SiteProvider initial={initial}>
+        <BrowserRouter basename={BASE}>
           <Routes>
             {/* Outside the shell on purpose: no header or footer, so it can be framed elsewhere. */}
             <Route path="embed/claims/:id" element={<EmbedClaim />} />
@@ -45,7 +48,7 @@ export default function App() {
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
-        </HashRouter>
+        </BrowserRouter>
     </SiteProvider>
   );
 }

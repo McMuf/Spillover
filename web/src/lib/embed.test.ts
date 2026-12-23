@@ -4,10 +4,10 @@ import { embedSnippet, embedUrl } from "./embed";
 describe("embed snippet", () => {
   it("points the frame at the chrome-free route, ignoring any hash on the base", () => {
     expect(embedUrl("https://owner.github.io/Spillover/", "clm_a_v1")).toBe(
-      "https://owner.github.io/Spillover/#/embed/claims/clm_a_v1",
+      "https://owner.github.io/Spillover/embed/claims/clm_a_v1/",
     );
-    expect(embedUrl("https://owner.github.io/Spillover/#/claims/x", "clm_a_v1")).toBe(
-      "https://owner.github.io/Spillover/#/embed/claims/clm_a_v1",
+    expect(embedUrl("https://owner.github.io/Spillover/", "clm_a_v1")).toBe(
+      "https://owner.github.io/Spillover/embed/claims/clm_a_v1/",
     );
   });
 

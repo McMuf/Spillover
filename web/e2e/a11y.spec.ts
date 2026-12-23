@@ -11,20 +11,20 @@ test.beforeEach(async ({ page }) => {
 // Automated WCAG 2.x A/AA audit of every page, (the app has one dark theme). Automated checks catch roughly a
 // third of accessibility problems, so this is a floor, not a substitute for manual review.
 const PAGES = [
-  ["claims", "/#/"],
-  ["claim overview", "/#/claims/clm_fomc_abs_move_spx_v1"],
-  ["explore", "/#/explore"],
-  ["news", "/#/news"],
-  ["questions", "/#/questions"],
-  ["label", "/#/label"],
-  ["event", "/#/events/fomc_2025-12-17"],
-  ["scoreboard", "/#/scoreboard"],
-  ["method", "/#/method"],
-  ["architecture", "/#/architecture"],
-  ["embed card", "/#/embed/claims/clm_fomc_abs_move_spx_v1"],
-  ["submit", "/#/submit"],
-  ["people", "/#/people"],
-  ["person", "/#/people/McMuf"],
+  ["claims", "/"],
+  ["claim overview", "/claims/clm_fomc_abs_move_spx_v1"],
+  ["explore", "/explore"],
+  ["news", "/news"],
+  ["questions", "/questions"],
+  ["label", "/label"],
+  ["event", "/events/fomc_2025-12-17"],
+  ["scoreboard", "/scoreboard"],
+  ["method", "/method"],
+  ["architecture", "/architecture"],
+  ["embed card", "/embed/claims/clm_fomc_abs_move_spx_v1"],
+  ["submit", "/submit"],
+  ["people", "/people"],
+  ["person", "/people/McMuf"],
 ] as const;
 
 {
@@ -47,7 +47,7 @@ const PAGES = [
     }
 
     test("claim challenge tab has no violations", async ({ page }) => {
-      await page.goto("/#/claims/clm_fomc_abs_move_spx_v1");
+      await page.goto("/claims/clm_fomc_abs_move_spx_v1");
       await page.getByRole("tab", { name: /Opposite sides/ }).click();
       await expect(page.getByRole("heading", { name: /Challenges/ })).toBeVisible();
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
@@ -57,7 +57,7 @@ const PAGES = [
 
     for (const tab of ["Market implications", "Stakeholders", "Data"]) {
       test(`news story ${tab} tab has no violations`, async ({ page }) => {
-        await page.goto("/#/events/fomc_2025-12-17");
+        await page.goto("/events/fomc_2025-12-17");
         await page.getByRole("tab", { name: tab }).click();
         await expect(page.getByRole("tabpanel")).toBeVisible();
         const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
@@ -67,7 +67,7 @@ const PAGES = [
     }
 
     test("claim evidence tab (chart) has no violations", async ({ page }) => {
-      await page.goto("/#/claims/clm_fomc_abs_move_spx_v1");
+      await page.goto("/claims/clm_fomc_abs_move_spx_v1");
       await page.getByRole("tab", { name: "Evidence" }).click();
       await expect(page.getByTestId("event-window-chart")).toBeVisible();
       await page.waitForTimeout(400);

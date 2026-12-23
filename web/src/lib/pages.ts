@@ -1,0 +1,77 @@
+import type { SiteClaim, SiteData } from "../generated/site";
+import { eventHeadline, shortHeadline, whatPastDataSays } from "./plain";
+
+/**
+ * Every page that gets its own file at build time, with the title, description and share image a
+ * link preview or a search engine shows. All words come from the same fixed rules as the page.
+ */
+export interface PageMeta {
+  /** Address below the site's base, without a leading slash. "" is the home page. */
+  path: string;
+  title: string;
+  description: string;
+  /** The words on the page before the app has loaded, and on the share image. */
+  heading: string;
+  answer: string;
+  /** File name of the page's own share image; null uses the site's general one. */
+  image: string | null;
+  /** Pages meant for frames, not for search engines. */
+  hidden?: boolean;
+}
+
+const NAME = "Spillover";
+const ABOUT = "An open, community-run ledger that tests how news spills over into markets. Research, not investment advice.";
+
+const plain = (path: string, heading: string, description: string): PageMeta => ({
+  path,
+  title: path === "" ? heading : `${heading} | ${NAME}`,
+  description,
+  heading,
+  answer: description,
+  image: null,
+});
+
+const STATIC: PageMeta[] = [
+  plain("", NAME, ABOUT),
+  plain("explore", "Explore claims", "Browse every claim about how a kind of news moves a market, with its record so far."),
+  plain("news", "News", "Recent market headlines, and the events in the public record. Every story links to its source."),
+  plain("questions", "Questions", "Open questions about news and markets that could become testable claims."),
+  plain("people", "People", "Who wrote the claims, and their track records."),
+  plain("label", "Label headlines", "Help check the headline labeler by sorting headlines by hand."),
+  plain("scoreboard", "Scoreboard", "Every claim's graded results, including the ones that failed."),
+  plain("method", "How it works", "How a claim is written, frozen before the news, and graded by fixed rules."),
+  plain("architecture", "Architecture", "How the parts of Spillover fit together."),
+  plain("submit", "Submit a claim", "Turn an idea about news and markets into a claim that can be tested."),
+];
+
+const STATUS: Record<SiteClaim["status"], string> = {
+  Draft: "Not registered yet.",
+  Proposed: "Being tested on new events; no result yet.",
+  Supported: "Result: supported.",
+  "Not supported": "Result: not supported.",
+  Inconclusive: "Result: too close to call.",
+};
+
+export function claimMeta(item: SiteClaim): PageMeta {
+  const heading = `Testing: ${shortHeadline(item)}`;
+  const demo = item.backtest?.data_synthetic ? " Demo data, not real markets." : "";
+  const answer = `${whatPastDataSays(item).headline}. ${STATUS[item.status]}${demo}`;
+  const id = item.claim.id;
+  return { path: `claims/${id}`, title: `${heading} | ${NAME}`, description: answer, heading, answer, image: `share/${id}.png` };
+}
+
+export function sitePages(site: SiteData): PageMeta[] {
+  const claims = site.claims.map(claimMeta);
+  return [
+    ...STATIC,
+    ...claims,
+    ...claims.map((c) => ({ ...c, path: `embed/${c.path}`, hidden: true })),
+    ...site.events.map((e) => plain(`events/${e.event_id}`, `${eventHeadline(e)}, ${e.date}`, `What each claim about this kind of news shows for ${e.date}.`)),
+  ];
+}
+
+/** The browser-tab title for an address inside the site, or the site's name. */
+export function titleFor(site: SiteData, pathname: string): string {
+  const path = pathname.replace(/^\/|\/$/g, "");
+  return sitePages(site).find((p) => p.path === path)?.title ?? NAME;
+}

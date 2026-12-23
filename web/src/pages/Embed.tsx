@@ -5,6 +5,7 @@ import { Ready } from "../components/Ready";
 import { StatusBadge } from "../components/StatusBadge";
 import { findClaim } from "../lib/data";
 import { intervalText, resultStat, scoreboardRow } from "../lib/format";
+import { pageUrl } from "../lib/site";
 
 /**
  * A compact claim card with no site chrome, meant to be framed on other pages. It is read-only,
@@ -21,7 +22,7 @@ export default function EmbedClaim() {
           const c = item.claim;
           const row = scoreboardRow(site.scoreboard.claims, c.id);
           const b = item.backtest;
-          const full = `${window.location.origin}${window.location.pathname}#/claims/${c.id}`;
+          const full = pageUrl(`claims/${c.id}`);
           return (
             <article className="bg-surface p-5" data-testid="embed-card">
               <div className="mb-2 flex flex-wrap items-center gap-2">

@@ -32,7 +32,7 @@ test("label headlines blind and download exactly the file the engine reads", asy
   page.on("console", (m) => {
     if (/content security policy|refused to/i.test(m.text())) csp.push(m.text());
   });
-  await page.goto("/#/label");
+  await page.goto("/label");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Help measure the labeler");
   const download = page.getByRole("button", { name: "Download gold.jsonl" });
   await expect(download).toBeDisabled();
@@ -62,7 +62,7 @@ test("label headlines blind and download exactly the file the engine reads", asy
 });
 
 test("the labeling page with headlines has no WCAG A/AA violations", async ({ page }) => {
-  await page.goto("/#/label");
+  await page.goto("/label");
   await expect(page.getByRole("listitem").first()).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
@@ -77,7 +77,7 @@ test("with nothing to label yet, the page says so instead of showing an empty sp
     site.labeling.candidates = [];
     await route.fulfill({ response: res, json: site });
   });
-  await page.goto("/#/label");
+  await page.goto("/label");
   const msg = page.getByText("No headlines to label right now.", { exact: false });
   await expect(msg).toBeVisible();
   // Nothing may sit on top of it.
@@ -98,7 +98,7 @@ test("with only 'none of the above' labels, no accuracy number is shown", async 
     };
     await route.fulfill({ response: res, json: site });
   });
-  await page.goto("/#/label");
+  await page.goto("/label");
   const note = page.getByTestId("accuracy-not-measurable");
   await expect(note).toContainText("Not measurable yet");
   await expect(note).toContainText("100%");

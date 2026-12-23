@@ -117,7 +117,7 @@ Details and references: [docs/methodology.md](docs/methodology.md).
 
 Git is the database, Python is the engine, and the site is a static build that reads the engine's
 output. There is no server and no secret in the browser. The site's
-[Architecture tab](https://mcmuf.github.io/Spillover/#/architecture) walks through each part.
+[Architecture tab](https://mcmuf.github.io/Spillover/architecture/) walks through each part.
 
 ```mermaid
 flowchart LR

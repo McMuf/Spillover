@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { asset } from "./site";
 import type { SiteClaim, SiteData, SiteEvent } from "../generated/site";
 
 type State =
@@ -13,7 +14,7 @@ function parseSite(data: SiteData, url: string): SiteData {
   return data;
 }
 
-export async function loadSite(url = "./data/site.json"): Promise<SiteData> {
+export async function loadSite(url = asset("data/site.json")): Promise<SiteData> {
   const res = await fetch(url);
   if (!res.ok) {
     throw new Error(`Could not load ${url} (HTTP ${res.status}). Run \`uv run spillover export-site\` first.`);
@@ -24,12 +25,19 @@ export async function loadSite(url = "./data/site.json"): Promise<SiteData> {
 /** How often an open page checks for newer site data (new events, predictions, headlines). */
 export const REFRESH_MS = 5 * 60 * 1000;
 
-export function SiteProvider({ children, refreshMs = REFRESH_MS }: { children: ReactNode; refreshMs?: number }) {
-  const [state, setState] = useState<State>({ phase: "loading" });
+interface ProviderProps {
+  children: ReactNode;
+  refreshMs?: number;
+  /** Site data that has already been loaded; without it the provider loads it. */
+  initial?: SiteData;
+}
+
+export function SiteProvider({ children, refreshMs = REFRESH_MS, initial }: ProviderProps) {
+  const [state, setState] = useState<State>(initial ? { phase: "ready", site: initial } : { phase: "loading" });
   useEffect(() => {
     let live = true;
-    let last = "";
-    loadSite().then(
+    let last = initial ? JSON.stringify(initial) : "";
+    if (!initial) loadSite().then(
       (site) => {
         if (!live) return;
         last = JSON.stringify(site);
@@ -42,7 +50,7 @@ export function SiteProvider({ children, refreshMs = REFRESH_MS }: { children: R
     const tick = async () => {
       if (document.visibilityState !== "visible" || !last) return;
       try {
-        const res = await fetch(`./data/site.json?t=${Date.now()}`, { cache: "no-store" });
+        const res = await fetch(`${asset("data/site.json")}?t=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) return;
         const text = await res.text();
         const site = parseSite(JSON.parse(text) as SiteData, "site.json");
@@ -60,7 +68,7 @@ export function SiteProvider({ children, refreshMs = REFRESH_MS }: { children: R
       live = false;
       window.clearInterval(id);
     };
-  }, [refreshMs]);
+  }, [refreshMs, initial]);
   return <SiteContext.Provider value={state}>{children}</SiteContext.Provider>;
 }
 

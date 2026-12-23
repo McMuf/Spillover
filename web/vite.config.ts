@@ -20,10 +20,10 @@ const CSP = [
   "object-src 'none'",
 ].join("; ");
 
-// Relative base + hash routing: the built site works from any path (GitHub Pages project site,
-// a local preview, or a file server) with no server rewrite rules.
+// Every page has its own file (see scripts/prerender.mjs), so files are linked from the site's root.
+// SITE_URL is the published address, for example https://owner.github.io/Spillover/. Unset: local.
 export default defineConfig({
-  base: "./",
+  base: process.env.SITE_URL ? new URL(process.env.SITE_URL).pathname : "/",
   plugins: [
     react(),
     tailwindcss(),

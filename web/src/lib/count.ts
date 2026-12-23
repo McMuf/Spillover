@@ -23,9 +23,6 @@ function send(code: string, query: Record<string, string>): void {
   new Image().src = address.href;
 }
 
-/** The day visits began to be counted. */
-export const COUNTED_SINCE = "2026-12-23";
-
 /** Count one page view. Only the page's path and title are sent, never what follows a "?". */
 export function countView(path: string, title: string, code = COUNTER): void {
   send(code, { p: path, t: title });
@@ -37,25 +34,6 @@ export function countView(path: string, title: string, code = COUNTER): void {
  */
 export function countVisit(code = COUNTER): void {
   send(code, { p: VISIT, e: "true" });
-}
-
-/**
- * How many visits so far, as GoatCounter writes it ("1,234"), or null when it cannot be had: counting is off,
- * the public count is switched off in GoatCounter's settings, or the reply is not a number. Before the first
- * visit GoatCounter answers "not found" with a count of 0. The answer may be up to four hours old; the hour in
- * the address, which GoatCounter ignores, keeps an old refusal from being repeated for longer than that hour.
- */
-export async function visitTotal(code = COUNTER, now = Date.now()): Promise<string | null> {
-  if (!code) return null;
-  try {
-    const hour = Math.floor(now / 3_600_000);
-    const res = await fetch(`https://${code}.goatcounter.com/counter/${VISIT}.json?start=${COUNTED_SINCE}&hour=${hour}`);
-    if (!res.ok && res.status !== 404) return null;
-    const { count } = (await res.json()) as { count?: unknown };
-    return typeof count === "string" && /^\d[\d\s.,'’]*$/.test(count) ? count.trim() : null;
-  } catch {
-    return null;
-  }
 }
 
 interface Seen {

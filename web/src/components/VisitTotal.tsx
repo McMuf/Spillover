@@ -1,17 +1,6 @@
-import { useEffect, useState } from "react";
-import { COUNTER, visitTotal } from "../lib/count";
-
-/** "Site visits: 1,234". Nothing at all when the total cannot be had. */
-export function VisitTotal({ code = COUNTER }: { code?: string }) {
-  const [total, setTotal] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    void visitTotal(code).then((t) => live && setTotal(t));
-    return () => {
-      live = false;
-    };
-  }, [code]);
-  if (!total) return null;
+/** "Site visits: 1,234", written into the page when the site is built. Nothing when the total is not known. */
+export function VisitTotal({ total = __VISITS__ }: { total?: string | null }) {
+  if (total === null) return null;
   return (
     <p className="text-base text-on-backdrop">
       <strong>

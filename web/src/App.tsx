@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { Moved } from "./components/Moved";
 import { Shell } from "./components/Shell";
 import type { SiteData } from "./generated/site";
 import { SiteProvider } from "./lib/data";
@@ -9,7 +10,7 @@ import ClaimPage from "./pages/Claim";
 import ComparePage from "./pages/Compare";
 import EmbedClaim from "./pages/Embed";
 import EventPage from "./pages/Event";
-import ExplorePage from "./pages/Explore";
+import BrowsePage from "./pages/Browse";
 import LabelPage from "./pages/Label";
 import ClaimsFeed from "./pages/ClaimsFeed";
 import CommunityPage from "./pages/Community";
@@ -41,7 +42,8 @@ export default function App({ initial }: { initial?: SiteData }) {
               <Route path="claims/:id" element={<ClaimPage />} />
               <Route path="after" element={<ComparePage />} />
               <Route path="after/:report/:market" element={<LookupPage />} />
-              <Route path="explore" element={<ExplorePage />} />
+              <Route path="browse" element={<BrowsePage />} />
+              <Route path="explore" element={<Moved to="/browse" />} />
               <Route path="news" element={<NewsPage />} />
               <Route path="questions" element={<QuestionsPage />} />
               <Route path="people" element={<PeoplePage />} />

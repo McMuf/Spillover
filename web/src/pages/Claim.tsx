@@ -565,7 +565,7 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
   return (
     <div>
       <div className="mb-6">
-        <BackButton to="/explore" label="Back to all claims" />
+        <BackButton to="/browse" label="Back to all claims" />
       </div>
 
       <header className="mb-8 max-w-4xl">
@@ -697,7 +697,7 @@ export default function ClaimPage() {
           <ClaimBody item={item} site={site} />
         ) : (
           <p>
-            No claim named <code className="font-mono">{id}</code>. <Link className="text-accent underline" to="/explore">Back to all claims</Link>.
+            No claim named <code className="font-mono">{id}</code>. <Link className="text-accent underline" to="/browse">Back to all claims</Link>.
           </p>
         );
       }}

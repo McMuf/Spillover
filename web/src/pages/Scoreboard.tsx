@@ -66,7 +66,7 @@ function Board({ site }: { site: SiteData }) {
         {sb.claims.length === 0 ? (
           <p className="border border-dashed border-line p-4 text-sm text-muted">
             No claims are registered yet, so there is no forward evidence to score. Draft claims are on the{" "}
-            <Link className="underline" to="/explore">claims page</Link> with backtest-only results.
+            <Link className="underline" to="/browse">claims page</Link> with backtest-only results.
           </p>
         ) : (
           <div tabIndex={0} role="region" aria-label="Scoreboard by claim (scrollable)" className="overflow-x-auto bg-surface">

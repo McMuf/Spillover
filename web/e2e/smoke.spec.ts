@@ -257,3 +257,41 @@ test("an address with no page of its own says so inside the site", async ({ page
   await expect(page.getByRole("link", { name: "Spillover" }).first()).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
+
+test("browse groups claims by topic, filters from the address, and hides control tests until asked", async ({ page }) => {
+  await page.goto("/explore?market=SPX"); // the old address keeps its filters
+  await expect(page).toHaveURL(/\/browse\?market=SPX$/);
+  const cards = page.getByTestId("claim-card");
+  await expect(cards.first()).toContainText("When the Fed announces rates, the S&P 500 should move more than usual within 2 trading days");
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page).toHaveURL(/\/browse$/);
+  await expect(page.getByRole("heading", { level: 2, name: "Fed & Macro" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Control test" })).toHaveCount(0);
+  const before = await cards.count();
+
+  await page.getByRole("switch", { name: "Show control tests" }).click();
+  await expect(page).toHaveURL(/control=1/);
+  await expect(page.getByRole("heading", { level: 2, name: "Control test" })).toBeVisible();
+  expect(await cards.count()).toBeGreaterThan(before);
+  await page.getByRole("switch", { name: "Show control tests" }).click();
+  await expect(page).toHaveURL(/\/browse$/);
+
+  await page.getByLabel("Topic").selectOption("Fed & Macro");
+  await expect(page).toHaveURL(/topic=Fed/);
+  await page.reload();
+  await expect(page.getByLabel("Topic")).toHaveValue("Fed & Macro");
+  // Searching keeps the filters; the whole card opens the claim.
+  await page.getByRole("searchbox", { name: "Search claims" }).first().fill("jobs");
+  await expect(page).toHaveURL(/topic=Fed.*q=jobs/);
+  await cards.first().click();
+  await expect(page).toHaveURL(/\/claims\/clm_jobs/);
+});
+
+for (const width of [390, 1440]) {
+  test(`browse fits at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/browse?control=1");
+    await expect(page.getByTestId("claim-card").first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}

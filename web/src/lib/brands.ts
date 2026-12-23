@@ -36,7 +36,7 @@ export const NAME_BY_SYMBOL: Readonly<Record<string, string>> = {
   WFC: "Wells Fargo", BAC: "Bank of America", GS: "Goldman Sachs", BTC: "Bitcoin", ETH: "Ethereum",
   MSFT: "Microsoft", AMZN: "Amazon", ORCL: "Oracle", CRM: "Salesforce", FED: "Federal Reserve",
   BLS: "Bureau of Labor Statistics", USD: "US dollar (broad index)", USDJPY: "Dollar–yen rate",
-  WTI: "WTI crude oil",
+  WTI: "WTI crude oil", CRWD: "CrowdStrike", ZS: "Zscaler", PANW: "Palo Alto Networks",
 };
 
 export function brandFor(symbol: string): SimpleIcon | undefined {

@@ -27,7 +27,7 @@ function TopTabs() {
   const tabs = [
     { to: "/claims", label: "Feed", end: true },
     { to: "/news", label: "News", end: false },
-    { to: "/explore", label: "Markets", end: false },
+    { to: "/browse", label: "Markets", end: false },
   ];
   return (
     <nav aria-label="Home sections" className="grid grid-cols-3 border-b border-line">
@@ -145,7 +145,7 @@ function Markets({ site }: { site: SiteData }) {
         <h2 id="markets-h" className="text-[17px] font-bold">
           Markets
         </h2>
-        <Link to="/explore" className="text-sm text-muted hover:text-fg">
+        <Link to="/browse" className="text-sm text-muted hover:text-fg">
           See all
         </Link>
       </div>

@@ -3,7 +3,6 @@ import { NAME_BY_SYMBOL } from "./brands";
 import { scoreboardRow } from "./format";
 import { claimPath } from "./paths";
 import { eventLabel, shortName } from "./plain";
-import { nextEventDate } from "./ranking";
 
 /** The words and counts on a claim card. Fixed rules from the engine's numbers; no AI writes them. */
 
@@ -114,4 +113,8 @@ export function shortDate(iso: string): string {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 }
 
-export const nextDate = (item: SiteClaim, site: SiteData): string | null => nextEventDate(site).get(item.claim.id) ?? null;
+/** The claim's next scheduled event, from the calendar of upcoming events. */
+export function nextDate(item: SiteClaim, site: SiteData): string | null {
+  const dates = site.upcoming.filter((u) => u.claim_ids.includes(item.claim.id)).map((u) => u.date);
+  return dates.sort()[0] ?? null;
+}

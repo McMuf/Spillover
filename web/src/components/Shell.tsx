@@ -14,7 +14,7 @@ import { VisitTotal } from "./VisitTotal";
 const NAV: { to: string; label: string; end: boolean; icon: IconName }[] = [
   { to: "/", label: "Home", end: true, icon: "home" },
   { to: "/after", label: "Compare", end: false, icon: "scoreboard" },
-  { to: "/explore", label: "Browse claims", end: false, icon: "explore" },
+  { to: "/browse", label: "Browse claims", end: false, icon: "explore" },
   { to: "/news", label: "News", end: false, icon: "news" },
   { to: "/method", label: "How it works", end: false, icon: "method" },
 ];
@@ -69,7 +69,7 @@ export function Shell() {
   }, [site, pathname]);
   const repo = site?.meta.repo ?? "McMuf/Spillover";
   // Listing and claim pages use the full width; reading pages stay at a readable measure.
-  const wide = ["/", "/claims", "/explore", "/news", "/questions", "/scoreboard", "/method", "/architecture"].includes(pathname) || pathname.startsWith("/claims/") || pathname.startsWith("/after");
+  const wide = ["/", "/claims", "/browse", "/news", "/questions", "/scoreboard", "/method", "/architecture"].includes(pathname) || pathname.startsWith("/claims/") || pathname.startsWith("/after");
   // Only pages that have a Lab view offer the switch.
   const hasLab = pathname.startsWith("/after");
 
@@ -89,10 +89,14 @@ export function Shell() {
       <input
         ref={searchRef}
         type="search"
-        value={pathname === "/explore" ? (params.get("q") ?? "") : ""}
+        value={pathname === "/browse" ? (params.get("q") ?? "") : ""}
         onChange={(e) => {
           const q = e.target.value;
-          void navigate(q ? `/explore?q=${encodeURIComponent(q)}` : "/explore", { replace: pathname === "/explore" });
+          // On Browse, searching narrows what the filters already show.
+          const next = new URLSearchParams(pathname === "/browse" ? params : undefined);
+          if (q) next.set("q", q);
+          else next.delete("q");
+          void navigate({ pathname: "/browse", search: next.toString() }, { replace: pathname === "/browse" });
         }}
         placeholder="Search claims, markets or kinds of news"
         className="w-full bg-surface py-2.5 pl-11 pr-10 text-sm text-fg placeholder:text-muted focus:bg-bg"
@@ -212,7 +216,7 @@ export function Shell() {
                   {topics.map(([topic, n]) => (
                     <li key={topic}>
                       <Link
-                        to={`/explore?topic=${encodeURIComponent(topic)}`}
+                        to={`/browse?topic=${encodeURIComponent(topic)}`}
                         className="flex items-center justify-between gap-3 px-3 py-2 text-sm text-muted hover:bg-surface hover:text-fg"
                       >
                         <span className="flex items-center gap-3">

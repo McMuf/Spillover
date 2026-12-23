@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useRef } from "react";
 import type { SiteData } from "../generated/site";
+import { COUNTER, countView } from "../lib/count";
 import { useSiteState } from "../lib/data";
 import { titleFor } from "../lib/pages";
 import { categoryOf, liveClaims, TOPIC_ICON } from "../lib/plain";
@@ -33,6 +34,7 @@ export function Shell() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const searchRef = useRef<HTMLInputElement>(null);
+  const counted = useRef<string | null>(null);
   const { lab, setLab } = useView();
 
   useEffect(() => {
@@ -55,7 +57,13 @@ export function Shell() {
 
   const site = state.phase === "ready" ? state.site : null;
   useEffect(() => {
-    if (site) document.title = titleFor(site, pathname);
+    if (!site) return;
+    document.title = titleFor(site, pathname);
+    // Once per page opened: a data refresh on an open page is not another view.
+    if (counted.current !== pathname) {
+      counted.current = pathname;
+      countView(pathname, document.title);
+    }
   }, [site, pathname]);
   const repo = site?.meta.repo ?? "McMuf/Spillover";
   // Listing and claim pages use the full width; reading pages stay at a readable measure.
@@ -265,6 +273,16 @@ export function Shell() {
             </a>
             .
           </p>
+          {COUNTER && (
+            <p>
+              Visits are counted without cookies by{" "}
+              <a className="underline hover:text-on-backdrop" href="https://www.goatcounter.com/help/privacy" rel="noopener noreferrer">
+                GoatCounter
+              </a>
+              . Your browser also remembers whether you have looked something up before, so we can count how many people come back. Only the
+              count is sent.
+            </p>
+          )}
           <p>Build {__COMMIT__}</p>
         </div>
       </footer>

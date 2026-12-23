@@ -1,7 +1,7 @@
 import type { Lookup, SiteData } from "../generated/site";
 import { findLookup } from "./lookup";
 
-/** The lookup pages someone opened last. Kept in this browser only; nothing is ever sent anywhere. */
+/** The lookup pages someone opened last. The list stays in this browser and is never sent. */
 const KEY = "spillover-recent";
 const KEEP = 4;
 

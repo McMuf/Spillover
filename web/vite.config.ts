@@ -22,6 +22,10 @@ const CSP = [
 
 // Every page has its own file (see scripts/prerender.mjs), so files are linked from the site's root.
 // SITE_URL is the published address, for example https://owner.github.io/Spillover/. Unset: local.
+// GOATCOUNTER_CODE is the "mysite" of mysite.goatcounter.com. Unset: no visits are counted.
+const COUNTER = process.env.GOATCOUNTER_CODE ?? "";
+if (!/^[a-z0-9-]*$/.test(COUNTER)) throw new Error("GOATCOUNTER_CODE is only the site code, such as mysite");
+
 export default defineConfig({
   base: process.env.SITE_URL ? new URL(process.env.SITE_URL).pathname : "/",
   plugins: [
@@ -35,6 +39,7 @@ export default defineConfig({
     },
   ],
   define: {
+    __COUNTER__: JSON.stringify(COUNTER),
     __COMMIT__: JSON.stringify((process.env.GITHUB_SHA ?? "dev").slice(0, 7)),
   },
   server: { port: 5173, strictPort: true },

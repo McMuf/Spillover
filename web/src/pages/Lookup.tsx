@@ -5,6 +5,7 @@ import { Remind } from "../components/Remind";
 import { ReportStrip } from "../components/ReportStrip";
 import { SectionHead } from "../components/ui";
 import type { Lookup, SiteData } from "../generated/site";
+import { countLookup } from "../lib/count";
 import { findClaim } from "../lib/data";
 import { intervalText, pct, rankPct } from "../lib/format";
 import { answer, findLookup, isBigger, isCounted, longDate, lookupPath, marketName, question, reportName, sharedWith, upAndDown, verdict } from "../lib/lookup";
@@ -136,7 +137,10 @@ function Lab({ lookup: l, site }: { lookup: Lookup; site: SiteData }) {
 
 function LookupBody({ site, lookup: l }: { site: SiteData; lookup: Lookup }) {
   const { lab } = useView();
-  useEffect(() => remember(l), [l]);
+  useEffect(() => {
+    remember(l);
+    countLookup(l);
+  }, [l]);
   const v = verdict(l, site.lookups.length);
   const dir = upAndDown(l);
   const claims = l.claim_ids.map((id) => findClaim(site, id)).filter((c) => c !== undefined);

@@ -51,7 +51,7 @@ function ExploreBody({ site }: { site: SiteData }) {
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
-          <h1 className="text-3xl font-extrabold tracking-tight">Explore</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">Browse claims</h1>
           <StatRow
             label="Explore totals"
             items={[

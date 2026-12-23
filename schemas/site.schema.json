@@ -1665,6 +1665,217 @@
       "title": "LiveHeadline",
       "type": "object"
     },
+    "Lookup": {
+      "additionalProperties": false,
+      "description": "What a market did after every past report of one kind. History only, never graded.",
+      "properties": {
+        "ci_hi": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ci Hi"
+        },
+        "ci_lo": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ci Lo"
+        },
+        "claim_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Claim Ids",
+          "type": "array"
+        },
+        "event_type": {
+          "title": "Event Type",
+          "type": "string"
+        },
+        "events": {
+          "items": {
+            "$ref": "#/$defs/LookupEvent"
+          },
+          "title": "Events",
+          "type": "array"
+        },
+        "market": {
+          "title": "Market",
+          "type": "string"
+        },
+        "mean": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean"
+        },
+        "n_bigger": {
+          "title": "N Bigger",
+          "type": "integer"
+        },
+        "n_counted": {
+          "title": "N Counted",
+          "type": "integer"
+        },
+        "n_no_history": {
+          "title": "N No History",
+          "type": "integer"
+        },
+        "n_ordinary": {
+          "title": "N Ordinary",
+          "type": "integer"
+        },
+        "n_up": {
+          "title": "N Up",
+          "type": "integer"
+        },
+        "next_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Date"
+        },
+        "ordinary_up": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ordinary Up"
+        },
+        "p_value": {
+          "title": "P Value",
+          "type": "number"
+        },
+        "q_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Q Value"
+        },
+        "report": {
+          "title": "Report",
+          "type": "string"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "verdict": {
+          "enum": [
+            "bigger",
+            "smaller",
+            "too_close",
+            "too_few"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "window_days": {
+          "title": "Window Days",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "report",
+        "market",
+        "event_type",
+        "symbol",
+        "window_days",
+        "n_counted",
+        "n_bigger",
+        "n_up",
+        "ordinary_up",
+        "n_ordinary",
+        "mean",
+        "ci_lo",
+        "ci_hi",
+        "p_value",
+        "q_value",
+        "verdict",
+        "n_no_history",
+        "next_date",
+        "events",
+        "claim_ids"
+      ],
+      "title": "Lookup",
+      "type": "object"
+    },
+    "LookupEvent": {
+      "additionalProperties": false,
+      "description": "One past report on a lookup page.",
+      "properties": {
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "event_id": {
+          "title": "Event Id",
+          "type": "string"
+        },
+        "move": {
+          "title": "Move",
+          "type": "number"
+        },
+        "shared_with": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Shared With",
+          "type": "array"
+        },
+        "size_rank": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Size Rank"
+        }
+      },
+      "required": [
+        "event_id",
+        "date",
+        "move",
+        "size_rank",
+        "shared_with"
+      ],
+      "title": "LookupEvent",
+      "type": "object"
+    },
     "NewsSource": {
       "additionalProperties": false,
       "description": "Where a story was reported. Spillover links to sources; it never copies articles.",
@@ -2823,6 +3034,13 @@
     "labeling": {
       "$ref": "#/$defs/Labeling"
     },
+    "lookups": {
+      "items": {
+        "$ref": "#/$defs/Lookup"
+      },
+      "title": "Lookups",
+      "type": "array"
+    },
     "meta": {
       "$ref": "#/$defs/SiteMeta"
     },
@@ -2876,7 +3094,8 @@
     "headlines",
     "community",
     "icons",
-    "relations"
+    "relations",
+    "lookups"
   ],
   "title": "Spillover site data",
   "type": "object"

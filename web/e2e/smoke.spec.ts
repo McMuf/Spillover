@@ -16,7 +16,7 @@ test("loads the site, opens a claim and reads its chain", async ({ page }) => {
     if (/content security policy|refused to (load|apply|execute|connect)/i.test(m.text())) errors.push(m.text());
   });
 
-  await page.goto("/");
+  await page.goto("/claims");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Spillover");
   await expect(page.getByTestId("synthetic-banner")).toBeVisible();
   // The ledger numbers live claims in the order they were frozen.
@@ -25,7 +25,7 @@ test("loads the site, opens a claim and reads its chain", async ({ page }) => {
 
 
   await page.getByRole("link", { name: /Fed rate decisions make the S&P 500 swing/ }).first().click();
-  await expect(page).toHaveURL(/#\/claims\/clm_fomc_abs_move_spx_v\d+$/);
+  await expect(page).toHaveURL(/\/claims\/clm_fomc_abs_move_spx_v\d+$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("S&P 500");
   await expect(page.getByText(/On FOMC decision days, the S&P 500/).first()).toBeVisible();
   // The claim reads as a labeled chain: every step names its role in plain words, so no legend is needed.
@@ -64,7 +64,7 @@ test("loads the site, opens a claim and reads its chain", async ({ page }) => {
 });
 
 test("submit form validates live and the scoreboard states what is missing", async ({ page }) => {
-  await page.goto("/#/submit");
+  await page.goto("/submit");
   await expect(page.getByRole("status").filter({ hasText: /placeholder|must|REPLACE_ME/i })).toBeVisible();
 
   await page.getByLabel(/Your idea/).fill("After a headline, the stock falls by more than the market explains.");
@@ -90,7 +90,7 @@ test("submit form validates live and the scoreboard states what is missing", asy
   };
   const registered = site.scoreboard.claims.length;
   expect(registered).toBeGreaterThanOrEqual(3);
-  await page.goto("/#/scoreboard");
+  await page.goto("/scoreboard");
   const table = page.getByRole("table", { name: "Scoreboard by claim" });
   await expect(table).toBeVisible();
   await expect(table.getByRole("row")).toHaveCount(registered + 1); // + header
@@ -101,7 +101,7 @@ test("submit form validates live and the scoreboard states what is missing", asy
 
 test("the claim form guides a one-off idea and fits a phone screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/#/submit");
+  await page.goto("/submit");
   await expect(page.getByRole("heading", { name: "From a news story to a claim" })).toBeVisible();
   await page.getByLabel(/Your idea/).fill("All flights were grounded today, so airline stocks will fall.");
   await expect(page.getByText(/sounds like one specific event/)).toBeVisible();
@@ -114,8 +114,8 @@ test("the claim form guides a one-off idea and fits a phone screen", async ({ pa
 });
 
 test("news opens a story with its four tabs, and an untested kind of event leads to the claim form", async ({ page }) => {
-  await page.goto("/#/feed"); // the old address still works
-  await expect(page).toHaveURL(/#\/news$/);
+  await page.goto("/feed"); // the old address still works
+  await expect(page).toHaveURL(/\/news$/);
   await expect(page.getByRole("heading", { level: 1, name: "News" })).toBeVisible();
   await page.getByRole("button", { name: /On the record/ }).click();
   await page.getByRole("main").getByRole("listitem").getByRole("link").first().click();
@@ -145,7 +145,7 @@ test("a story with no claim offers to start one with its event type chosen", asy
     ];
     await route.fulfill({ response: res, json: site });
   });
-  await page.goto("/#/events/cyber_incident_2026-11-17_ab12cd34");
+  await page.goto("/events/cyber_incident_2026-11-17_ab12cd34");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Acme Air Inc/);
   await page.getByRole("tab", { name: "Market implications" }).click();
   await page.getByRole("link", { name: "Write a claim about events like this" }).click();
@@ -163,7 +163,7 @@ test("latest headlines link out safely, tag testable ones, and switch to the rec
     ];
     await route.fulfill({ response: res, json: site });
   });
-  await page.goto("/#/news");
+  await page.goto("/news");
   const first = page.getByRole("link", { name: /SEC charges Coinbase/ });
   await expect(first).toHaveAttribute("href", "https://x.example/1");
   await expect(first).toHaveAttribute("rel", /noopener/);
@@ -176,18 +176,18 @@ test("latest headlines link out safely, tag testable ones, and switch to the rec
 });
 
 test("a claim's author links to a profile with their claims and track record", async ({ page }) => {
-  await page.goto("/#/claims/clm_fomc_abs_move_spx_v1");
+  await page.goto("/claims/clm_fomc_abs_move_spx_v1");
   await page.getByRole("link", { name: "McMuf" }).first().click();
-  await expect(page).toHaveURL(/#\/people\/McMuf$/);
+  await expect(page).toHaveURL(/\/people\/McMuf$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("McMuf");
   await expect(page.getByRole("heading", { name: "Track record" })).toBeVisible();
   await expect(page.getByText("No verdicts yet.", { exact: false })).toBeVisible();
-  await page.goto("/#/people/no-such-person");
+  await page.goto("/people/no-such-person");
   await expect(page.getByText(/has anything on the record/)).toBeVisible();
 });
 
 test("a swing-size claim says its direction in words, and is grey when too close to call", async ({ page }) => {
-  await page.goto("/#/claims/clm_fomc_abs_move_spx_v1");
+  await page.goto("/claims/clm_fomc_abs_move_spx_v1");
   const summary = page.getByRole("complementary", { name: "Claim summary" });
   await expect(summary.getByText(/(bigger|smaller) swing than usual|Too close to call/)).toBeVisible();
   const big = summary.getByTestId("claim-number");
@@ -196,7 +196,7 @@ test("a swing-size claim says its direction in words, and is grey when too close
 });
 
 test("the Questions page drafts a question and hands it to GitHub, posting nothing itself", async ({ page }) => {
-  await page.goto("/#/questions");
+  await page.goto("/questions");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Questions");
   await page.getByRole("button", { name: "Do airline stocks fall after a big outage?" }).click();
   const go = page.getByRole("link", { name: /Continue on GitHub/ });
@@ -204,25 +204,56 @@ test("the Questions page drafts a question and hands it to GitHub, posting nothi
   expect(href.origin + href.pathname).toMatch(/^https:\/\/github\.com\/McMuf\/Spillover\/discussions\/new/);
   expect(href.searchParams.get("title")).toBe("Do airline stocks fall after a big outage?");
   await expect(go).toHaveAttribute("rel", /noopener/);
-  // The sidebar menu links here.
+  // Not in the menus: reached from the footer's Community page.
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Questions" }).first()).toHaveAttribute("href", "#/questions");
+  await expect(page.getByRole("navigation").getByRole("link", { name: "Questions" })).toHaveCount(0);
+  await page.getByRole("contentinfo").getByRole("link", { name: "Community" }).click();
+  await expect(page.getByRole("main").getByRole("link", { name: /^Questions/ })).toHaveAttribute("href", "/questions");
 });
 
 
 test("a counter-claim starts from the claim it answers, with the opposite direction", async ({ page }) => {
-  await page.goto("/#/claims/clm_fomc_nasdaq_beyond_spx_v2");
+  await page.goto("/claims/clm_fomc_nasdaq_beyond_spx_v2");
   await page.getByRole("tab", { name: /Opposite sides/ }).click();
   await page.getByRole("link", { name: "Write a counter-claim" }).click();
-  await expect(page).toHaveURL(/#\/submit\?counter=clm_fomc_nasdaq_beyond_spx_v2/);
+  await expect(page).toHaveURL(/\/submit\?counter=clm_fomc_nasdaq_beyond_spx_v2/);
   await expect(page.getByRole("note").filter({ hasText: "counter-claim" })).toBeVisible();
   await page.getByText("See the claim file").click();
   await expect(page.getByTestId("yaml-preview")).toContainText("responds_to: {claim: clm_fomc_nasdaq_beyond_spx_v2, stance: counter}");
 });
 
 test("a vague question gets guardrails, not a verdict", async ({ page }) => {
-  await page.goto("/#/submit");
+  await page.goto("/submit");
   await page.getByLabel(/Your idea/).fill("Will the war in Iran lower oil prices?");
   await expect(page.getByText(/reads as a question/)).toBeVisible();
   await expect(page.getByText(/not by an AI/)).toBeVisible();
+});
+
+test("a claim's address has its own title, description and share image before any script runs", async ({ page }) => {
+  const res = await page.request.get("/claims/clm_fomc_abs_move_spx_v2/");
+  const html = await res.text();
+  expect(html).toMatch(/<title>Testing: Fed rate decisions make the S&amp;P 500 swing more than usual \| Spillover<\/title>/);
+  expect(html).toMatch(/<meta property="og:description" content="On \d+ past events/);
+  const image = /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1] ?? "";
+  const png = await page.request.get(new URL(image).pathname);
+  expect(png.headers()["content-type"]).toBe("image/png");
+  expect((await png.body()).length).toBeGreaterThan(5_000);
+});
+
+test("links from before the site had real addresses still open the right page", async ({ page }) => {
+  await page.goto("/#/claims/clm_fomc_abs_move_spx_v1");
+  await expect(page).toHaveURL(/\/claims\/clm_fomc_abs_move_spx_v1$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("S&P 500");
+  // The same when an old link is pasted into a tab that is already open on the site.
+  await page.evaluate(() => { window.location.hash = "#/method"; });
+  await expect(page).toHaveURL(/\/method$/);
+  await expect(page).toHaveTitle("How it works | Spillover");
+  await page.goto("/#/embed/claims/clm_fomc_abs_move_spx_v1");
+  await expect(page.getByTestId("embed-card")).toBeVisible();
+});
+
+test("an address with no page of its own says so inside the site", async ({ page }) => {
+  await page.goto("/no-such-page");
+  await expect(page.getByRole("link", { name: "Spillover" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });

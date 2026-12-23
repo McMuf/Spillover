@@ -15,11 +15,11 @@ const ICONS = {
 
 describe("real icons", () => {
   it("finds an outlet's icon with or without www, and only from the site's own icon folder", () => {
-    expect(outletIcon(ICONS, "www.News.example")).toBe("icons/news.example.png");
+    expect(outletIcon(ICONS, "www.News.example")).toBe("/icons/news.example.png");
     expect(outletIcon(ICONS, "bad.example")).toBeUndefined();
     expect(outletIcon(ICONS, "unknown.example")).toBeUndefined();
-    expect(symbolIcon(ICONS, "low")).toBe("icons/lowes.com.png");
-    expect(personIcon(ICONS, "McMuf")).toBe("icons/gh-mcmuf.png");
+    expect(symbolIcon(ICONS, "low")).toBe("/icons/lowes.com.png");
+    expect(personIcon(ICONS, "McMuf")).toBe("/icons/gh-mcmuf.png");
   });
 
   it("draws nothing, never initials, for a company with no real mark", () => {

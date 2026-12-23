@@ -1,19 +1,30 @@
 # The configuration the scheduled GitHub workflows (ingest.yml, score.yml) use. No secrets here:
 # FRED_API_KEY, ALPHAVANTAGE_API_KEY, ANTHROPIC_API_KEY and SEC_CONTACT come from repository secrets.
 #
+# Every source needs `rights`: who owns it, whether results made from it may be shown on a public
+# website, and whether that website may make money. The checks fail if a source has none.
 # REVIEW BEFORE TURNING THE WORKFLOWS ON (repository variable INGEST_ENABLED=true):
-#  - FRED's S&P 500 series carries its own copyright notice from S&P. Check that you may use it
-#    this way, or replace it with a source whose terms you have read.
 #  - Only derived daily returns are used, in the runner. No price file is ever committed.
 
 [data]
 out = "data/cache"
 start = "2017-01-01"  # FRED's S&P 500 series covers the last ten years
 
+[site]
+# Ads, a paid tier, sponsorship and investment all count as commercial. Setting this to true fails
+# the checks and stops the scheduled jobs until every source below is cleared or replaced.
+commercial = false
+
 [[series]]
 symbol = "SPX"
 provider = "fred"
 id = "SP500"
+rights.owner = "S&P Dow Jones Indices LLC"
+rights.public_results = true
+rights.commercial = false
+rights.basis = "FRED label 'Copyrighted: Pre-Approval Required': without the owner's written permission, only non-commercial educational or personal use"
+rights.url = "https://fred.stlouisfed.org/legal/"
+rights.checked = 2026-12-23
 
 [[series]]
 symbol = "MKT"
@@ -27,6 +38,12 @@ of = "SPX"
 symbol = "NASDAQ"
 provider = "fred"
 id = "NASDAQCOM"
+rights.owner = "Nasdaq, Inc."
+rights.public_results = true
+rights.commercial = false
+rights.basis = "FRED label 'Copyrighted: Pre-Approval Required': without the owner's written permission, only non-commercial educational or personal use"
+rights.url = "https://fred.stlouisfed.org/legal/"
+rights.checked = 2026-12-23
 
 # Public-domain series from US government agencies ("public domain: citation requested" on FRED).
 # Source credit is shown in the site footer and the README.
@@ -34,77 +51,90 @@ id = "NASDAQCOM"
 symbol = "USD"
 provider = "fred"
 id = "DTWEXBGS"  # Nominal Broad US Dollar Index, Board of Governors of the Federal Reserve System
+rights.owner = "Board of Governors of the Federal Reserve System"
+rights.public_results = true
+rights.commercial = false
+rights.basis = "FRED label 'Public Domain: Citation Requested'. A public commercial site is not clearly covered by the FRED terms; the same numbers taken from federalreserve.gov would be"
+rights.url = "https://fred.stlouisfed.org/legal/"
+rights.checked = 2026-12-23
 
 [[series]]
 symbol = "USDJPY"
 provider = "fred"
 id = "DEXJPUS"  # Japanese yen per US dollar, Board of Governors of the Federal Reserve System
+rights.owner = "Board of Governors of the Federal Reserve System"
+rights.public_results = true
+rights.commercial = false
+rights.basis = "FRED label 'Public Domain: Citation Requested'. A public commercial site is not clearly covered by the FRED terms; the same numbers taken from federalreserve.gov would be"
+rights.url = "https://fred.stlouisfed.org/legal/"
+rights.checked = 2026-12-23
 
 # WTI crude (FRED DCOILWTICO) is left out on purpose: its spot price was negative on 2020-04-20, and a
 # return is undefined across a non-positive price. The engine refuses it rather than fake a number.
 # No claim uses oil. Add Brent (DCOILBRENTEU, positive throughout) if an oil claim is ever proposed.
 
-# --- Single stocks (Tiingo, adjusted daily closes) -------------------------------------------------
-# On: the repository secret TIINGO_API_KEY is set. Split- and dividend-adjusted daily closes from
-# Tiingo's free plan (up to 500 different tickers a month, 50 an hour, 1,000 requests a day). Every
-# scheduled run fetches each ticker once, so keep this list short: 11 tickers x about 33 runs a day
-# is about 360 requests. Only derived statistics are published, never prices. A stock that fails to
-# load is skipped, never fatal.
-
-[[series]]
-symbol = "NVDA"  # Nvidia
-provider = "tiingo"
-id = "NVDA"
-
-[[series]]
-symbol = "MU"    # Micron
-provider = "tiingo"
-id = "MU"
-
-[[series]]
-symbol = "GOOGL" # Alphabet
-provider = "tiingo"
-id = "GOOGL"
-
-[[series]]
-symbol = "AMZN"  # Amazon
-provider = "tiingo"
-id = "AMZN"
-
-[[series]]
-symbol = "MSFT"  # Microsoft
-provider = "tiingo"
-id = "MSFT"
-
-[[series]]
-symbol = "TSM"   # TSMC
-provider = "tiingo"
-id = "TSM"
-
-[[series]]
-symbol = "AMD"   # AMD
-provider = "tiingo"
-id = "AMD"
-
-[[series]]
-symbol = "AAPL"  # Apple
-provider = "tiingo"
-id = "AAPL"
-
-[[series]]
-symbol = "META"  # Meta
-provider = "tiingo"
-id = "META"
-
-[[series]]
-symbol = "DAL"   # Delta Air Lines
-provider = "tiingo"
-id = "DAL"
-
-[[series]]
-symbol = "CRWD"  # CrowdStrike (clm_acquisition_announced_crwd_up_v1)
-provider = "tiingo"
-id = "CRWD"
+# --- Single stocks (Tiingo, adjusted daily closes): PAUSED -----------------------------------------
+# Paused on 2026-12-23 over data rights. Tiingo's free plan appears to allow holding results made
+# from its data only briefly, and this project keeps and publishes them. Its paid plans appear to
+# allow that. Before turning these back on, read https://app.tiingo.com/tos/ for the plan in use and
+# add `rights` to each block. Until then clm_acquisition_announced_crwd_up_v1 cannot be graded; its
+# predictions can still be frozen, and can be graded later. Each scheduled run would fetch every
+# ticker once: 11 tickers x about 33 runs a day is about 360 requests.
+#
+# [[series]]
+# symbol = "NVDA"  # Nvidia
+# provider = "tiingo"
+# id = "NVDA"
+#
+# [[series]]
+# symbol = "MU"    # Micron
+# provider = "tiingo"
+# id = "MU"
+#
+# [[series]]
+# symbol = "GOOGL" # Alphabet
+# provider = "tiingo"
+# id = "GOOGL"
+#
+# [[series]]
+# symbol = "AMZN"  # Amazon
+# provider = "tiingo"
+# id = "AMZN"
+#
+# [[series]]
+# symbol = "MSFT"  # Microsoft
+# provider = "tiingo"
+# id = "MSFT"
+#
+# [[series]]
+# symbol = "TSM"   # TSMC
+# provider = "tiingo"
+# id = "TSM"
+#
+# [[series]]
+# symbol = "AMD"   # AMD
+# provider = "tiingo"
+# id = "AMD"
+#
+# [[series]]
+# symbol = "AAPL"  # Apple
+# provider = "tiingo"
+# id = "AAPL"
+#
+# [[series]]
+# symbol = "META"  # Meta
+# provider = "tiingo"
+# id = "META"
+#
+# [[series]]
+# symbol = "DAL"   # Delta Air Lines
+# provider = "tiingo"
+# id = "DAL"
+#
+# [[series]]
+# symbol = "CRWD"  # CrowdStrike (clm_acquisition_announced_crwd_up_v1)
+# provider = "tiingo"
+# id = "CRWD"
 
 # --- Crypto (daily closes from the minute store, every day of the week) ---------------------------
 # minutes.yml saves 1-minute Hyperliquid perpetual-futures candles to the "minute-data" release;
@@ -142,6 +172,12 @@ id = "CRWD"
 
 [[events]]
 type = "fomc"
+rights.owner = "Board of Governors of the Federal Reserve System"
+rights.public_results = true
+rights.commercial = true
+rights.basis = "Unless otherwise indicated, information on the Board's website is in the public domain and may be copied and distributed without permission"
+rights.url = "https://www.federalreserve.gov/disclaimer.htm"
+rights.checked = 2026-12-23
 
 # Scheduled US macro releases, from FRED's release calendar (same key; BLS blocks scripts).
 [[events]]
@@ -149,44 +185,129 @@ type = "fred_release"
 release_id = 10  # Consumer Price Index
 event_type = "CPI_RELEASE"
 entity = "BLS"
+rights.owner = "US Bureau of Labor Statistics, via FRED"
+rights.public_results = true
+rights.commercial = false
+rights.basis = "Release dates are facts published by a federal agency, but they are fetched through the FRED API, whose terms cover non-commercial, educational and personal use"
+rights.url = "https://fred.stlouisfed.org/legal/"
+rights.checked = 2026-12-23
 
 [[events]]
 type = "fred_release"
 release_id = 50  # Employment Situation (the jobs report)
 event_type = "JOBS_REPORT"
 entity = "BLS"
+rights.owner = "US Bureau of Labor Statistics, via FRED"
+rights.public_results = true
+rights.commercial = false
+rights.basis = "Release dates are facts published by a federal agency, but they are fetched through the FRED API, whose terms cover non-commercial, educational and personal use"
+rights.url = "https://fred.stlouisfed.org/legal/"
+rights.checked = 2026-12-23
 
 # Big technology listings (IPOs and direct listings), from a reviewed list: one row per listing,
 # each with a source. New listings are added by pull request on or before their first trading day.
 [[events]]
 type = "csv"
 path = "labels/mega_tech_ipos.csv"
+rights.owner = "Spillover contributors"
+rights.public_results = true
+rights.commercial = true
+rights.basis = "This project's own records, published under CC-BY-4.0"
+rights.url = "https://github.com/McMuf/Spillover"
+rights.checked = 2026-12-23
 
 [[events]]
 type = "store"
 path = "events"
 confirmed = "labels/confirmed.txt"
+rights.owner = "Spillover contributors"
+rights.public_results = true
+rights.commercial = true
+rights.basis = "This project's own records, published under CC-BY-4.0, made from the public-domain feeds and filings below"
+rights.url = "https://github.com/McMuf/Spillover"
+rights.checked = 2026-12-23
 
 # Pre-registered random dates for the permanent placebo claim. `spillover placebo-events` draws
 # whole future months once, in advance, and never rewrites a month (so no hindsight).
 [[events]]
 type = "placebo"
 path = "events/placebo"
+rights.owner = "Spillover contributors"
+rights.public_results = true
+rights.commercial = true
+rights.basis = "This project's own records, published under CC-BY-4.0"
+rights.url = "https://github.com/McMuf/Spillover"
+rights.checked = 2026-12-23
 
 [[headlines]]
 name = "fed-press"
 url = "https://www.federalreserve.gov/feeds/press_all.xml"
 terms = "US federal government work, public domain (17 U.S.C. 105)"
+rights.owner = "Board of Governors of the Federal Reserve System"
+rights.public_results = true
+rights.commercial = true
+rights.basis = "Unless otherwise indicated, information on the Board's website is in the public domain and may be copied and distributed without permission"
+rights.url = "https://www.federalreserve.gov/disclaimer.htm"
+rights.checked = 2026-12-23
 
 [[headlines]]
 name = "sec-press"
 url = "https://www.sec.gov/news/pressreleases.rss"
 terms = "US federal government work, public domain; SEC asks automated clients to stay under 10 requests per second and to identify themselves"
+rights.owner = "US Securities and Exchange Commission"
+rights.public_results = true
+rights.commercial = true
+rights.basis = "US federal government work, public domain (17 U.S.C. 105)"
+rights.url = "https://www.law.cornell.edu/uscode/text/17/105"
+rights.checked = 2026-12-23
 
 # Company events from SEC 8-K filings, typed by item number (no labeler). Runs only when the
 # SEC_CONTACT repository variable holds a contact email, which SEC requires of automated tools.
 [[filings]]
 terms = "US federal government work, public domain; SEC asks automated clients to declare a contact email and stay under 10 requests per second"
+rights.owner = "US Securities and Exchange Commission"
+rights.public_results = true
+rights.commercial = true
+rights.basis = "US federal government work, public domain (17 U.S.C. 105)"
+rights.url = "https://www.law.cornell.edu/uscode/text/17/105"
+rights.checked = 2026-12-23
+
+# Sources that are set up in code rather than here, listed so their rights are on record too.
+[[other_sources]]
+name = "news outlets' RSS feeds"
+rights.owner = "Each news outlet"
+rights.public_results = true
+rights.commercial = false
+rights.basis = "Public RSS feeds, titles and links only. Each outlet has its own terms and nobody has read them all, so commercial use counts as not cleared"
+rights.url = "https://github.com/McMuf/Spillover/blob/main/engine/spillover/ingest/outlet_feeds.py"
+rights.checked = 2026-12-23
+
+[[other_sources]]
+name = "GDELT headlines"
+rights.owner = "The GDELT Project"
+rights.public_results = true
+rights.commercial = true
+rights.basis = "Available for unlimited and unrestricted use for any academic, commercial, or governmental use, with a citation and a link"
+rights.url = "https://www.gdeltproject.org/about.html"
+rights.checked = 2026-12-23
+
+[[other_sources]]
+name = "Wikidata company names"
+rights.owner = "Wikidata contributors"
+rights.public_results = true
+rights.commercial = true
+rights.basis = "All structured data is under the Creative Commons CC0 License"
+rights.url = "https://www.wikidata.org/wiki/Wikidata:Licensing"
+rights.checked = 2026-12-23
+
+[[other_sources]]
+name = "Hyperliquid 1-minute candles"
+rights.owner = "Hyperliquid"
+rights.public_results = true
+rights.commercial = false
+rights.basis = "Collected but not shown on the site yet. No terms for this data have been read, so commercial use counts as not cleared"
+rights.url = "https://hyperliquid.xyz/"
+rights.checked = 2026-12-23
 
 [extractor]
 # "rules" is free: phrase rules plus the committed company list (labels/companies.json). Switch to

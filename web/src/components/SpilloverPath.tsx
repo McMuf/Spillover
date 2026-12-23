@@ -155,7 +155,10 @@ export function SpilloverPath({ item, site }: { item: SiteClaim; site: SiteData 
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 <span>
-                  {p.predictions.graded} of {p.predictions.needed} graded. {p.predictions.total - p.predictions.graded} more locked in, waiting for results. Latest:
+                  {p.predictions.counted} of {p.predictions.needed} results counted.{" "}
+                  {p.predictions.setAside > 0 &&
+                    `${p.predictions.setAside} graded but not counted, ${p.predictions.counted < p.predictions.needed ? "because its days overlap other news" : "because the claim already has its full set"}. `}
+                  {p.predictions.waiting} locked in, waiting for a result. Latest:
                 </span>
                 {p.predictions.recent.map((r) => (
                   <span

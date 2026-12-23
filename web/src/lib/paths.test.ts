@@ -45,7 +45,11 @@ describe("claim path", () => {
     const { predictions } = claimPath(c, makeSite([c]));
     expect(predictions.recent.map((r) => r.outcome)).toEqual(["hit", "miss", "open"]);
     // Progress is results, not dates already scheduled ("9 of 8 needed" once counted the latter).
-    expect(predictions).toMatchObject({ graded: 2, total: 3 });
+    expect(predictions).toMatchObject({ counted: 2, setAside: 0, waiting: 1, total: 3 });
+    // The Fed claims in December 2026: graded, but CPI came out the next day, so it does not count.
+    const site = makeSite([c]);
+    site.scoreboard.claims = [{ claim_id: "clm_x_v1", effective_events: 1 } as (typeof site.scoreboard.claims)[number]];
+    expect(claimPath(c, site).predictions).toMatchObject({ counted: 1, setAside: 1, waiting: 1 });
   });
 });
 

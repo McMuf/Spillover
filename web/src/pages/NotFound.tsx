@@ -5,7 +5,7 @@ export default function NotFound() {
     <div>
       <h1 className="text-2xl font-bold">Page not found</h1>
       <p className="mt-2 text-muted">
-        That page does not exist. <Link className="underline" to="/">Go to all claims</Link>.
+        That page does not exist. <Link className="underline" to="/">Go to the home page</Link>.
       </p>
     </div>
   );

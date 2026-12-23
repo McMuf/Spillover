@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 const CLAIM = "clm_fomc_abs_move_spx_v1";
 
 test("the embed card has no site chrome and keeps the disclaimer and the backtest label", async ({ page }) => {
-  await page.goto(`/#/embed/claims/${CLAIM}`);
+  await page.goto(`/embed/claims/${CLAIM}`);
   const card = page.getByTestId("embed-card");
   await expect(card).toBeVisible();
   await expect(card).toContainText("On FOMC decision days");
@@ -21,19 +21,19 @@ test("the embed card has no site chrome and keeps the disclaimer and the backtes
   const link = card.getByRole("link", { name: "View on Spillover" });
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");
-  await expect(link).toHaveAttribute("href", new RegExp(`#/claims/${CLAIM}$`));
+  await expect(link).toHaveAttribute("href", new RegExp(`/claims/${CLAIM}$`));
 });
 
 test("a claim that does not exist says so instead of failing", async ({ page }) => {
-  await page.goto("/#/embed/claims/clm_nope_v1");
+  await page.goto("/embed/claims/clm_nope_v1");
   await expect(page.getByText("This claim was not found.")).toBeVisible();
 });
 
 test("the snippet on the claim page really works when framed", async ({ page }) => {
-  await page.goto(`/#/claims/${CLAIM}`);
+  await page.goto(`/claims/${CLAIM}`);
   await page.getByText("Embed this claim").click();
   const snippet = await page.getByLabel("Embed code").inputValue();
-  expect(snippet).toMatch(/^<iframe src="[^"]+#\/embed\/claims\/clm_fomc_abs_move_spx_v1"/);
+  expect(snippet).toMatch(/^<iframe src="[^"]+\/embed\/claims\/clm_fomc_abs_move_spx_v1\/"/);
 
   // Paste it verbatim into a *different* page, as a blogger would. (Our own site's strict policy
   // forbids frames, so the host must be someone else's page.)
@@ -45,7 +45,7 @@ test("the snippet on the claim page really works when framed", async ({ page }) 
 });
 
 test("the method page explains the numbers", async ({ page }) => {
-  await page.goto("/#/method");
+  await page.goto("/method");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("How it works");
   await expect(page.getByRole("heading", { level: 2, name: "How the numbers are made" })).toBeVisible();
   for (const heading of ["One claim, step by step", "What the statuses mean", "What this cannot tell you", "Glossary", "Reading list"]) {
@@ -57,5 +57,5 @@ test("the method page explains the numbers", async ({ page }) => {
     await expect(legend.getByText(tag, { exact: true })).toBeVisible();
   }
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "How it works" }).click();
-  await expect(page).toHaveURL(/#\/method$/);
+  await expect(page).toHaveURL(/\/method$/);
 });

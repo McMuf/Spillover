@@ -7,7 +7,7 @@ import { BrandMark, markSvg } from "./BrandMark";
 describe("the brand mark", () => {
   it("is the same drawing in the page and in the browser tab", () => {
     expect(readFileSync(resolve(process.cwd(), "public/favicon.svg"), "utf8").trim()).toBe(markSvg());
-    expect(readFileSync(resolve(process.cwd(), "index.html"), "utf8")).toContain('href="./favicon.svg"');
+    expect(readFileSync(resolve(process.cwd(), "index.html"), "utf8")).toContain('href="/favicon.svg"');
   });
 
   it("is decorative and draws a basin, its water and the spill", () => {

@@ -1,5 +1,6 @@
 import type { SiteData } from "../generated/site";
 import { useSiteState } from "./data";
+import { asset } from "./site";
 
 /**
  * Real icons stored with the site at build time (see engine/spillover/ingest/icons.py). Nothing on
@@ -11,7 +12,7 @@ const EMPTY: Icons = { domains: {}, symbols: {}, people: {} };
 
 /** Only files in the site's own icons folder are ever used. */
 const SAFE = /^icons\/[a-z0-9._-]+\.(png|ico|jpg|gif|webp)$/;
-const safe = (path: string | undefined) => (path && SAFE.test(path) ? path : undefined);
+const safe = (path: string | undefined) => (path && SAFE.test(path) ? asset(path) : undefined);
 
 export const outletKey = (domain: string) => domain.toLowerCase().replace(/^www\./, "");
 

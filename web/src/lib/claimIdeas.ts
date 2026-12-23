@@ -11,7 +11,7 @@ import { eventLabel, shortName } from "./plain";
 export interface ClaimIdea {
   title: string;
   why: string;
-  /** Query string for #/submit. */
+  /** Query string for /submit. */
   href: string;
 }
 

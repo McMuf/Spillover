@@ -25,6 +25,23 @@ class DataSettings(_Strict):
     max_abs_return: Annotated[float, Field(gt=0, le=1)] = 0.5
 
 
+class SiteSettings(_Strict):
+    # Ads, a paid tier, sponsorship or investment all count as commercial. While this is true, the
+    # config refuses to load unless every source in use is cleared for commercial use.
+    commercial: bool = False
+
+
+class Rights(_Strict):
+    """What a source's own terms allow. Filled in by a person who read them, never guessed."""
+
+    owner: Annotated[str, Field(min_length=2)]
+    public_results: bool  # may results derived from it be shown on a free public website?
+    commercial: bool  # may that website make money? Unclear terms count as no.
+    basis: Annotated[str, Field(min_length=10)]  # the clause relied on, or why it is unclear
+    url: Annotated[str, Field(pattern=r"^https://")]
+    checked: date  # when the terms were last read
+
+
 class SeriesSpec(_Strict):
     symbol: Annotated[str, Field(pattern=r"^[A-Za-z0-9._-]+$")]
     provider: Literal["fred", "csv", "alias", "alphavantage", "tiingo", "minutes"]
@@ -33,6 +50,7 @@ class SeriesSpec(_Strict):
     id: str | None = None
     path: Path | None = None  # CSV file you exported yourself; for minutes, the store folder
     of: str | None = None  # alias: copy another symbol's returns (for example MKT = SPX)
+    rights: Rights | None = None  # an alias has the rights of the series it copies
 
     @model_validator(mode="after")
     def _fields(self) -> Self:
@@ -73,6 +91,7 @@ class EventsSpec(_Strict):
     release_id: int | None = None
     event_type: str | None = None
     entity: str | None = None
+    rights: Rights | None = None
 
     @model_validator(mode="after")
     def _fields(self) -> Self:
@@ -95,6 +114,7 @@ class FeedSpec(_Strict):
     name: Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")]
     url: Annotated[str, Field(pattern=r"^https://")]
     terms: Annotated[str, Field(min_length=3)]
+    rights: Rights | None = None
 
 
 class FilingsSpec(_Strict):
@@ -105,6 +125,14 @@ class FilingsSpec(_Strict):
     # Pages of 100 filings read per run, newest first. 5 pages is about two days of 8-Ks.
     max_pages: Annotated[int, Field(ge=1, le=20)] = 5
     terms: Annotated[str, Field(min_length=3)]
+    rights: Rights | None = None
+
+
+class OtherSource(_Strict):
+    """A source the site uses that is set up in code, listed here so its rights are on record."""
+
+    name: Annotated[str, Field(min_length=2)]
+    rights: Rights
 
 
 class ExtractorSettings(_Strict):
@@ -121,11 +149,23 @@ class ExtractorSettings(_Strict):
 
 class Config(_Strict):
     data: DataSettings = DataSettings()
+    site: SiteSettings = SiteSettings()
     series: Annotated[list[SeriesSpec], Field(min_length=1)]
     events: list[EventsSpec] = Field(default_factory=lambda: list[EventsSpec]())
     headlines: list[FeedSpec] = Field(default_factory=lambda: list[FeedSpec]())
     filings: list[FilingsSpec] = Field(default_factory=lambda: list[FilingsSpec](), max_length=1)
+    other_sources: list[OtherSource] = Field(default_factory=lambda: list[OtherSource]())
     extractor: ExtractorSettings = ExtractorSettings()
+
+    def source_rights(self) -> list[tuple[str, Rights | None]]:
+        """Every source in use with its rights (None: nobody has recorded them)."""
+        return [
+            *((f"series {s.symbol}", s.rights) for s in self.series if s.provider != "alias"),
+            *((f"events {e.event_type or e.type}", e.rights) for e in self.events),
+            *((f"headlines {h.name}", h.rights) for h in self.headlines),
+            *((f"filings {f.name}", f.rights) for f in self.filings),
+            *((o.name, o.rights) for o in self.other_sources),
+        ]
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
@@ -141,6 +181,19 @@ class Config(_Strict):
         for s in self.series:
             if s.provider == "alias" and s.of not in real:
                 raise ValueError(f"alias {s.symbol} points at '{s.of}', which is not a real series")
+        rights = self.source_rights()
+        private = [name for name, r in rights if r is not None and not r.public_results]
+        if private:
+            raise ValueError(
+                f"results from {', '.join(private)} may not be shown publicly; remove the source"
+            )
+        if self.site.commercial:
+            uncleared = [name for name, r in rights if r is None or not r.commercial]
+            if uncleared:
+                raise ValueError(
+                    "site.commercial is true, but these sources are not cleared for commercial "
+                    f"use: {', '.join(uncleared)}"
+                )
         return self
 
 

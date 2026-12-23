@@ -117,6 +117,16 @@ Test enough claims and some will look real by luck. P-values are adjusted with B
 Since rules 0.2 each claim is adjusted together with the claims that completed their fixed sample on
 or before the day it did, so a claim that finishes later can never move an earlier verdict.
 
+## Lookup pages
+
+The pages under `/after/` describe history: what a market did over the day of every past Fed decision,
+CPI report or jobs report and the next trading day. They are not claims and are never graded. Each
+report and market pairing goes through the same backtest as a "bigger move" claim, so a page and a claim
+that ask the same question share their numbers. Reports that share their days with another scheduled report are
+shown but not counted. A page says "bigger" or "smaller" only when the whole 95% range is on one side of a
+normal day and the p-value, adjusted across every pairing on the site, is below 0.05. The code is
+`engine/spillover/lookup.py`.
+
 ## Frozen predictions and what the timestamp proves
 
 When a new qualifying event appears, the engine writes a **prediction** for every registered claim it

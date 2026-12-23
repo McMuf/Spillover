@@ -10,7 +10,7 @@
   "scripts": {
     "gen": "node scripts/gen.mjs",
     "dev": "pnpm gen && vite",
-    "build": "pnpm gen && tsc --noEmit && vite build",
+    "build": "pnpm gen && tsc --noEmit && vite build && node scripts/prerender.mjs",
     "preview": "vite preview",
     "typecheck": "pnpm gen && tsc --noEmit",
     "test": "pnpm gen && vitest run",
@@ -31,7 +31,9 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
+    "@fontsource/geist": "^5.3.1",
     "@playwright/test": "^1.65.1",
+    "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",

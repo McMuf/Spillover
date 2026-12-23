@@ -1,270 +1,137 @@
-import { useMemo, useState, type FormEvent } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import { AreaChart } from "../components/AreaChart";
-import { FeedRow } from "../components/FeedRow";
-import { HowItWorks } from "../components/HowItWorks";
-import { Icon } from "../components/Icon";
-import { Waterfall } from "../components/Waterfall";
-import { LedgerList } from "../components/LedgerList";
-import { Logo } from "../components/Logo";
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Ready } from "../components/Ready";
-import { Ticker } from "../components/Ticker";
-import { UpcomingStrip } from "../components/UpcomingStrip";
-import { ActionLink, StatRow } from "../components/ui";
-import type { SiteClaim, SiteData } from "../generated/site";
-import { instrumentName } from "../lib/brands";
-import { briefing, feedItems, ordered, topics } from "../lib/feed";
-import { resultStat } from "../lib/format";
-import { useLiveNews } from "../lib/liveNews";
-import { people } from "../lib/people";
-import { byTrending, liveClaims } from "../lib/plain";
+import { Remind } from "../components/Remind";
+import { ReportStrip } from "../components/ReportStrip";
+import { SectionHead } from "../components/ui";
+import type { Lookup, SiteData } from "../generated/site";
+import { answer, findLookup, longDate, lookupPath, marketName, question, reportName, verdict } from "../lib/lookup";
+import { forgetRecent, recentLookups } from "../lib/recent";
+import { nextReports } from "../lib/remind";
 
-const CHIP = "shrink-0 whitespace-nowrap px-3.5 py-1.5 text-[13px] font-semibold";
-const chip = (on: boolean) => `${CHIP} ${on ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`;
+const unique = (xs: string[]) => [...new Set(xs)];
+const EXAMPLES = ["fed/dollar", "jobs/sp500", "cpi/nasdaq"];
 
-/** Feed, News and Markets: the three ways in, as on a markets app's home. */
-function TopTabs() {
-  const tabs = [
-    { to: "/", label: "Feed", end: true },
-    { to: "/news", label: "News", end: false },
-    { to: "/explore", label: "Markets", end: false },
-  ];
-  return (
-    <nav aria-label="Home sections" className="grid grid-cols-3 border-b border-line">
-      {tabs.map((t) => (
-        <NavLink
-          key={t.to}
-          to={t.to}
-          end={t.end}
-          className={({ isActive }) =>
-            `-mb-px border-b-2 pb-3 text-center text-[17px] font-semibold ${isActive ? "border-fg text-fg" : "border-transparent text-muted hover:text-fg"}`
-          }
-        >
-          {t.label}
-        </NavLink>
-      ))}
-    </nav>
-  );
-}
-
-/** Start from the news: one line, then the guided claim form takes over. */
-function Composer() {
+/** Pick a report and a market, and go to the answer. */
+function Finder({ site }: { site: SiteData }) {
   const navigate = useNavigate();
-  const [text, setText] = useState("");
+  const [report, setReport] = useState(site.lookups[0]!.report);
+  const [market, setMarket] = useState(site.lookups[0]!.market);
   const go = (e: FormEvent) => {
     e.preventDefault();
-    const t = text.trim();
-    void navigate(t ? `/submit?statement=${encodeURIComponent(t)}` : "/submit");
+    void navigate(findLookup(site, report, market) ? `/after/${report}/${market}` : "/after");
   };
+  const select = "mt-1 block w-full border border-line bg-surface px-3 py-2.5 text-[15px] text-fg";
   return (
-    <form onSubmit={go} aria-label="Write a claim" className="flex gap-2 bg-surface p-2">
-      <label className="min-w-0 flex-1">
-        <span className="sr-only">Saw something in the news? Say what you think it does to markets.</span>
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Saw something in the news? Say what you think it does to markets…"
-          className="w-full bg-transparent px-3 py-2.5 text-[15px] text-fg placeholder:text-muted"
-        />
+    <form onSubmit={go} aria-label="Look up a report and a market" className="grid max-w-3xl items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+      <label className="text-sm text-muted">
+        After
+        <select value={report} onChange={(e) => setReport(e.target.value)} className={select}>
+          {unique(site.lookups.map((l) => l.report)).map((r) => (
+            <option key={r} value={r}>
+              {reportName(r).tab}
+            </option>
+          ))}
+        </select>
       </label>
-      <button type="submit" className="inline-flex shrink-0 items-center gap-1.5 bg-fg px-4 text-sm font-semibold text-bg hover:opacity-90">
-        Start
+      <label className="text-sm text-muted">
+        what happens to
+        <select value={market} onChange={(e) => setMarket(e.target.value)} className={select}>
+          {unique(site.lookups.map((l) => l.market)).map((m) => (
+            <option key={m} value={m}>
+              {marketName(m).tab}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" className="bg-pop px-6 py-2.5 text-[15px] font-semibold text-on-pop hover:brightness-95">
+        Show me
       </button>
     </form>
   );
 }
 
-function Feed({ site }: { site: SiteData }) {
-  const live = useLiveNews(site);
-  const [mode, setMode] = useState<"trending" | "latest">("trending");
-  const [topic, setTopic] = useState("All");
-  const all = useMemo(() => feedItems(site, live.headlines), [site, live.headlines]);
-  const brief = useMemo(() => briefing(site, live.headlines, new Date()), [site, live.headlines]);
-  const shown = useMemo(() => {
-    const pool = topic === "All" ? all : all.filter((it) => it.kind !== "briefing" && it.topic === topic);
-    const list = ordered(pool, mode, site);
-    return brief && topic === "All" && mode === "trending" ? [brief, ...list] : list;
-  }, [all, brief, mode, topic, site]);
-  const topicList = useMemo(() => topics(all), [all]);
+function Links({ items }: { items: Lookup[] }) {
   return (
-    <section aria-labelledby="feed-h">
-      <h2 id="feed-h" className="sr-only">
-        Feed
-      </h2>
-      <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-4 md:mx-0 md:px-0" role="group" aria-label="Filter the feed">
-        <button type="button" aria-pressed={mode === "trending"} onClick={() => setMode("trending")} className={chip(mode === "trending")}>
-          Mixed
-        </button>
-        <button type="button" aria-pressed={mode === "latest"} onClick={() => setMode("latest")} className={chip(mode === "latest")}>
-          Latest
-        </button>
-        <span aria-hidden="true" className="mx-1 h-6 w-px shrink-0 bg-line" />
-        {["All", ...topicList].map((t) => (
-          <button key={t} type="button" aria-pressed={topic === t} onClick={() => setTopic(t)} className={chip(topic === t)}>
-            {t}
-          </button>
-        ))}
-      </div>
-      <p className="-mt-2 mb-1 text-xs text-muted">
-        {mode === "trending"
-          ? "Mixed: news, claims, questions and the record take turns; claims with the most evidence first. No votes or popularity."
-          : "Latest: everything, newest first."}
-      </p>
-      <ul>
-        {shown.map((it) => (
-          <FeedRow key={it.id} item={it} site={site} fresh={it.kind === "headline" && live.fresh.has(it.headline.headline_id)} />
-        ))}
-        {shown.length === 0 && <li className="py-8 text-muted">Nothing here yet.</li>}
-      </ul>
-      <p className="py-4 text-xs text-muted">
-        Headlines come from established outlets&apos; own feeds and the{" "}
-        <a href="https://www.gdeltproject.org/" className="underline" rel="noopener noreferrer">
-          GDELT Project
-        </a>
-        {live.source === "live" ? ", updated live" : ", as of the last build"}; claims, events and predictions come from the public record.
-      </p>
-    </section>
-  );
-}
-
-/** Each market claims are about, as a markets list: logo, symbol, line, and the lead claim's number. */
-function Markets({ site }: { site: SiteData }) {
-  const rows = useMemo(() => {
-    const by = new Map<string, SiteClaim[]>();
-    for (const c of byTrending(liveClaims(site))) {
-      if (c.claim.event_type === "RANDOM_DATE") continue;
-      const s = c.claim.instrument.symbol;
-      by.set(s, [...(by.get(s) ?? []), c]);
-    }
-    return [...by.entries()].slice(0, 6);
-  }, [site]);
-  if (rows.length === 0) return null;
-  return (
-    <section aria-labelledby="markets-h" className="lift bg-bg p-4">
-      <div className="flex items-baseline justify-between">
-        <h2 id="markets-h" className="text-[17px] font-bold">
-          Markets
-        </h2>
-        <Link to="/explore" className="text-sm text-muted hover:text-fg">
-          See all
+    <>
+      {items.map((l) => (
+        <Link key={lookupPath(l)} to={`/${lookupPath(l)}`} className="btn border border-line px-3 py-1 font-medium text-fg hover:bg-surface">
+          {marketName(l.market).tab} after {reportName(l.report).many}
         </Link>
-      </div>
-      <ul className="mt-2">
-        {rows.map(([symbol, claims]) => {
-          const lead = claims[0]!;
-          const stat = resultStat(lead.claim.measure, lead.backtest);
-          return (
-            <li key={symbol} className="border-b border-line last:border-b-0">
-              <Link to={`/claims/${lead.claim.id}`} className="grid grid-cols-[auto_minmax(0,1fr)_64px_auto] items-center gap-3 py-3 hover:bg-surface">
-                <Logo symbol={symbol} size={36} />
-                <span className="min-w-0">
-                  <span className="flex flex-wrap items-center gap-x-1.5">
-                    <span className="text-[15px] font-bold">{symbol}</span>
-                    <span className="whitespace-nowrap bg-surface-alt px-1 text-[11px] text-muted">
-                      {claims.length} claim{claims.length === 1 ? "" : "s"}
-                    </span>
-                  </span>
-                  <span className="block truncate text-sm text-muted">{instrumentName(symbol)}</span>
-                </span>
-                <AreaChart values={lead.chart?.mean ?? []} height={30} tone={({ up: "up", down: "down", flat: "neutral" } as const)[stat.dir]} />
-                <span className="text-right">
-                  <span className={`block text-[15px] font-bold tabular-nums ${stat.cls}`}>
-                    <Ticker text={stat.value} />
-                  </span>
-                  <span className="block text-[11px] text-muted">{stat.short ?? "backtest"}</span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
-function NewHere() {
-  return (
-    <section aria-labelledby="newhere-h" className="hex-bg lift bg-surface p-5">
-      <h2 id="newhere-h" className="text-[17px] font-bold leading-snug">
-        New here? Test what you think the news does to markets.
-      </h2>
-      <ul className="mt-3 space-y-2 text-sm leading-relaxed text-muted">
-        <li>Not sure yet? Ask a question first; others help shape it.</li>
-        <li>Write a claim about a kind of news, not one story.</li>
-        <li>It is frozen and time-stamped before new events happen.</li>
-        <li>Once enough new events happen, market data grades it in public, by published rules.</li>
-      </ul>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <ActionLink to="/submit">Write a claim</ActionLink>
-        <ActionLink to="/questions" variant="secondary" icon={null}>
-          Ask a question
-        </ActionLink>
-      </div>
-    </section>
+      ))}
+    </>
   );
 }
 
 function HomeBody({ site }: { site: SiteData }) {
-  const frozen = site.claims.reduce((n, c) => n + c.forward_log.length, 0);
-  const onRecord = site.events.filter((e) => e.event_type !== "RANDOM_DATE").length;
-  const contributors = people(site).length;
+  const [recent, setRecent] = useState(() => recentLookups(site));
+  if (site.lookups.length === 0) return <p className="text-muted">There is not enough data to show an answer yet.</p>;
+  const examples = EXAMPLES.flatMap((id) => findLookup(site, id.split("/")[0], id.split("/")[1]) ?? []);
+  const next = nextReports(site);
+  // The answer shown in full is chosen by the calendar, never by how good its result looks.
+  const lead = site.lookups.find((l) => l.report === next[0]!.report)!;
+  const v = verdict(lead, site.lookups.length);
   return (
     <>
-      <header className="relative isolate mb-8 grid items-stretch gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
-        {/* Barely visible hexagons behind the hero, fading out: depth, not decoration. */}
-        <div aria-hidden="true" className="hex-bg hex-fade pointer-events-none absolute -inset-x-4 -top-6 bottom-0 -z-10 md:-inset-x-6" />
-        <div className="py-2 md:py-8">
-          <h1 className="text-[56px] font-extrabold leading-none tracking-[-0.045em] md:text-[88px]">Spillover</h1>
-          <p className="mt-5 max-w-xl text-[18px] leading-relaxed text-muted">
-            An open ledger for how news spills over into markets. Write a claim, it is timestamped before new
-            events happen, and the market grades it in public.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link to="/submit" className="btn inline-flex items-center gap-2 bg-pop px-5 py-2.5 text-[15px] font-semibold text-on-pop hover:brightness-95">
-              Write a claim
-            </Link>
-            <Link to="/method" className="btn inline-flex items-center gap-2 border border-fg/25 bg-bg px-5 py-2.5 text-[15px] font-semibold hover:bg-surface">
-              How it works
-            </Link>
-          </div>
-          <div className="mt-6">
-            <StatRow
-              label="Spillover so far"
-              items={[
-                { value: String(liveClaims(site).length), label: liveClaims(site).length === 1 ? "claim" : "claims" },
-                { value: String(frozen), label: "predictions frozen" },
-                { value: String(onRecord), label: "events on record" },
-                { value: String(contributors), label: contributors === 1 ? "contributor" : "contributors" },
-              ]}
-            />
-          </div>
-        </div>
-        {/* A waterfall spilling over a cliff edge: Spillover, drawn literally. */}
-        <div className="lift relative min-h-[260px] overflow-hidden bg-black md:min-h-[360px]">
-          <Waterfall className="absolute inset-0" />
-        </div>
-      </header>
+      <h1 className="max-w-3xl text-[34px] font-bold leading-[1.1] md:text-[52px]">What usually happens after the news?</h1>
+      <p className="mb-6 mt-4 max-w-2xl text-lg leading-relaxed text-muted">
+        Pick a report and a market. See every past time, and whether the market moved more than on a normal day.
+      </p>
+      <Finder site={site} />
+      <p className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-muted">Try</span>
+        <Links items={examples} />
+      </p>
+      {recent.length > 0 && (
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted">You looked at</span>
+          <Links items={recent} />
+          <button
+            type="button"
+            onClick={() => {
+              forgetRecent();
+              setRecent([]);
+            }}
+            className="px-2 py-1 text-muted underline hover:text-fg"
+          >
+            Clear
+          </button>
+        </p>
+      )}
 
-      <LedgerList site={site} />
+      <section aria-labelledby="next-h" className="mt-12">
+        <SectionHead id="next-h" title="Coming up" />
+        <ul className="grid gap-3 sm:grid-cols-3">
+          {next.map(({ report, date }) => (
+            <li key={report} className="lift flex flex-col items-start gap-3 p-4">
+              <div>
+                <p className="font-semibold first-letter:uppercase">{reportName(report).one}</p>
+                <p className="text-sm text-muted">{date ? longDate(date) : "The next date is not in our calendar yet."}</p>
+              </div>
+              {date && <Remind report={report} />}
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      <UpcomingStrip site={site} />
-
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0">
-          <TopTabs />
-          <div className="mt-4">
-            <Composer />
-          </div>
-          <Feed site={site} />
-          <div className="pt-8">
-            <HowItWorks />
-          </div>
+      <section aria-labelledby="lead-h" className="mt-12">
+        <SectionHead id="lead-h" title={question(lead)} />
+        <p className="max-w-3xl text-[17px] leading-relaxed">
+          {answer(lead)} <span className={`font-semibold ${v.clear ? "text-accent" : "text-muted"}`}>{v.label}.</span>
+        </p>
+        <div className="mt-6">
+          <ReportStrip lookup={lead} />
         </div>
-        <aside aria-label="Markets" className="min-w-0 space-y-8 lg:sticky lg:top-24 lg:self-start">
-          <Markets site={site} />
-          <NewHere />
-        </aside>
-      </div>
+        <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
+          <Link to={`/${lookupPath(lead)}`} className="underline">
+            See the full answer
+          </Link>
+          <Link to="/after" className="underline">
+            Compare all {site.lookups.length}
+          </Link>
+        </p>
+        <p className="mt-4 text-sm text-muted">This shows what happened around the news, not that the news caused it.</p>
+      </section>
     </>
   );
 }

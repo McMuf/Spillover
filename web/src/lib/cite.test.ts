@@ -6,7 +6,7 @@ const C = {
   title: "Fed rate decisions make the S&P 500 swing more than usual.",
   author: "McMuf",
   registeredAt: "2026-11-20T18:00:00Z",
-  url: "https://mcmuf.github.io/Spillover/#/claims/clm_fomc_abs_move_spx_v2",
+  url: "https://mcmuf.github.io/Spillover/claims/clm_fomc_abs_move_spx_v2",
   repo: "McMuf/Spillover",
   commit: "abc1234",
   rulesVersion: "0.2",

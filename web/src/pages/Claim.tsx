@@ -29,6 +29,7 @@ import { challengeTemplate, newFileUrl, replicationTemplate } from "../lib/lanes
 import { entryNumbers, stampTime } from "../lib/ledger";
 import { factorNames } from "../lib/paths";
 import { beforeTheNews, categoryOf, eventHeadline, highlightTerms, outletsText, relationText, shortHeadline, whatPastDataSays, whatWeTest } from "../lib/plain";
+import { pageUrl } from "../lib/site";
 
 // The charting library is large, so it loads only when the Evidence tab is opened.
 const TONE: Record<Direction, "up" | "down" | "neutral"> = { up: "up", down: "down", flat: "neutral" };
@@ -189,7 +190,7 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
 
 function EmbedBox({ claimId }: { claimId: string }) {
   const [copied, setCopied] = useState(false);
-  const snippet = embedSnippet(`${window.location.origin}${window.location.pathname}`, claimId);
+  const snippet = embedSnippet(pageUrl(""), claimId);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(snippet);
@@ -539,7 +540,7 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
     title: shortHeadline(item),
     author: c.registered_by,
     registeredAt: /^\d{4}-/.test(c.registered_at) ? c.registered_at : null,
-    url: `${window.location.origin}${window.location.pathname}#/claims/${c.id}`,
+    url: pageUrl(`claims/${c.id}`),
     repo: site.meta.repo,
     commit: __COMMIT__,
     rulesVersion: site.meta.rules_version,
@@ -563,7 +564,7 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
   return (
     <div>
       <div className="mb-6">
-        <BackButton to="/" label="Back to the feed" />
+        <BackButton to="/explore" label="Back to all claims" />
       </div>
 
       <header className="mb-8 max-w-4xl">
@@ -694,7 +695,7 @@ export default function ClaimPage() {
           <ClaimBody item={item} site={site} />
         ) : (
           <p>
-            No claim named <code className="font-mono">{id}</code>. <Link className="text-accent underline" to="/">Back to all claims</Link>.
+            No claim named <code className="font-mono">{id}</code>. <Link className="text-accent underline" to="/explore">Back to all claims</Link>.
           </p>
         );
       }}

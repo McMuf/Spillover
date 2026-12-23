@@ -1,0 +1,95 @@
+import type { Lookup, SiteClaim, SiteData } from "../generated/site";
+import { answer, compareAnswer, compared, lookupPath, question, verdict } from "./lookup";
+import { eventHeadline, shortHeadline, whatPastDataSays } from "./plain";
+
+/**
+ * Every page that gets its own file at build time, with the title, description and share image a
+ * link preview or a search engine shows. All words come from the same fixed rules as the page.
+ */
+export interface PageMeta {
+  /** Address below the site's base, without a leading slash. "" is the home page. */
+  path: string;
+  title: string;
+  description: string;
+  /** The words on the page before the app has loaded, and on the share image. */
+  heading: string;
+  answer: string;
+  /** File name of the page's own share image; null uses the site's general one. */
+  image: string | null;
+  /** Pages meant for frames, not for search engines. */
+  hidden?: boolean;
+}
+
+const NAME = "Spillover";
+const ABOUT =
+  "Pick a Fed decision, inflation report or jobs report and a market. See every past time, and whether it moved more than on a normal day. Research, not investment advice.";
+
+const plain = (path: string, heading: string, description: string): PageMeta => ({
+  path,
+  title: path === "" ? heading : `${heading} | ${NAME}`,
+  description,
+  heading,
+  answer: description,
+  image: null,
+});
+
+const STATIC: PageMeta[] = [
+  { ...plain("", "What usually happens after the news?", ABOUT), title: `${NAME}: what usually happens after the news?` },
+  plain("community", "Community", "For people who want to write, check or challenge claims."),
+  plain("claims", "Claims feed", "Claims, headlines and frozen predictions in one list."),
+  plain("explore", "Browse claims", "Browse every claim about how a kind of news moves a market, with its record so far."),
+  plain("news", "News", "Recent market headlines, and the events in the public record. Every story links to its source."),
+  plain("questions", "Questions", "Open questions about news and markets that could become testable claims."),
+  plain("people", "People", "Who wrote the claims, and their track records."),
+  plain("label", "Label headlines", "Help check the headline labeler by sorting headlines by hand."),
+  plain("scoreboard", "Scoreboard", "Every claim's graded results, including the ones that failed."),
+  plain("method", "How it works", "How a claim is written, frozen before the news, and graded by fixed rules."),
+  plain("architecture", "Architecture", "How the parts of Spillover fit together."),
+  plain("submit", "Submit a claim", "Turn an idea about news and markets into a claim that can be tested."),
+];
+
+const STATUS: Record<SiteClaim["status"], string> = {
+  Draft: "Not registered yet.",
+  Proposed: "Being tested on new events; no result yet.",
+  Supported: "Result: supported.",
+  "Not supported": "Result: not supported.",
+  Inconclusive: "Result: too close to call.",
+};
+
+export function claimMeta(item: SiteClaim): PageMeta {
+  const heading = `Testing: ${shortHeadline(item)}`;
+  const demo = item.backtest?.data_synthetic ? " Demo data, not real markets." : "";
+  const answer = `${whatPastDataSays(item).headline}. ${STATUS[item.status]}${demo}`;
+  const id = item.claim.id;
+  return { path: `claims/${id}`, title: `${heading} | ${NAME}`, description: answer, heading, answer, image: `share/${id}.png` };
+}
+
+export function lookupMeta(l: Lookup, checked: number, demo: boolean): PageMeta {
+  const heading = question(l);
+  const words = `${answer(l)} ${verdict(l, checked).label}.${demo ? " Demo data, not real markets." : ""}`;
+  return { path: lookupPath(l), title: `${heading} | ${NAME}`, description: words, heading, answer: words, image: `share/${l.report}-${l.market}.png` };
+}
+
+function compareMeta(site: SiteData): PageMeta {
+  const heading = "Which reports are followed by bigger moves than on a normal day?";
+  const words = `${compareAnswer(compared(site.lookups))}${site.meta.data_synthetic ? " Demo data, not real markets." : ""}`;
+  return { path: "after", title: `${heading} | ${NAME}`, description: words, heading, answer: words, image: "share/compare.png" };
+}
+
+export function sitePages(site: SiteData): PageMeta[] {
+  const claims = site.claims.map(claimMeta);
+  return [
+    ...STATIC,
+    compareMeta(site),
+    ...site.lookups.map((l) => lookupMeta(l, site.lookups.length, site.meta.data_synthetic)),
+    ...claims,
+    ...claims.map((c) => ({ ...c, path: `embed/${c.path}`, hidden: true })),
+    ...site.events.map((e) => plain(`events/${e.event_id}`, `${eventHeadline(e)}, ${e.date}`, `What each claim about this kind of news shows for ${e.date}.`)),
+  ];
+}
+
+/** The browser-tab title for an address inside the site, or the site's name. */
+export function titleFor(site: SiteData, pathname: string): string {
+  const path = pathname.replace(/^\/|\/$/g, "");
+  return sitePages(site).find((p) => p.path === path)?.title ?? NAME;
+}

@@ -1,4 +1,4 @@
-import type { Backtest, SiteClaim, SiteData } from "./generated/site";
+import type { Backtest, SiteClaim, SiteData, Lookup } from "./generated/site";
 
 /** Fully typed factories: if the engine's schema changes, these stop compiling. */
 export function makeBacktest(over: Partial<Backtest> = {}): Backtest {
@@ -102,5 +102,40 @@ export function makeSite(claims: SiteClaim[] = [makeClaim()]): SiteData {
     community: { ask_category: null, questions: [], threads: [], fetched_at: null },
     icons: { domains: {}, symbols: {}, people: {} },
     relations: [],
+    lookups: [makeLookup()],
+  };
+}
+
+/** A lookup page's data: four counted Fed decisions and one that shared its days with other news. */
+export function makeLookup(over: Partial<Lookup> = {}): Lookup {
+  const event = (date: string, move: number, size_rank: number | null, shared_with: string[] = []) => ({ event_id: `fomc_${date}`, date, move, size_rank, shared_with });
+  return {
+    report: "fed",
+    market: "sp500",
+    event_type: "FOMC_DECISION",
+    symbol: "SPX",
+    window_days: 2,
+    n_counted: 4,
+    n_bigger: 3,
+    n_up: 2,
+    ordinary_up: 0.58,
+    n_ordinary: 900,
+    mean: 0.1,
+    ci_lo: -0.05,
+    ci_hi: 0.25,
+    p_value: 0.12,
+    q_value: 0.3,
+    verdict: "too_close",
+    n_no_history: 0,
+    next_date: "2099-01-28",
+    events: [
+      event("2025-01-29", 0.012, 0.8),
+      event("2025-03-19", -0.021, 0.95),
+      event("2025-05-07", 0.001, 0.1),
+      event("2025-06-11", -0.004, null, ["CPI_RELEASE"]),
+      event("2025-07-30", -0.009, 0.7),
+    ],
+    claim_ids: [],
+    ...over,
   };
 }

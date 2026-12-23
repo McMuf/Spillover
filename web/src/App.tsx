@@ -1,35 +1,46 @@
 import { lazy, Suspense } from "react";
-import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Shell } from "./components/Shell";
+import type { SiteData } from "./generated/site";
 import { SiteProvider } from "./lib/data";
+import { BASE } from "./lib/site";
 import Architecture from "./pages/Architecture";
 import ClaimPage from "./pages/Claim";
+import ComparePage from "./pages/Compare";
 import EmbedClaim from "./pages/Embed";
 import EventPage from "./pages/Event";
 import ExplorePage from "./pages/Explore";
 import LabelPage from "./pages/Label";
+import ClaimsFeed from "./pages/ClaimsFeed";
+import CommunityPage from "./pages/Community";
 import Home from "./pages/Home";
 import Method from "./pages/Method";
 import NewsPage from "./pages/News";
 import PeoplePage from "./pages/People";
 import QuestionsPage from "./pages/Questions";
+import LookupPage from "./pages/Lookup";
 import NotFound from "./pages/NotFound";
 import ScoreboardPage from "./pages/Scoreboard";
 
 // The submit form pulls in the schema validator and YAML parser, so it loads on demand.
 const SubmitPage = lazy(() => import("./pages/Submit"));
 
-// Hash routing keeps the static build working on any path with no server rewrite rules.
-export default function App() {
+// Each page also has its own HTML file on the static host (scripts/prerender.mjs), so its address works
+// when it is opened directly, shared or refreshed.
+export default function App({ initial }: { initial?: SiteData }) {
   return (
-    <SiteProvider>
-        <HashRouter>
+    <SiteProvider initial={initial}>
+        <BrowserRouter basename={BASE}>
           <Routes>
             {/* Outside the shell on purpose: no header or footer, so it can be framed elsewhere. */}
             <Route path="embed/claims/:id" element={<EmbedClaim />} />
             <Route element={<Shell />}>
               <Route index element={<Home />} />
+              <Route path="claims" element={<ClaimsFeed />} />
+              <Route path="community" element={<CommunityPage />} />
               <Route path="claims/:id" element={<ClaimPage />} />
+              <Route path="after" element={<ComparePage />} />
+              <Route path="after/:report/:market" element={<LookupPage />} />
               <Route path="explore" element={<ExplorePage />} />
               <Route path="news" element={<NewsPage />} />
               <Route path="questions" element={<QuestionsPage />} />
@@ -45,7 +56,7 @@ export default function App() {
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
-        </HashRouter>
+        </BrowserRouter>
     </SiteProvider>
   );
 }

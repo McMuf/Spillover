@@ -86,8 +86,8 @@ export function OutlineTag({ children }: { children: ReactNode }) {
 }
 
 /**
- * A market pill: logo, symbol, an optional number, and an arrow for its direction (green up, red down,
- * grey when direction does not apply). Filled because it is something you can tap.
+ * A market pill: logo, symbol, an optional number, and an arrow for its direction (green up, red down;
+ * none when direction does not apply, so a plain name never looks like a signal). Filled because it is something you can tap.
  */
 export function TickerChip({ symbol, value, to, dir = "flat" }: { symbol: string; value?: string; to?: string; dir?: Direction }) {
   const tone = { up: "text-positive", down: "text-negative", flat: "text-muted" }[dir];
@@ -96,9 +96,11 @@ export function TickerChip({ symbol, value, to, dir = "flat" }: { symbol: string
       <Logo symbol={symbol} size={22} />
       <span className="font-semibold text-fg">{symbol}</span>
       {value && <span className={`font-medium ${dir === "flat" ? "text-fg" : tone}`}>{value}</span>}
-      <span className={tone}>
-        <Icon name={dir === "down" ? "arrowDownRight" : "arrowUpRight"} size={14} />
-      </span>
+      {dir !== "flat" && (
+        <span className={tone}>
+          <Icon name={dir === "down" ? "arrowDownRight" : "arrowUpRight"} size={14} />
+        </span>
+      )}
       {to && <span className="sr-only"> (open claim)</span>}
     </>
   );

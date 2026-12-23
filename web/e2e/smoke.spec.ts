@@ -159,6 +159,7 @@ test("latest headlines link out safely, tag testable ones, and switch to the rec
     site.meta.priced_symbols.push("COIN"); // "Testable" needs a company we have prices for
     site.headlines = [
       { headline_id: "gdelt-1", title: "SEC charges Coinbase with operating an unregistered exchange", url: "https://x.example/1", domain: "x.example", seen_at: "2026-11-18T01:15:00Z", event_type: "REGULATORY_ACTION", entities: ["COIN"], confidence: "high" },
+      { headline_id: "gdelt-3", title: "Fed holds interest rates steady", url: "https://z.example/3", domain: "z.example", seen_at: "2026-11-17T23:00:00Z", event_type: "NONE", entities: [], confidence: "low" },
       { headline_id: "gdelt-2", title: "Analyst reacts to widespread tech issues", url: "https://y.example/2", domain: "y.example", seen_at: "2026-11-18T01:00:00Z", event_type: "NONE", entities: [], confidence: "medium" },
     ];
     await route.fulfill({ response: res, json: site });
@@ -168,6 +169,14 @@ test("latest headlines link out safely, tag testable ones, and switch to the rec
   await expect(first).toHaveAttribute("href", "https://x.example/1");
   await expect(first).toHaveAttribute("rel", /noopener/);
   await expect(page.getByText("Testable", { exact: true })).toHaveCount(1);
+  // News we have a record for leads, with what happened the last times beside it.
+  const stories = page.getByTestId("lead-story");
+  await expect(stories).toHaveCount(2);
+  await expect(stories.first()).toContainText("Fed holds interest rates steady");
+  await expect(stories.first().getByTestId("past-times")).toContainText(/What happened the last \d+ times/);
+  await expect(stories.first().getByTestId("past-times")).toContainText("Ordinary days would give about half");
+  await expect(stories.first().getByRole("link", { name: /^S&P 500/ })).toHaveAttribute("href", /\/after\/fed\/sp500$/);
+  await expect(page.getByRole("complementary", { name: "More headlines" })).toContainText("Analyst reacts");
   await expect(page.getByText("GDELT Project").first()).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(results.violations.map((v) => v.id)).toEqual([]);

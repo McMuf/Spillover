@@ -1,17 +1,19 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Icon } from "../components/Icon";
+import { HonestLine } from "../components/HonestLine";
 import { Logo } from "../components/Logo";
 import { Ready } from "../components/Ready";
 import { NewsImage } from "../components/NewsImage";
+import { Remind } from "../components/Remind";
 import { UpcomingStrip } from "../components/UpcomingStrip";
 import { ActionLink, Segmented, Tag, TickerChip } from "../components/ui";
 import type { SiteData } from "../generated/site";
+import { longDate, reportName } from "../lib/lookup";
 import { claimsFor, isTestable, ORIGIN_TAG, storySentence, storyTitle, type Origin, type Story } from "../lib/news";
 import { HeadlineActions } from "../components/HeadlineActions";
 import { SourceIcon } from "../components/SourceIcon";
 import { useLiveNews, type LiveNews } from "../lib/liveNews";
-import { eventLabel } from "../lib/plain";
+import { desk, matchedTo, pastReports, pastTimes, type PastTimes } from "../lib/newsDesk";
 
 type Filter = "all" | Origin;
 type Headline = SiteData["headlines"][number];
@@ -33,22 +35,8 @@ function ago(iso: string, now: number): string {
 
 // --- Latest headlines ---------------------------------------------------------------------------
 
-/** "Testable", "a CEO or CFO leaves", "NVDA" plus a way to start a claim, when the labeler matched a type. */
-function Testable({ h, site }: { h: Headline; site: SiteData }) {
-  if (!isTestable(h, site)) return null;
-  return (
-    <div className="mt-2 flex flex-wrap items-center gap-2">
-      <Tag>Testable</Tag>
-      <span className="text-xs text-muted">{eventLabel(h.event_type)}</span>
-      {h.entities.map((e) => (
-        <TickerChip key={e} symbol={e} />
-      ))}
-      <Link to={`/submit?eventType=${encodeURIComponent(h.event_type)}`} className="text-xs font-semibold text-accent hover:underline">
-        Write a claim about events like this
-      </Link>
-    </div>
-  );
-}
+/** How many slim headlines to show before "Show all". */
+const SLIM = 14;
 
 /** The headline links to the article; hovering it, or its "Claim ideas" button, offers to make a claim. */
 function HeadlineLink({ h, className = "" }: { h: Headline; className?: string }) {
@@ -70,26 +58,124 @@ function Meta({ h, now }: { h: Headline; now: number }) {
   );
 }
 
+function Picture({ h, onFail, className }: { h: Headline; onFail?: (src: string) => void; className: string }) {
+  if (!h.image) return null;
+  return (
+    <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" tabIndex={-1} aria-hidden="true" className="block shrink-0">
+      <NewsImage key={h.image} src={h.image} domain={h.domain} onFail={onFail} className={className} />
+    </a>
+  );
+}
+
+/** The companies in the story and the kind of event it was matched to. */
+function Matched({ h, site }: { h: Headline; site: SiteData }) {
+  const kind = matchedTo(h);
+  if (!kind && h.entities.length === 0) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      {isTestable(h, site) && <Tag>Testable</Tag>}
+      {h.entities.map((e) => (
+        <TickerChip key={e} symbol={e} />
+      ))}
+      {kind && <span className="text-[13px] text-muted">Matched to: {kind}</span>}
+    </div>
+  );
+}
+
+/** What each market did after past news of this kind, always next to what ordinary days give. */
+function Past({ past, level: H = "h3" }: { past: PastTimes; level?: "h3" | "h4" }) {
+  return (
+    <div className="mt-4 bg-surface p-4" data-testid="past-times">
+      <H className="text-[15px] font-bold">What happened the last {past.n} times</H>
+      <p className="mt-0.5 text-[13px] leading-snug text-muted">{past.note}</p>
+      <ul className="mt-2">
+        {past.rows.map((r) => (
+          <li key={r.to} className="border-t border-line first:border-t-0">
+            <Link to={r.to} className="flex items-baseline gap-3 py-2 text-sm hover:underline">
+              <span className="min-w-0 flex-1 font-semibold">{r.name}</span>
+              {r.score && <span className="tabular-nums">{r.score}</span>}
+              <span className={`shrink-0 text-right text-[13px] ${r.score ? "w-[9.5rem]" : ""} ${r.clear ? "font-semibold text-accent" : "text-muted"}`}>{r.label}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** With no headline we can say anything about, lead with the next scheduled report and its record. */
+function NextReport({ site }: { site: SiteData }) {
+  const next = [...site.lookups].filter((l) => l.next_date).sort((a, b) => a.next_date!.localeCompare(b.next_date!))[0];
+  const past = next && pastReports(site, next.report);
+  return (
+    <section aria-labelledby="next-report-h">
+      <p className="text-sm text-muted" role="status">
+        None of today&apos;s headlines match news we have a record for.
+      </p>
+      {next && past && (
+        <>
+          <h2 id="next-report-h" className="mt-3 text-[26px] font-extrabold leading-tight md:text-[30px]">
+            Next up: the {reportName(next.report).one} on {longDate(next.next_date!)}
+          </h2>
+          <Past past={past} />
+          <div className="mt-3">
+            <Remind report={next.report} />
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Lead({ stories, live, site, now }: { stories: Headline[]; live: LiveNews; site: SiteData; now: number }) {
+  return (
+    <section aria-label="Headlines we have a record for">
+      {stories.map((h, i) => {
+        const past = pastTimes(site, h);
+        // The same record is shown once, under the first story about that kind of news.
+        const first = past && stories.findIndex((o) => matchedTo(o) === matchedTo(h)) === i;
+        return (
+          <article key={h.headline_id} data-testid="lead-story" className={`border-b border-line py-6 first:pt-0 ${live.fresh.has(h.headline_id) ? "arrive" : ""}`}>
+            {i === 0 && <Picture h={h} className="mb-4 aspect-[2/1] max-h-[380px] w-full" />}
+            <div className="flex gap-4">
+              <div className="min-w-0 flex-1">
+                <h2 className={i === 0 ? "text-[26px] font-extrabold leading-tight md:text-[30px]" : "text-[20px] font-bold leading-snug"}>
+                  <HeadlineLink h={h} />
+                </h2>
+                <Meta h={h} now={now} />
+                <Matched h={h} site={site} />
+              </div>
+              {i > 0 && <Picture h={h} className="h-20 w-28 md:h-24 md:w-36" />}
+            </div>
+            {past && first && <Past past={past} />}
+            {!past && isTestable(h, site) && (
+              <p className="mt-3 text-sm">
+                <span className="text-muted">Nobody has tested this kind of news yet.</span>{" "}
+                <Link to={`/submit?eventType=${encodeURIComponent(h.event_type)}`} className="font-semibold underline underline-offset-2">
+                  Write a claim about events like this
+                </Link>
+              </p>
+            )}
+          </article>
+        );
+      })}
+    </section>
+  );
+}
+
 function Headlines({ live, site }: { live: LiveNews; site: SiteData }) {
   const now = live.updatedAt ?? Date.now();
-  const list = live.headlines;
-  const newest = list.reduce((m, h) => (h.seen_at > m ? h.seen_at : m), "");
-  const testable = list.filter((h) => isTestable(h, site)).length;
-  // Pictures that failed to load; the lead moves on to a story whose picture works.
+  const [all, setAll] = useState(false);
+  // Pictures that failed to load; their place goes to a story whose picture works.
   const [broken, setBroken] = useState<Set<string>>(() => new Set());
   const markBroken = useCallback((src: string) => setBroken((b) => (b.has(src) ? b : new Set(b).add(src))), []);
-  // The lead is the newest headline with a working picture and a readable title, testable ones
-  // first; else any with a picture; else simply the newest.
-  const pictured = list.filter((h) => h.image && !broken.has(h.image));
-  const readable = pictured.filter((h) => h.title.length <= 110);
-  const lead =
-    readable.find((h) => isTestable(h, site)) ?? readable[0] ?? pictured[0] ?? list[0];
-  const rest = list.filter((h) => h !== lead);
-  const cut = Math.ceil(rest.length * 0.6);
-  const [main, side] = [rest.slice(0, cut), rest.slice(cut)];
+  const { lead, other } = useMemo(() => desk(site, live.headlines), [site, live.headlines]);
+  const newest = live.headlines.reduce((m, h) => (h.seen_at > m ? h.seen_at : m), "");
+  const large = [...other.filter((h) => matchedTo(h)), ...other.filter((h) => !matchedTo(h) && h.image && !broken.has(h.image) && h.title.length <= 110)].slice(0, 6);
+  const slim = other.filter((h) => !large.includes(h));
   return (
     <div>
-      <p className="mb-6 max-w-3xl text-sm leading-relaxed text-muted">
+      <p className="mb-6 text-sm text-muted">
         <span className="mr-2 inline-flex items-center gap-1.5 font-semibold text-fg">
           <span className="relative inline-block h-2 w-2">
             {live.source === "live" && <span className="live-halo absolute inset-0 bg-positive" />}
@@ -97,81 +183,63 @@ function Headlines({ live, site }: { live: LiveNews; site: SiteData }) {
           </span>
           {live.source === "live" ? "Live" : newest ? `Updated ${ago(newest, Date.now())}` : "From the last build"}
         </span>
-        The latest business and market news from established outlets such as Bloomberg, the WSJ, the FT and the BBC, refreshed every hour
-        {live.source === "live" ? " and every few minutes while this page is open" : ""}. Pictures load from
-        each publisher. A headline marked <span className="font-semibold text-fg">testable</span> is about a company we have prices for, and matches a kind of event that claims can be tested on (
-        {testable} of {list.length} right now). Tags come from a free automatic labeler and can be wrong;{" "}
-        <Link to="/label" className="text-accent underline underline-offset-2">
-          help check them
-        </Link>
-        .
+        Headlines we have a record for come first.
       </p>
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
-          {lead && (
-            <article className={`border-b border-line pb-6 ${live.fresh.has(lead.headline_id) ? "arrive" : ""}`}>
-              {lead.image && (
-                <a href={lead.url} target="_blank" rel="noopener noreferrer nofollow" tabIndex={-1} aria-hidden="true">
-                  <NewsImage key={lead.image} src={lead.image} domain={lead.domain} onFail={markBroken} className="mb-4 aspect-[2/1] max-h-[380px] w-full" />
-                </a>
-              )}
-              <h2 className="text-[26px] font-extrabold leading-tight md:text-[30px]">
-                <HeadlineLink h={lead} />
+          {lead.length > 0 ? <Lead stories={lead.slice(0, 6)} live={live} site={site} now={now} /> : <NextReport site={site} />}
+          {large.length > 0 && (
+            <section aria-labelledby="other-h" className="mt-10">
+              <h2 id="other-h" className="text-[22px] font-bold tracking-tight">
+                Other headlines
               </h2>
-              <Meta h={lead} now={now} />
-              <Testable h={lead} site={site} />
-            </article>
-          )}
-          <ul>
-            {main.map((h) => (
-              <li key={h.headline_id} className={`flex gap-4 border-b border-line py-4 ${live.fresh.has(h.headline_id) ? "arrive" : ""}`}>
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-[17px] font-bold leading-snug">
-                    <HeadlineLink h={h} />
-                  </h3>
-                  <Meta h={h} now={now} />
-                  <Testable h={h} site={site} />
-                </div>
-                {h.image && (
-                  <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" tabIndex={-1} aria-hidden="true" className="shrink-0">
-                    <NewsImage src={h.image} domain={h.domain} className="h-20 w-28 md:h-24 md:w-36" />
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-        {side.length > 0 && (
-          <aside aria-label="More headlines" className="min-w-0">
-            <h2 className="mb-1 text-[17px] font-bold">More news</h2>
-            <ul>
-              {side.map((h) => (
-                <li key={h.headline_id} className={`flex gap-3 border-b border-line py-3 ${live.fresh.has(h.headline_id) ? "arrive" : ""}`}>
-                  <div className="min-w-0 flex-1">
-                    <HeadlineLink h={h} className="text-sm font-semibold leading-snug" />
+              <ul className="mt-4 grid gap-x-6 gap-y-8 sm:grid-cols-2">
+                {large.map((h) => (
+                  <li key={h.headline_id} className={live.fresh.has(h.headline_id) ? "arrive" : ""}>
+                    {h.image && !broken.has(h.image) && <Picture h={h} onFail={markBroken} className="mb-3 aspect-[16/9] w-full" />}
+                    <h3 className="text-[17px] font-bold leading-snug">
+                      <HeadlineLink h={h} />
+                    </h3>
                     <Meta h={h} now={now} />
-                    <Testable h={h} site={site} />
-                  </div>
-                  {h.image && (
-                    <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" tabIndex={-1} aria-hidden="true" className="shrink-0">
-                      <NewsImage src={h.image} domain={h.domain} className="h-14 w-20" />
-                    </a>
-                  )}
+                    <Matched h={h} site={site} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+        {slim.length > 0 && (
+          <aside aria-label="More headlines" className="min-w-0">
+            <h2 className="mb-1 text-[15px] font-bold">More headlines</h2>
+            <ul>
+              {slim.slice(0, all ? undefined : SLIM).map((h) => (
+                <li key={h.headline_id} className={`border-b border-line py-2.5 ${live.fresh.has(h.headline_id) ? "arrive" : ""}`}>
+                  <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" className="text-sm leading-snug hover:underline">
+                    {h.title}
+                  </a>
+                  <Meta h={h} now={now} />
                 </li>
               ))}
             </ul>
+            {!all && slim.length > SLIM && (
+              <button type="button" onClick={() => setAll(true)} className="btn mt-4 border border-line px-4 py-1.5 text-sm font-semibold hover:bg-surface">
+                Show {slim.length - SLIM} more
+              </button>
+            )}
           </aside>
         )}
       </div>
-      <p className="mt-6 text-xs text-muted">
-        Headlines come from the public news feeds of established outlets (Bloomberg, The Wall Street Journal, The New
-        York Times, the Financial Times, The Economist, the BBC, CNBC and others), topped up from the{" "}
+      <HonestLine className="mt-8" />
+      <p className="mt-3 max-w-3xl text-xs leading-relaxed text-muted">
+        Headlines come from the public feeds of established outlets, topped up from the{" "}
         <a href="https://www.gdeltproject.org/" className="underline" rel="noopener noreferrer">
           GDELT Project
-        </a>{" "}
-        for the same outlets. Spillover links to articles and never copies them; pictures are each article's own preview image, shown from the
-        publisher's site. These headlines are shown only; they do not enter the record until the labeler's measured
-        accuracy on general news holds up.
+        </a>
+        . We link to articles and never copy them; pictures load from each publisher. Fixed rules match a headline to a kind of event, and they can be wrong (
+        <Link to="/label" className="underline">
+          help check them
+        </Link>
+        ). A headline here does not count as an event and never changes a result.
       </p>
     </div>
   );
@@ -181,7 +249,7 @@ function Headlines({ live, site }: { live: LiveNews; site: SiteData }) {
 
 function StoryItem({ story, site }: { story: Story; site: SiteData }) {
   const entity = story.entities[0];
-  const claims = claimsFor(site, story);
+  const claims = claimsFor(site, story).filter((c) => !c.superseded_by);
   return (
     <li className="border-b border-line py-5">
       <div className="flex gap-4">

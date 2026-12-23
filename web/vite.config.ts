@@ -1,6 +1,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+import { counterCode } from "./src/lib/counterCode";
 
 // A Content-Security-Policy for the production build only (the dev server needs inline scripts
 // for hot reload). The site is static and runs only its own scripts; no outside script runs in this
@@ -22,9 +23,10 @@ const CSP = [
 
 // Every page has its own file (see scripts/prerender.mjs), so files are linked from the site's root.
 // SITE_URL is the published address, for example https://owner.github.io/Spillover/. Unset: local.
-// GOATCOUNTER_CODE is the "mysite" of mysite.goatcounter.com. Unset: no visits are counted.
-const COUNTER = process.env.GOATCOUNTER_CODE ?? "";
-if (!/^[a-z0-9-]*$/.test(COUNTER)) throw new Error("GOATCOUNTER_CODE is only the site code, such as mysite");
+// GOATCOUNTER_CODE is the "mysite" of mysite.goatcounter.com. Unset: no visits are counted. A setting that
+// cannot be read turns counting off with a warning: it must never stop the site from publishing.
+const COUNTER = counterCode(process.env.GOATCOUNTER_CODE);
+if (COUNTER === null) console.warn("::warning::Visits are not being counted: GOATCOUNTER_CODE should be only the site code, such as mysite");
 
 export default defineConfig({
   base: process.env.SITE_URL ? new URL(process.env.SITE_URL).pathname : "/",
@@ -39,7 +41,7 @@ export default defineConfig({
     },
   ],
   define: {
-    __COUNTER__: JSON.stringify(COUNTER),
+    __COUNTER__: JSON.stringify(COUNTER ?? ""),
     __COMMIT__: JSON.stringify((process.env.GITHUB_SHA ?? "dev").slice(0, 7)),
   },
   server: { port: 5173, strictPort: true },

@@ -11,6 +11,8 @@ import EmbedClaim from "./pages/Embed";
 import EventPage from "./pages/Event";
 import ExplorePage from "./pages/Explore";
 import LabelPage from "./pages/Label";
+import ClaimsFeed from "./pages/ClaimsFeed";
+import CommunityPage from "./pages/Community";
 import Home from "./pages/Home";
 import Method from "./pages/Method";
 import NewsPage from "./pages/News";
@@ -34,6 +36,8 @@ export default function App({ initial }: { initial?: SiteData }) {
             <Route path="embed/claims/:id" element={<EmbedClaim />} />
             <Route element={<Shell />}>
               <Route index element={<Home />} />
+              <Route path="claims" element={<ClaimsFeed />} />
+              <Route path="community" element={<CommunityPage />} />
               <Route path="claims/:id" element={<ClaimPage />} />
               <Route path="after" element={<ComparePage />} />
               <Route path="after/:report/:market" element={<LookupPage />} />

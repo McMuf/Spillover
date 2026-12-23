@@ -16,7 +16,7 @@ test("loads the site, opens a claim and reads its chain", async ({ page }) => {
     if (/content security policy|refused to (load|apply|execute|connect)/i.test(m.text())) errors.push(m.text());
   });
 
-  await page.goto("/");
+  await page.goto("/claims");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Spillover");
   await expect(page.getByTestId("synthetic-banner")).toBeVisible();
   // The ledger numbers live claims in the order they were frozen.
@@ -204,9 +204,11 @@ test("the Questions page drafts a question and hands it to GitHub, posting nothi
   expect(href.origin + href.pathname).toMatch(/^https:\/\/github\.com\/McMuf\/Spillover\/discussions\/new/);
   expect(href.searchParams.get("title")).toBe("Do airline stocks fall after a big outage?");
   await expect(go).toHaveAttribute("rel", /noopener/);
-  // The sidebar menu links here.
+  // Not in the menus: reached from the footer's Community page.
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Questions" }).first()).toHaveAttribute("href", "/questions");
+  await expect(page.getByRole("navigation").getByRole("link", { name: "Questions" })).toHaveCount(0);
+  await page.getByRole("contentinfo").getByRole("link", { name: "Community" }).click();
+  await expect(page.getByRole("main").getByRole("link", { name: /^Questions/ })).toHaveAttribute("href", "/questions");
 });
 
 

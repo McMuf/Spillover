@@ -79,3 +79,25 @@ test("the comparison page warns about luck, shows ranges and leads to each answe
   await page.getByRole("main").getByRole("listitem").getByRole("link").first().click();
   await expect(page).toHaveURL(/\/after\/[a-z]+\/[a-z0-9]+$/);
 });
+
+test("the home page leads to an answer, offers a reminder, and remembers pages in this browser only", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What usually happens after the news?");
+  await page.getByRole("combobox", { name: /^After/ }).selectOption("jobs");
+  await page.getByRole("combobox", { name: /^what happens to/ }).selectOption("dollar");
+  await page.getByRole("button", { name: "Show me" }).click();
+  await expect(page).toHaveURL(/\/after\/jobs\/dollar$/);
+  await expect(page.getByTestId("answer")).toBeVisible();
+
+  await page.goto("/");
+  await expect(page.getByText("You looked at")).toBeVisible();
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByText("You looked at")).toHaveCount(0);
+
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+});

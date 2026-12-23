@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Ready, Row } from "../components/Ready";
+import { Remind } from "../components/Remind";
 import { ReportStrip } from "../components/ReportStrip";
 import { SectionHead } from "../components/ui";
 import type { Lookup, SiteData } from "../generated/site";
@@ -8,6 +9,7 @@ import { findClaim } from "../lib/data";
 import { intervalText, pct, rankPct } from "../lib/format";
 import { answer, findLookup, isBigger, isCounted, longDate, lookupPath, marketName, question, reportName, sharedWith, upAndDown, verdict } from "../lib/lookup";
 import { shortHeadline } from "../lib/plain";
+import { remember } from "../lib/recent";
 import { useView } from "../lib/view";
 import NotFound from "./NotFound";
 
@@ -134,6 +136,7 @@ function Lab({ lookup: l, site }: { lookup: Lookup; site: SiteData }) {
 
 function LookupBody({ site, lookup: l }: { site: SiteData; lookup: Lookup }) {
   const { lab } = useView();
+  useEffect(() => remember(l), [l]);
   const v = verdict(l, site.lookups.length);
   const dir = upAndDown(l);
   const claims = l.claim_ids.map((id) => findClaim(site, id)).filter((c) => c !== undefined);
@@ -162,7 +165,12 @@ function LookupBody({ site, lookup: l }: { site: SiteData; lookup: Lookup }) {
           {dir.ordinary && <p className="text-muted">{dir.ordinary}</p>}
         </Panel>
         <Panel title={`Next ${reportName(l.report).one}`}>
-          {l.next_date ? <p>{longDate(l.next_date)}</p> : <p className="text-muted">The next date is not in our calendar yet.</p>}
+          {l.next_date ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p>{longDate(l.next_date)}</p>
+              <Remind report={l.report} />
+            </div>
+          ) : <p className="text-muted">The next date is not in our calendar yet.</p>}
         </Panel>
       </div>
 

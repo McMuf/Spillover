@@ -63,6 +63,7 @@ const vite = await createServer({ root: web, server: { middlewareMode: true, hmr
 try {
   const { sitePages } = await vite.ssrLoadModule("/src/lib/pages.ts");
   const { pageHtml, shareSvg } = await vite.ssrLoadModule("/src/lib/prerender.ts");
+  const { reminderFiles } = await vite.ssrLoadModule("/src/lib/remind.ts");
   const { color } = await vite.ssrLoadModule("/src/design/tokens.ts");
 
   const put = async (path, data) => {
@@ -83,6 +84,7 @@ try {
     }
   }
   await put("share/spillover.png", draw(pages[0]));
+  for (const f of reminderFiles(site, siteUrl)) await put(f.path, f.body);
   // Any address without a file of its own gets the app, which finds the page or says it is missing.
   await put("404.html", template.replace("</head>", '  <meta name="robots" content="noindex" />\n  </head>'));
   console.log(`prerendered ${pages.length} pages and ${images.size + 1} share images`);

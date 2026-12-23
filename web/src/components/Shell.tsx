@@ -10,19 +10,11 @@ import { DelayedNotice } from "./DelayedNotice";
 import { Icon, type IconName } from "./Icon";
 
 const NAV: { to: string; label: string; end: boolean; icon: IconName }[] = [
-  { to: "/", label: "Feed", end: true, icon: "home" },
-  { to: "/explore", label: "Explore", end: false, icon: "explore" },
+  { to: "/", label: "Home", end: true, icon: "home" },
+  { to: "/after", label: "Compare", end: false, icon: "scoreboard" },
+  { to: "/explore", label: "Browse claims", end: false, icon: "explore" },
   { to: "/news", label: "News", end: false, icon: "news" },
-  { to: "/questions", label: "Questions", end: false, icon: "message" },
-  { to: "/scoreboard", label: "Scoreboard", end: false, icon: "scoreboard" },
-  { to: "/people", label: "People", end: false, icon: "people" },
   { to: "/method", label: "How it works", end: false, icon: "method" },
-  { to: "/architecture", label: "Architecture", end: false, icon: "layers" },
-];
-
-const CONTRIBUTE: { to: string; label: string; icon: IconName }[] = [
-  { to: "/submit", label: "Write a claim", icon: "pen" },
-  { to: "/label", label: "Label headlines", icon: "tag" },
 ];
 
 /** Topics that have claims, most claims first. */
@@ -67,7 +59,7 @@ export function Shell() {
   }, [site, pathname]);
   const repo = site?.meta.repo ?? "McMuf/Spillover";
   // Listing and claim pages use the full width; reading pages stay at a readable measure.
-  const wide = ["/", "/explore", "/news", "/questions", "/scoreboard", "/method", "/architecture"].includes(pathname) || pathname.startsWith("/claims/") || pathname.startsWith("/after");
+  const wide = ["/", "/claims", "/explore", "/news", "/questions", "/scoreboard", "/method", "/architecture"].includes(pathname) || pathname.startsWith("/claims/") || pathname.startsWith("/after");
   // Only pages that have a Lab view offer the switch.
   const hasLab = pathname.startsWith("/after");
 
@@ -174,7 +166,7 @@ export function Shell() {
       )}
 
       <div className="mx-auto mt-3 flex w-full max-w-[1440px] flex-1 gap-3 px-2 md:px-4">
-        {/* Wide screens: a sidebar with the sections, ways to contribute and topics. */}
+        {/* Wide screens: a sidebar with the sections and topics. */}
         <aside aria-label="Sections" className="sheet hidden w-[240px] shrink-0 xl:block">
           <div className="no-scrollbar sticky top-[76px] max-h-[calc(100vh-76px)] overflow-y-auto px-4 py-6">
             <nav aria-label="Main">
@@ -203,17 +195,6 @@ export function Shell() {
                 ))}
               </ul>
             </nav>
-            <h2 className="mb-2 mt-6 border-t border-line px-3 pt-5 text-[13px] font-medium text-muted">Contribute</h2>
-            <ul className="space-y-1">
-              {CONTRIBUTE.map((n) => (
-                <li key={n.to}>
-                  <Link to={n.to} className="flex items-center gap-3 px-3 py-2 text-sm text-muted hover:bg-surface hover:text-fg">
-                    <Icon name={n.icon} size={17} />
-                    {n.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
             {topics.length > 0 && (
               <>
                 <h2 className="mb-2 mt-6 border-t border-line px-3 pt-5 text-[13px] font-medium text-muted">Topics</h2>
@@ -258,7 +239,10 @@ export function Shell() {
             <a className="underline hover:text-on-backdrop" href={`https://github.com/${repo}`}>
               Source on GitHub
             </a>
-            .
+            .{" "}
+            <Link className="underline hover:text-on-backdrop" to="/community">
+              Community
+            </Link>
           </p>
           <p>
             Market data via FRED, Federal Reserve Bank of St. Louis: dollar and yen series from the

@@ -21,7 +21,8 @@ export interface PageMeta {
 }
 
 const NAME = "Spillover";
-const ABOUT = "An open, community-run ledger that tests how news spills over into markets. Research, not investment advice.";
+const ABOUT =
+  "Pick a Fed decision, inflation report or jobs report and a market. See every past time, and whether it moved more than on a normal day. Research, not investment advice.";
 
 const plain = (path: string, heading: string, description: string): PageMeta => ({
   path,
@@ -33,8 +34,10 @@ const plain = (path: string, heading: string, description: string): PageMeta => 
 });
 
 const STATIC: PageMeta[] = [
-  plain("", NAME, ABOUT),
-  plain("explore", "Explore claims", "Browse every claim about how a kind of news moves a market, with its record so far."),
+  { ...plain("", "What usually happens after the news?", ABOUT), title: `${NAME}: what usually happens after the news?` },
+  plain("community", "Community", "For people who want to write, check or challenge claims."),
+  plain("claims", "Claims feed", "Claims, headlines and frozen predictions in one list."),
+  plain("explore", "Browse claims", "Browse every claim about how a kind of news moves a market, with its record so far."),
   plain("news", "News", "Recent market headlines, and the events in the public record. Every story links to its source."),
   plain("questions", "Questions", "Open questions about news and markets that could become testable claims."),
   plain("people", "People", "Who wrote the claims, and their track records."),

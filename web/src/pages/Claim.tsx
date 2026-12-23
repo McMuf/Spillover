@@ -626,7 +626,7 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
             <h2 className="text-[13px] font-medium text-muted">{b ? `Average over ${b.n_effective} past events` : "Past events"}</h2>
             {past && b ? (
               <>
-                <p data-testid="claim-number" className="mt-3 text-[52px] font-semibold leading-none tracking-tight">
+                <p data-testid="claim-number" className="mt-3 text-[52px] font-normal leading-none tracking-[-0.04em]">
                   <Ticker text={past.number} />
                 </p>
                 <p className="mt-3 text-sm leading-snug text-muted">{past.about}</p>

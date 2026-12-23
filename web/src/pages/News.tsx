@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { HonestLine } from "../components/HonestLine";
 import { Logo } from "../components/Logo";
+import { PageHead } from "../components/Plate";
 import { Ready } from "../components/Ready";
 import { NewsImage } from "../components/NewsImage";
 import { Remind } from "../components/Remind";
@@ -117,7 +118,7 @@ function NextReport({ site }: { site: SiteData }) {
       </p>
       {next && past && (
         <>
-          <h2 id="next-report-h" className="mt-2 text-2xl font-semibold leading-tight md:text-[28px]">
+          <h2 id="next-report-h" className="mt-2 display text-[28px] leading-[1.1] md:text-[36px]">
             Next up: the {reportName(next.report).one} on {longDate(next.next_date!)}
           </h2>
           <Past past={past} />
@@ -142,7 +143,7 @@ function Lead({ stories, live, site, now }: { stories: Headline[]; live: LiveNew
             {i === 0 && <Picture h={h} className="mb-5 aspect-[2/1] max-h-[340px] w-full rounded-xl" />}
             <div className="flex gap-4">
               <div className="min-w-0 flex-1">
-                <h2 className={i === 0 ? "text-2xl font-semibold leading-tight md:text-[28px]" : "text-lg font-semibold leading-snug"}>
+                <h2 className={i === 0 ? "display text-[28px] leading-[1.1] md:text-[36px]" : "text-lg font-semibold leading-snug"}>
                   <HeadlineLink h={h} />
                 </h2>
                 <Meta h={h} now={now} />
@@ -193,7 +194,7 @@ function Headlines({ live, site }: { live: LiveNews; site: SiteData }) {
           {lead.length > 0 ? <Lead stories={lead.slice(0, 6)} live={live} site={site} now={now} /> : <NextReport site={site} />}
           {large.length > 0 && (
             <section aria-labelledby="other-h" className="mt-12">
-              <h2 id="other-h" className="text-xl font-semibold">
+              <h2 id="other-h" className="display text-[28px] leading-tight">
                 Other headlines
               </h2>
               <ul className="mt-5 grid gap-x-5 gap-y-8 sm:grid-cols-2">
@@ -213,7 +214,7 @@ function Headlines({ live, site }: { live: LiveNews; site: SiteData }) {
         </div>
         {slim.length > 0 && (
           <aside aria-label="More headlines" className="min-w-0">
-            <h2 className="mb-2 text-xl font-semibold">More headlines</h2>
+            <h2 className="mb-2 display text-[28px] leading-tight">More headlines</h2>
             <ul>
               {slim.slice(0, all ? undefined : SLIM).map((h) => (
                 <li key={h.headline_id} className={`border-b border-line py-3.5 !rounded-none ${live.fresh.has(h.headline_id) ? "arrive" : ""}`}>
@@ -354,8 +355,8 @@ function News({ site }: { site: SiteData }) {
   const [view, setView] = useState<View>("headlines");
   return (
     <div>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">News</h1>
+      <PageHead title="News" art="news">
+        <p className="mb-7 mt-5 max-w-lg text-balance text-[17px] leading-relaxed text-muted">Today&apos;s headlines, next to what markets did after news like it.</p>
         <Segmented
           label="Which news"
           value={view}
@@ -365,7 +366,7 @@ function News({ site }: { site: SiteData }) {
             { value: "record", label: `On the record` },
           ]}
         />
-      </div>
+      </PageHead>
       {view === "headlines" ? (
         live.headlines.length > 0 ? (
           <Headlines live={live} site={site} />

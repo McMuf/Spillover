@@ -307,6 +307,7 @@ test("browse groups claims by topic, filters from the address, and hides control
   await expect(page).toHaveURL(/topic=Fed.*q=jobs/);
   await expect(cards).toHaveCount(1);
   await expect(page).not.toHaveURL(/control=/); // switched off above, and it stays off
+  await cards.first().getByTestId("mini-bars").scrollIntoViewIfNeeded();
   const bars = (await cards.first().getByTestId("mini-bars").boundingBox())!;
   await page.mouse.click(bars.x + bars.width / 2, bars.y + bars.height / 2); // even on its chart
   await expect(page).toHaveURL(/\/claims\/clm_jobs/);

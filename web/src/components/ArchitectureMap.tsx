@@ -7,16 +7,16 @@ import { fbm, Grid, useAsciiScene } from "../lib/ascii";
  */
 
 const C = {
-  text: "#f3f4f6",
-  muted: "#9aa1ad",
-  link: "#4a4d53",
-  rule: "#33353a",
-  event: "#7fb2ff",
-  price: "#9aa1ad",
-  claim: "#ffffff",
-  prediction: "#c3d9ff",
-  grade: "#2b67ea",
-  input: "#6b7280",
+  text: "#f4f1e9",
+  muted: "#a5a196",
+  link: "#4d4a43",
+  rule: "#35332e",
+  event: "#8dbbea",
+  price: "#a5a196",
+  claim: "#efe9db",
+  prediction: "#c9ddf2",
+  grade: "#5f93c9",
+  input: "#757167",
 };
 
 type Node = { x: number; y: number; w: number; label: string; sub: string; color: string; double?: boolean };

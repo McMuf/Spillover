@@ -49,7 +49,7 @@ export function Tracker({ item, site, children }: { item: SiteClaim; site: SiteD
       <div>
         <div className="flex items-start gap-4">
           <Logo symbol={item.claim.instrument.symbol} size={48} />
-          <h1 className="min-w-0 text-[28px] font-semibold leading-[1.12] tracking-tight md:text-[42px]">{questionOf(item)}</h1>
+          <h1 className="min-w-0 display text-[34px] leading-[1.06] md:text-[52px]">{questionOf(item)}</h1>
         </div>
         <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2">
           <p data-testid="score-line" className="text-[26px] font-semibold leading-tight tracking-tight text-accent">

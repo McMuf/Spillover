@@ -26,7 +26,7 @@ export function UpcomingStrip({ site }: { site: SiteData }) {
   if (days.size === 0) return null;
   return (
     <section aria-labelledby="upcoming-strip-h" className="mb-12">
-      <h2 id="upcoming-strip-h" className="mb-4 text-xl font-semibold">
+      <h2 id="upcoming-strip-h" className="mb-4 display text-[28px] leading-tight">
         Coming up
       </h2>
       <ol className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-4 md:px-0">

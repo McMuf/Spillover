@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation, useSearchParams } from "react-router-dom";
 import { useEffect, useRef } from "react";
+import smear from "../assets/art/river-smear.webp";
 import { COUNTER, countView, countVisit } from "../lib/count";
 import { useSiteState } from "../lib/data";
 import { titleFor } from "../lib/pages";
@@ -96,7 +97,7 @@ export function Shell() {
   }, [unsaid, setLab]);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-full focus:bg-pop focus:px-4 focus:py-2 focus:text-on-pop">
         Skip to content
       </a>
@@ -143,7 +144,10 @@ export function Shell() {
         </div>
       </main>
 
-      <footer className="border-t border-line pb-28 pt-10 text-xs leading-relaxed text-muted md:pb-10">
+      <div aria-hidden="true" className="grain relative mt-10 h-28 overflow-hidden [mask-image:linear-gradient(transparent,black_75%)] md:h-44">
+        <img src={smear} alt="" loading="lazy" className="h-full w-full object-cover" />
+      </div>
+      <footer className="pb-28 pt-10 text-xs leading-relaxed text-muted md:pb-10">
         <div className="mx-auto grid max-w-[1200px] gap-8 px-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-12 md:px-6">
           <div className="space-y-3">
             <p className="text-[13px]">

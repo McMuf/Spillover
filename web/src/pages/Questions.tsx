@@ -95,7 +95,7 @@ function QuestionsBody({ site }: { site: SiteData }) {
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0">
         <header>
-          <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">Questions</h1>
+          <h1 className="display text-[42px] leading-[1.04] md:text-[60px]">Questions</h1>
           <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
             Most claims start as a question. Ask what you wonder about the news and markets, answer others, and turn the good ones into
             claims. Questions and answers never change a result: only the market grades claims.

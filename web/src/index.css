@@ -22,12 +22,13 @@
   --color-notice-bg: var(--c-notice-bg);
   --color-notice-fg: var(--c-notice-fg);
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Newsreader Variable", "Iowan Old Style", Georgia, serif;
   --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --radius-card: 16px;
   /* Geist reads best a little lighter than the defaults: crisp, not heavy. */
-  --font-weight-extrabold: 600;
-  --font-weight-bold: 590;
-  --font-weight-semibold: 560;
+  --font-weight-extrabold: 560;
+  --font-weight-bold: 540;
+  --font-weight-semibold: 510;
 }
 
 html {
@@ -38,8 +39,8 @@ html {
 
 body {
   margin: 0;
-  background-color: var(--c-bg, #0a0b0d);
-  color: var(--c-fg, #f3f4f6);
+  background-color: var(--c-bg, #0b0b0a);
+  color: var(--c-fg, #f4f1e9);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   line-height: 1.45;
@@ -64,6 +65,28 @@ h3 {
  * layer at zero specificity, so any rounded-* utility on an element still wins.
  */
 @layer components {
+  /* Headlines: a newspaper serif at its large cut, never bold. */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-optical-sizing: auto;
+    letter-spacing: -0.028em;
+    text-wrap: balance;
+  }
+  /* Edge to edge, out of the page's column. The shell clips the scrollbar's width. */
+  .bleed {
+    margin-inline: calc(50% - 50vw);
+  }
+  /* The tooth of paper over a smooth picture. Pictures cut from scans have their own. */
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: url("./assets/art/grain.webp") 0 0 / 180px;
+    mix-blend-mode: overlay;
+    opacity: 0.42;
+  }
   :where(.bg-surface) {
     border-radius: var(--radius-card);
   }
@@ -99,6 +122,19 @@ h3 {
   }
 }
 
+/* The river on the home page moves about as fast as a real one looks from the air. */
+@keyframes drift {
+  from {
+    transform: scale(1.05) translateX(1.6%);
+  }
+  to {
+    transform: scale(1.05) translateX(-1.6%);
+  }
+}
+.drift {
+  animation: drift 48s ease-in-out infinite alternate;
+}
+
 /* Rows that open: a chevron on the right instead of the browser's triangle. */
 .fold > summary {
   display: flex;
@@ -128,7 +164,7 @@ h3 {
   appearance: none;
   border-radius: 9999px;
   background-color: var(--c-surface);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239aa1ad' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 10l6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a5a196' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 10l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
   padding-right: 38px;

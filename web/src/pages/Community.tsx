@@ -12,7 +12,7 @@ const PAGES = [
 export default function CommunityPage() {
   return (
     <>
-      <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">Community</h1>
+      <h1 className="display text-[42px] leading-[1.04] md:text-[60px]">Community</h1>
       <p className="mt-2 text-muted">For people who want to write, check or challenge claims.</p>
       <ul className="mt-8 space-y-3">
         {PAGES.map((p) => (

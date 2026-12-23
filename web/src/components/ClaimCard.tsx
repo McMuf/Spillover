@@ -69,7 +69,7 @@ export function ClaimCard({ item, site, level: H = "h3", away, note }: { item: S
       {past ? (
         <div className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <p className="text-[32px] font-semibold leading-none tracking-tight">{past.number}</p>
+            <p className="text-[32px] font-normal leading-none tracking-[-0.04em]">{past.number}</p>
             <VerdictPill clear={past.clear}>{past.label}</VerdictPill>
           </div>
           <p className="mt-2 text-[13px] leading-snug text-muted">{past.about}</p>

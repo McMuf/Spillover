@@ -7,6 +7,7 @@ import { loadSite } from "./lib/data";
 import { BASE, fromOldLink } from "./lib/site";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
+import "@fontsource-variable/newsreader/opsz.css";
 import "./index.css";
 
 // Set the colors before the first render so there is no flash of unstyled content.

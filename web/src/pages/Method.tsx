@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { PageHead } from "../components/Plate";
+import { ART } from "../lib/art";
 import { Link } from "react-router-dom";
 import { Icon, type IconName } from "../components/Icon";
 import { NodeLegend } from "../components/NodeLegend";
@@ -13,7 +15,7 @@ function Section({ id, n, title, lead, children }: { id: string; n: string; titl
   return (
     <section aria-labelledby={id} className="scroll-mt-28 border-t border-line pt-10">
       <p className="font-mono text-sm font-semibold text-accent">{n}</p>
-      <h2 id={id} className="mt-1 text-[26px] font-extrabold leading-tight md:text-[30px]">
+      <h2 id={id} className="display mt-1 text-[32px] leading-tight md:text-[38px]">
         {title}
       </h2>
       {lead && <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-muted">{lead}</p>}
@@ -334,16 +336,17 @@ const JUMP = [
 export default function Method() {
   return (
     <div className="space-y-12">
-      <header className="relative">
-        <div className="max-w-3xl">
-          <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">How it works</h1>
+      <header>
+        <PageHead title="How it works" art="method">
           <p className="mt-4 max-w-xl text-[17px] leading-relaxed">
             Spillover is a public notebook for testing what news does to markets, for hobbyists, students and anyone curious.
             You write down a claim like &ldquo;the S&amp;P 500 moves more than usual after Fed decisions&rdquo;. It is
             timestamped before new events happen, and real market data later decides whether you were right. Nothing here is
             traded, and no claim can be edited after the fact.
           </p>
-          <h2 className="mt-8 text-[22px] font-extrabold tracking-tight">How the numbers are made</h2>
+        </PageHead>
+        <div className="max-w-3xl">
+          <h2 className="display text-[28px] leading-tight">How the numbers are made</h2>
           <p className="mt-2 max-w-lg text-[16px] leading-relaxed text-muted">
             Every claim goes through the same public steps, the standard event-study method. If this page and the code ever
             disagree, the code is wrong:{" "}
@@ -400,7 +403,7 @@ export default function Method() {
       <section aria-labelledby="glossary" className="scroll-mt-28 grid gap-10 border-t border-line pt-10 lg:grid-cols-2">
         <div>
           <p className="font-mono text-sm font-semibold text-accent">07</p>
-          <h2 id="glossary" className="mt-1 text-[26px] font-extrabold md:text-[30px]">
+          <h2 id="glossary" className="display mt-1 text-[32px] leading-tight md:text-[38px]">
             Glossary
           </h2>
           <div className="mt-4 border-t border-line">
@@ -413,7 +416,7 @@ export default function Method() {
         </div>
         <div>
           <p className="font-mono text-sm font-semibold text-accent">08</p>
-          <h2 id="reading" className="mt-1 text-[26px] font-extrabold md:text-[30px]">
+          <h2 id="reading" className="display mt-1 text-[32px] leading-tight md:text-[38px]">
             Reading list
           </h2>
           <p className="mt-2 text-[15px] text-muted">Standard references for these methods. Check details against the originals before citing them.</p>
@@ -433,6 +436,25 @@ export default function Method() {
             </Link>
           </div>
         </div>
+      </section>
+
+      <section aria-labelledby="pictures-h">
+        <h2 id="pictures-h" className="display text-[28px] leading-tight">
+          The pictures
+        </h2>
+        <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
+          Old prints about money, prices, work, signals and water. All are out of copyright. We recoloured them and cut each one with the wave from our basin. They are
+          decoration and carry no results.
+        </p>
+        <ul className="mt-5 grid gap-x-8 gap-y-3 text-sm leading-relaxed text-muted md:grid-cols-2">
+          {Object.values(ART).map((a) => (
+            <li key={a.source}>
+              <a className="hover:text-fg hover:underline" href={a.source} rel="noopener noreferrer" target="_blank">
+                {a.credit}
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );

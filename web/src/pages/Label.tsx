@@ -44,7 +44,7 @@ function LabelBody({ site }: { site: SiteData }) {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">Help measure the labeler</h1>
+        <h1 className="display text-[42px] leading-[1.04] md:text-[60px]">Help measure the labeler</h1>
         <p className="mt-3 text-[17px] leading-relaxed text-muted">
           Spillover reads news headlines and labels each one automatically: what kind of event it is, and which company
           it is about. To know how often that is right, people label the same headlines by hand. Your labels are compared

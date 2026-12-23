@@ -3,7 +3,8 @@
  * so there are no frames inside frames. No switcher.
  *
  * Components use semantic names (bg, fg, accent...) through CSS variables, never raw colors.
- * One blue, the water in the mark, carries identity, buttons and data. Green and red mean up and down
+ * One blue, the water in the mark, carries the data. Buttons are paper, the colour of the old prints that
+ * are the only other colour on the site (see lib/art.ts). Green and red mean up and down
  * (or a hit and a miss) and nothing else, so they never compete with it.
  */
 
@@ -30,7 +31,7 @@ export interface ColorTokens {
   onAccent: string;
   /** A deep blue fill for active items, with `fg` or `accent` text on it. */
   accentSoft: string;
-  /** Solid blue, only as a fill behind white text: the main button. */
+  /** Paper, as a fill behind ink: the main button. */
   pop: string;
   onPop: string;
   /** Secondary call-to-action buttons: ink pills. */
@@ -46,25 +47,25 @@ export interface ColorTokens {
 
 export const color: Record<ThemeName, ColorTokens> = {
   dark: {
-    backdrop: "#0a0b0d",
-    onBackdrop: "#c9cdd5",
-    bg: "#0a0b0d",
-    surface: "#131519",
-    surfaceAlt: "#1d2026",
-    line: "#262a31",
-    fg: "#f3f4f6",
-    muted: "#9aa1ad",
-    accent: "#7fb2ff",
-    onAccent: "#07101f",
-    accentSoft: "#14233d",
-    pop: "#2b67ea",
-    onPop: "#ffffff",
-    primary: "#f3f4f6",
-    onPrimary: "#0a0b0d",
+    backdrop: "#0b0b0a",
+    onBackdrop: "#cfcbc0",
+    bg: "#0b0b0a",
+    surface: "#141413",
+    surfaceAlt: "#201f1c",
+    line: "#2b2a26",
+    fg: "#f4f1e9",
+    muted: "#a5a196",
+    accent: "#8dbbea",
+    onAccent: "#0a1520",
+    accentSoft: "#17283a",
+    pop: "#efe9db",
+    onPop: "#141413",
+    primary: "#efe9db",
+    onPrimary: "#141413",
     positive: "#46d39a",
     negative: "#f77d85",
-    noticeBg: "#1d2026",
-    noticeFg: "#c9cdd5",
+    noticeBg: "#201f1c",
+    noticeFg: "#cfcbc0",
   },
 };
 
@@ -73,6 +74,8 @@ export const THEMES: ThemeName[] = ["dark"];
 export const radius = { card: "16px", pill: "999px" };
 export const font = {
   sans: '"Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+  /** Headlines only, at regular weight. */
+  display: '"Newsreader Variable", "Iowan Old Style", Georgia, serif',
   mono: '"Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
 };
 

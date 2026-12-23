@@ -85,7 +85,7 @@ function Person({ p, site }: { p: Profile; site: SiteData }) {
       </Card>
 
       <section aria-labelledby="person-claims">
-        <h2 id="person-claims" className="mb-4 text-xl font-semibold">
+        <h2 id="person-claims" className="mb-4 display text-[28px] leading-tight">
           Claims
         </h2>
         {p.claims.length === 0 ? (
@@ -135,7 +135,7 @@ function Everyone({ site }: { site: SiteData }) {
   const list = people(site);
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="mb-1 text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">People</h1>
+      <h1 className="mb-1 display text-[42px] leading-[1.04] md:text-[60px]">People</h1>
       <p className="mb-6 text-[15px] leading-relaxed text-muted">
         Everyone with a claim, challenge or replication on the record. Each profile shows what they registered, what they
         challenged, and their track record once their claims are graded.

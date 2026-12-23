@@ -94,13 +94,13 @@ const STACK: [string, string][] = [
   ["Infrastructure", "GitHub Actions, GitHub Pages, OpenTimestamps"],
 ];
 
-const H2 = "text-[24px] font-extrabold tracking-tight";
+const H2 = "display text-2xl";
 
 export default function Architecture() {
   return (
     <div className="space-y-12">
       <header className="mb-4">
-        <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">Architecture</h1>
+        <h1 className="display text-[42px] leading-[1.04] md:text-[60px]">Architecture</h1>
         <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted">
           Git is the database, Python is the engine, and the website is a static build that reads the engine&apos;s output.
           There is no server to run, no database to administer and no secret in the browser. The full write-up is in the{" "}
@@ -116,7 +116,7 @@ export default function Architecture() {
           How data moves
         </h2>
         <p className="mt-1 text-muted">Read left to right. Everything that is graded lives in Git.</p>
-        <div className="lift mt-5 bg-black p-3 md:p-4">
+        <div className="lift mt-5 bg-surface p-3 md:p-4">
           <ArchitectureMap />
         </div>
         <ol className="sr-only">

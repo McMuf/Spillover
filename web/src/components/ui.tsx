@@ -49,7 +49,7 @@ export function Kicker({ icon, children }: { icon: IconName; children: ReactNode
 export function SectionHead({ id, title, right }: { id: string; title: string; right?: ReactNode }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
-      <h2 id={id} className="text-xl font-semibold leading-tight">
+      <h2 id={id} className="display text-[28px] leading-tight">
         {title}
       </h2>
       {right}

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ClaimCards } from "../components/ClaimCard";
 import { HonestLine } from "../components/HonestLine";
+import { PageHead } from "../components/Plate";
 import { Ready } from "../components/Ready";
 import { SearchField } from "../components/SearchField";
 import { PillButton } from "../components/ui";
@@ -28,10 +29,11 @@ function BrowseBody({ site }: { site: SiteData }) {
 
   return (
     <>
-      <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">Browse claims</h1>
-      <p className="mt-3 max-w-2xl text-[17px] leading-relaxed text-muted">
-        What markets should do after a kind of news. Each claim was locked before the events that test it, so nobody can change it afterwards.
-      </p>
+      <PageHead title="Browse claims" art="river">
+        <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-muted">
+          What markets should do after a kind of news. Each claim was locked before the events that test it, so nobody can change it afterwards.
+        </p>
+      </PageHead>
 
       <div className="mt-8 lg:hidden">
         <SearchField />
@@ -69,7 +71,7 @@ function BrowseBody({ site }: { site: SiteData }) {
 
       {view.groups.map((g) => (
         <section key={g.topic} aria-labelledby={`topic-${g.topic.replace(/\W+/g, "-")}`} className="mt-12">
-          <h2 id={`topic-${g.topic.replace(/\W+/g, "-")}`} className="text-xl font-semibold">
+          <h2 id={`topic-${g.topic.replace(/\W+/g, "-")}`} className="display text-[28px] leading-tight">
             {g.topic}
           </h2>
           <p className="mb-5 mt-1 text-[15px] text-muted">{g.line}</p>

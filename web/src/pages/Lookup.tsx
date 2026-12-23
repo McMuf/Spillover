@@ -6,8 +6,10 @@ import { Ready, Row } from "../components/Ready";
 import { Remind } from "../components/Remind";
 import { ReportStrip } from "../components/ReportStrip";
 import { Logo } from "../components/Logo";
+import { Plate } from "../components/Plate";
 import { SectionHead, VerdictPill } from "../components/ui";
 import type { Lookup, SiteData } from "../generated/site";
+import { reportArt } from "../lib/art";
 import { countLookup } from "../lib/count";
 import { findClaim } from "../lib/data";
 import { intervalText, pct, rankPct } from "../lib/format";
@@ -144,14 +146,20 @@ function LookupBody({ site, lookup: l }: { site: SiteData; lookup: Lookup }) {
   }, [l]);
   const v = verdict(l, site.lookups.length);
   const dir = upAndDown(l);
+  const art = reportArt(l.report);
   const claims = l.claim_ids.map((id) => findClaim(site, id)).filter((c) => c !== undefined);
   return (
     <article>
       <Choices site={site} current={l} />
-      <h1 className="max-w-3xl text-[30px] font-semibold leading-[1.12] tracking-tight md:text-[42px]">{question(l)}</h1>
+      <header className="grid items-center gap-x-14 gap-y-7 md:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
+        <div>
+      <h1 className="max-w-3xl display text-[34px] leading-[1.06] md:text-[52px]">{question(l)}</h1>
       <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted" data-testid="answer">
         {answer(l)}
       </p>
+        </div>
+        {art && <Plate name={art} caption className="aspect-[2/1] md:aspect-[4/3]" />}
+      </header>
 
       <div className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
         <section aria-labelledby="strip-h" className="lift min-w-0 p-5 md:p-7">
@@ -162,9 +170,9 @@ function LookupBody({ site, lookup: l }: { site: SiteData; lookup: Lookup }) {
         </section>
         <div className="grid content-start gap-4 sm:grid-cols-3 lg:grid-cols-1">
           <Panel title="Bigger than on a normal day">
-            <p className="text-[40px] font-semibold leading-none tracking-tight">
-              {l.n_bigger}
-              <span className="text-xl font-medium text-muted"> of {l.n_counted}</span>
+            <p className="text-[40px] font-normal leading-none tracking-[-0.04em]">
+              {l.n_bigger}{" "}
+              <span className="text-xl tracking-tight text-muted">of {l.n_counted}</span>
             </p>
             <p className="mt-2 text-sm text-muted">About {Math.round(l.n_counted / 2)} is typical</p>
             <div className="mt-4">

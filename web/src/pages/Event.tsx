@@ -221,7 +221,7 @@ function StoryPage({ story, site }: { story: Story; site: SiteData }) {
           <Tag>{ORIGIN_TAG[story.origin]}</Tag>
           <time dateTime={story.date}>{story.date}</time>
         </div>
-        <h1 className="text-[30px] font-semibold leading-[1.12] tracking-tight md:text-[42px]">{storyTitle(story)}</h1>
+        <h1 className="display text-[34px] leading-[1.06] md:text-[52px]">{storyTitle(story)}</h1>
       </header>
       <Tabs.Root value={tab} onValueChange={setTab} className="min-w-0">
         <Tabs.List aria-label="Story sections" className="no-scrollbar mb-6 flex gap-7 overflow-x-auto border-b border-line">

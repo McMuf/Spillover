@@ -45,7 +45,7 @@ function Board({ site }: { site: SiteData }) {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">Scoreboard</h1>
+        <h1 className="display text-[42px] leading-[1.04] md:text-[60px]">Scoreboard</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted">
           Built automatically from the outcome records, using only the strict test. Every number shows its sample size and interval. Small
           samples are flagged.

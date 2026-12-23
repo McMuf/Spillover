@@ -21,9 +21,9 @@ export function LookupCard({ lookup: l, checked }: { lookup: Lookup; checked: nu
           </Link>
         </h3>
       </div>
-      <p className="mt-5 text-[28px] font-semibold leading-none tracking-tight">
-        {l.n_bigger}
-        <span className="text-lg font-medium text-muted"> of {l.n_counted}</span>
+      <p className="mt-5 text-[28px] font-normal leading-none tracking-[-0.04em]">
+        {l.n_bigger}{" "}
+        <span className="text-lg tracking-tight text-muted">of {l.n_counted}</span>
       </p>
       <p className="mt-1.5 text-[13px] leading-snug text-muted">bigger than on a normal day. About {Math.round(l.n_counted / 2)} is typical.</p>
       <div className="mb-5 mt-5">

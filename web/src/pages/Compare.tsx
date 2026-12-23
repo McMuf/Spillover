@@ -3,6 +3,7 @@ import { HonestLine } from "../components/HonestLine";
 import { Logo } from "../components/Logo";
 import { RangeBar, rangeScale } from "../components/RangeBar";
 import { Ready } from "../components/Ready";
+import { Terrain } from "../components/Terrain";
 import { VerdictPill } from "../components/ui";
 import type { SiteData } from "../generated/site";
 import { rankPct } from "../lib/format";
@@ -25,7 +26,7 @@ function CompareBody({ site }: { site: SiteData }) {
   );
   return (
     <article>
-      <h1 className="max-w-3xl text-[30px] font-semibold leading-[1.12] tracking-tight md:text-[42px]">Which reports are followed by bigger moves than on a normal day?</h1>
+      <h1 className="max-w-3xl display text-[34px] leading-[1.06] md:text-[52px]">Which reports are followed by bigger moves than on a normal day?</h1>
       <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted" data-testid="answer">
         {compareAnswer(rows)}
       </p>
@@ -33,7 +34,11 @@ function CompareBody({ site }: { site: SiteData }) {
         Read the ranges, not the order. Ranking {n} noisy numbers puts some on top by luck, and the order can change with the next few reports.
       </p>
 
-      <div className="lift mt-10 px-4 pt-5 md:px-6">
+      <div className="mt-10">
+        <Terrain rows={rows} />
+      </div>
+
+      <div className="lift mt-6 px-4 pt-5 md:px-6">
       <div className="gap-6 md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,0.9fr)]">
         <span className="hidden md:block" />
         {axis}

@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from "react";
+import riverTall from "../assets/art/river-tall.webp";
+import riverWide from "../assets/art/river-wide.webp";
 import { Link, useNavigate } from "react-router-dom";
 import { HonestLine } from "../components/HonestLine";
 import { Icon } from "../components/Icon";
@@ -7,8 +9,9 @@ import { LookupCard, lookupBars } from "../components/LookupCard";
 import { drawn, MiniBars } from "../components/MiniBars";
 import { Ready } from "../components/Ready";
 import { Remind } from "../components/Remind";
-import { Segmented, VerdictPill } from "../components/ui";
+import { VerdictPill } from "../components/ui";
 import type { Lookup, SiteData } from "../generated/site";
+import { ART, reportArt, type Art } from "../lib/art";
 import { answer, findLookup, longDate, lookupPath, marketName, question, reportName, verdict } from "../lib/lookup";
 import { forgetRecent, recentLookups } from "../lib/recent";
 import { nextReports } from "../lib/remind";
@@ -57,6 +60,18 @@ function Finder({ site }: { site: SiteData }) {
   );
 }
 
+/** A small print beside a date, or a calendar where a report has no picture. */
+function Thumb({ report }: { report: string }) {
+  const art = reportArt(report);
+  const small = art && (ART[art] as Art).small;
+  if (small) return <img src={small} alt="" width={240} height={180} loading="lazy" className="h-14 w-[74px] rounded-lg object-cover" />;
+  return (
+    <span className="grid h-10 w-10 place-items-center rounded-full bg-surface-alt text-accent">
+      <Icon name="calendar" size={19} />
+    </span>
+  );
+}
+
 /** One finished answer, chosen by the calendar and never by how good its result looks. */
 function Answer({ lookup: l, checked }: { lookup: Lookup; checked: number }) {
   const v = verdict(l, checked);
@@ -70,9 +85,9 @@ function Answer({ lookup: l, checked }: { lookup: Lookup; checked: number }) {
           </Link>
         </h2>
       </div>
-      <p className="mt-6 text-[52px] font-semibold leading-none tracking-tight">
-        {l.n_bigger}
-        <span className="text-2xl font-medium text-muted"> of {l.n_counted}</span>
+      <p className="mt-6 text-[52px] font-normal leading-none tracking-[-0.04em]">
+        {l.n_bigger}{" "}
+        <span className="text-2xl tracking-tight text-muted">of {l.n_counted}</span>
       </p>
       <p className="mt-3 text-[15px] leading-relaxed text-muted">{answer(l)}</p>
       <div className="mt-7">
@@ -96,10 +111,15 @@ function HomeBody({ site }: { site: SiteData }) {
   const soon = next.filter((n) => n.date);
   return (
     <>
-      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14 lg:py-6">
+      <section className="bleed grain relative -mt-8 overflow-hidden md:-mt-12">
+        <picture>
+          <source media="(max-width: 1023px)" srcSet={riverTall} />
+          <img src={riverWide} alt="" fetchPriority="high" className="drift absolute inset-x-0 top-0 h-[560px] w-full object-cover object-top lg:h-full lg:object-right" />
+        </picture>
+        <div className="relative z-10 mx-auto grid max-w-[1200px] items-center gap-12 px-4 pb-12 pt-[230px] md:px-6 lg:min-h-[760px] lg:grid-cols-[minmax(0,1fr)_404px] lg:gap-24 lg:py-16">
         <div>
-          <h1 className="text-[40px] font-semibold leading-[1.05] tracking-tight md:text-[60px]">What usually happens after the news?</h1>
-          <p className="mb-8 mt-5 max-w-lg text-lg leading-relaxed text-muted">Pick a report and a market. See every past time, next to a normal day.</p>
+          <h1 className="display text-[50px] leading-[0.96] md:text-[84px]">What usually happens after the news?</h1>
+          <p className="mb-9 mt-6 max-w-md text-lg leading-relaxed text-on-backdrop">Pick a report and a market. See every past time, next to a normal day.</p>
           <Finder site={site} />
           {recent.length > 0 && (
             <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -123,17 +143,36 @@ function HomeBody({ site }: { site: SiteData }) {
           )}
         </div>
         <Answer lookup={lead} checked={site.lookups.length} />
-      </div>
+        </div>
+      </section>
 
       <section aria-labelledby="all-h" className="mt-16 md:mt-24">
-        <div className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <h2 id="all-h" className="text-xl font-semibold">
-            By report
+        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+          <h2 id="all-h" className="display text-[32px] leading-tight md:text-[44px]">
+            Report by report
           </h2>
-          <Segmented label="Report" value={tab} onChange={setTab} options={reports.map((r) => ({ value: r, label: reportName(r).tab }))} />
-          <Link to="/after" className="text-sm font-medium text-accent hover:underline sm:ml-auto">
+          <Link to="/after" className="text-sm font-medium text-accent hover:underline">
             Compare all {site.lookups.length}
           </Link>
+        </div>
+        <div role="group" aria-label="Report" className="mb-6 grid grid-cols-3 gap-2.5 md:gap-5">
+          {reports.map((r) => {
+            const art = reportArt(r);
+            const date = next.find((n) => n.report === r)?.date;
+            return (
+              <button key={r} type="button" aria-pressed={tab === r} onClick={() => setTab(r)} className="square group text-left">
+                {art && (
+                  <span className="block overflow-hidden rounded-xl md:rounded-2xl">
+                    <img src={ART[art].src} alt="" width={960} height={720} loading="lazy" decoding="async" className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] md:aspect-[4/3]" />
+                  </span>
+                )}
+                <span className={`mt-3 block border-t-2 pt-2.5 text-[13px] font-medium leading-snug md:text-[17px] ${tab === r ? "border-fg" : "border-line text-muted"}`}>
+                  {reportName(r).tab}
+                  <span className="hidden text-sm font-normal text-muted md:block">{date ? `Next on ${longDate(date)}` : "Next date not set yet"}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {site.lookups
@@ -149,15 +188,13 @@ function HomeBody({ site }: { site: SiteData }) {
 
       {soon.length > 0 && (
         <section aria-labelledby="next-h" className="mt-14">
-          <h2 id="next-h" className="mb-5 text-xl font-semibold">
+          <h2 id="next-h" className="mb-5 display text-[28px] leading-tight">
             Coming up
           </h2>
           <ul className="space-y-3">
             {soon.map(({ report, date }) => (
               <li key={report} className="lift flex flex-wrap items-center gap-4 p-4 md:px-5">
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-surface-alt text-accent">
-                  <Icon name="calendar" size={19} />
-                </span>
+                <Thumb report={report} />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium first-letter:uppercase">{reportName(report).one}</p>
                   <p className="text-sm text-muted">{longDate(date!)}</p>

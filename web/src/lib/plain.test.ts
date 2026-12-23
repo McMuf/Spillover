@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SiteClaim } from "../generated/site";
 import { makeBacktest, makeClaim, makeLookup } from "../test-utils";
 import { brandFor, instrumentName } from "./brands";
-import { beforeTheNews, categoryOf, eventHeadline, eventLabel, eventTitle, highlightTerms, outletsText, pastAnswer, relationText, shortHeadline, pastStat, whatPastDataSays, windowWords } from "./plain";
+import { beforeTheNews, categoryOf, eventHeadline, eventLabel, eventTitle, outletsText, pastAnswer, relationText, shortHeadline, pastStat, whatPastDataSays, windowWords } from "./plain";
 
 const withClaim = (c: Partial<SiteClaim["claim"]>): SiteClaim => {
   const base = makeClaim();
@@ -28,7 +28,6 @@ describe("plain-English helpers", () => {
     expect(shortHeadline(fomc)).toBe("The S&P 500 moves more than usual after Fed rate decisions");
     const beyond = withClaim({ event_type: "CPI_RELEASE", measure: "abs_excess_return", baseline: "factor_only", instrument: { venue: "us_index", symbol: "NASDAQ", basket: null } });
     expect(shortHeadline(beyond)).toBe("The Nasdaq moves more than the wider market explains after inflation reports");
-    expect(highlightTerms(fomc)).toEqual(expect.arrayContaining(["S&P 500", "Fed"]));
     const placebo = withClaim({ event_type: "RANDOM_DATE", instrument: { venue: "us_index", symbol: "NASDAQ", basket: null } });
     expect(shortHeadline(placebo)).toBe("Placebo: does the Nasdaq move on random days?");
     const down = withClaim({ event_type: "EARNINGS_MISS", expected_sign: "negative", instrument: { venue: "us_equity", symbol: "NVDA", basket: null } });
@@ -59,7 +58,7 @@ describe("what past events show", () => {
   });
   it("is too close to call when the range includes a normal day, and always gives the normal day's number", () => {
     const a = pastAnswer(swing(0.07, -0.01, 0.16), []);
-    expect(a).toEqual({ label: "Too close to call", sentence: "Across 46 past Fed rate decisions, the S&P 500's move was on average bigger than 57% of those on normal days. A typical day gives 50%.", clear: false });
+    expect(a).toEqual({ number: "57%", about: "of normal days had a smaller move, on average. 50% is typical.", label: "Too close to call", sentence: "Across 46 past Fed rate decisions, the S&P 500's move was on average bigger than 57% of those on normal days. A typical day gives 50%.", clear: false });
   });
   it("names a side only when the whole range is on it", () => {
     expect(pastAnswer(swing(0.2, 0.1, 0.3), [])).toMatchObject({ label: "Bigger moves than usual", clear: true });

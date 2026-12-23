@@ -9,7 +9,7 @@ export function Remind({ report }: { report: string }) {
     <a
       href={asset(reminderPath(report))}
       download={`spillover-${report}.ics`}
-      className="btn inline-flex items-center gap-1.5 border border-line px-3.5 py-1.5 text-sm font-semibold hover:bg-surface"
+      className="btn inline-flex items-center gap-1.5 bg-surface-alt px-4 py-2 text-sm font-medium hover:bg-line"
     >
       <Icon name="calendar" size={14} />
       Remind me<span className="sr-only"> before the next {reportName(report).one} (calendar file)</span>

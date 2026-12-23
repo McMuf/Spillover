@@ -23,10 +23,10 @@
   --color-notice-fg: var(--c-notice-fg);
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --radius-card: 0px;
+  --radius-card: 16px;
   /* Geist reads best a little lighter than the defaults: crisp, not heavy. */
-  --font-weight-extrabold: 680;
-  --font-weight-bold: 620;
+  --font-weight-extrabold: 600;
+  --font-weight-bold: 590;
   --font-weight-semibold: 560;
 }
 
@@ -38,12 +38,8 @@ html {
 
 body {
   margin: 0;
-  /* The backdrop: pure black with a faint white hexagon grid. The grey panels sit on top of it. */
-  background-color: var(--c-backdrop, #000000);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48.5' viewBox='0 0 28 48.5'%3E%3Cpath d='M14 0 L28 8.08 L28 24.25 L14 32.33 L0 24.25 L0 8.08 Z M14 32.33 L14 48.5 M0 24.25 L0 40.42 M28 24.25 L28 40.42' fill='none' stroke='%23ffffff' stroke-opacity='0.11' stroke-width='1'/%3E%3C/svg%3E");
-  background-size: 28px 48.5px;
-  background-attachment: fixed;
-  color: var(--c-fg, #ededea);
+  background-color: var(--c-bg, #0a0b0d);
+  color: var(--c-fg, #f3f4f6);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   line-height: 1.45;
@@ -64,34 +60,84 @@ h3 {
 }
 
 /*
- * Barely visible hexagon geometry behind heroes and panels, for depth without decoration. Drawn
- * as an SVG tile (pointy-top hexagons, 28px across) in near-black at a few percent opacity.
+ * Shape. Cards have soft corners and a hairline; controls are fully round. These sit in the components
+ * layer at zero specificity, so any rounded-* utility on an element still wins.
  */
-/* A paper panel on the backdrop: the contrast in brightness gives the depth, the shadow stays quiet. */
-.sheet {
-  background: var(--c-bg);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
-}
-/* A panel on the paper: a hairline edge, no shadow. */
-.lift {
-  border: 1px solid var(--c-line);
+@layer components {
+  :where(.bg-surface) {
+    border-radius: var(--radius-card);
+  }
+  :where(.bg-surface-alt, .bg-accent-soft, .bg-pop, .bg-notice-bg, .border) {
+    border-radius: 10px;
+  }
+  :where(thead, tr, th, td, header, footer, nav).bg-surface,
+  :where(thead, tr, th, td).bg-surface-alt {
+    border-radius: 0;
+  }
+  .lift {
+    background: var(--c-surface);
+    border: 1px solid var(--c-line);
+    border-radius: var(--radius-card);
+  }
+  /* A card you can open: it brightens, it does not jump. */
+  .tap {
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease;
+  }
+  .tap:hover,
+  .tap:has(a:focus-visible) {
+    background: color-mix(in srgb, var(--c-surface-alt) 55%, var(--c-surface));
+    border-color: color-mix(in srgb, var(--c-muted) 40%, var(--c-line));
+  }
+  button:not([role="tab"]):not([role="option"]):not([role="menuitem"]):not(.square),
+  .btn {
+    border-radius: 9999px;
+  }
+  :where(input:not([type="checkbox"]):not([type="radio"]), textarea) {
+    border-radius: 12px;
+  }
 }
 
-/* Panels and cards are square; things you press are rounded, so the two never look alike. */
-button:not([role="tab"]):not([role="option"]):not([role="menuitem"]):not(.square),
-.btn {
+/* Rows that open: a chevron on the right instead of the browser's triangle. */
+.fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+}
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+.fold > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: 0 4px;
+  border: solid var(--c-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  transition: transform 160ms ease;
+}
+.fold[open] > summary::after {
+  transform: rotate(225deg);
+}
+
+/* One quiet pill for every dropdown, with its own arrow, so it looks the same in every browser. */
+.pick {
+  appearance: none;
   border-radius: 9999px;
+  background-color: var(--c-surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239aa1ad' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 10l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 38px;
+}
+.pick option {
+  background: var(--c-surface);
+  color: var(--c-fg);
 }
 
-.hex-bg {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48.5' viewBox='0 0 28 48.5'%3E%3Cpath d='M14 0 L28 8.08 L28 24.25 L14 32.33 L0 24.25 L0 8.08 Z M14 32.33 L14 48.5 M0 24.25 L0 40.42 M28 24.25 L28 40.42' fill='none' stroke='%23ffffff' stroke-opacity='0.05' stroke-width='1'/%3E%3C/svg%3E");
-  background-size: 28px 48.5px;
-}
-/* The same pattern, fading out toward the bottom-right: for the corner of a panel. */
-.hex-fade {
-  -webkit-mask-image: radial-gradient(120% 90% at 0% 0%, black 30%, transparent 75%);
-  mask-image: radial-gradient(120% 90% at 0% 0%, black 30%, transparent 75%);
-}
 ::selection {
   background: var(--c-pop);
   color: var(--c-on-pop);

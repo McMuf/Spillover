@@ -1,3 +1,4 @@
+import type { Bar } from "../components/MiniBars";
 import type { SiteClaim, SiteData } from "../generated/site";
 import { NAME_BY_SYMBOL } from "./brands";
 import { scoreboardRow } from "./format";
@@ -64,25 +65,27 @@ export const WAYS: { key: Way; label: string }[] = [
 ];
 export const wayOf = (item: SiteClaim): Way => (item.claim.measure === "abs_excess_return" ? "bigger" : item.claim.expected_sign === "positive" ? "up" : "down");
 
+export interface PastBars {
+  bars: Bar[];
+  /** True when bars grow both ways from the middle (up and down claims), false when they stand on the floor (sizes). */
+  centered: boolean;
+  /** For screen readers, who cannot see the bars, and only where we know what ordinary days would give. */
+  count: string | null;
+}
+
 /**
- * One mark per past event: did it go the way the claim says? The count is for screen readers, who cannot
- * see the marks, and only where we know what ordinary days would give: for "bigger move" claims half of
- * them, because each move is ranked among ordinary ones.
+ * One bar per past event, oldest first. For "bigger move" claims the height is the move's rank among
+ * ordinary days, so half of them would pass the middle by chance. For up and down claims it is the move
+ * itself, on the side the claim says when it points up. Blue: went the way the claim says.
  */
-export function pastMarks(item: SiteClaim): { hits: boolean[]; legend: string; count: string | null } {
+export function pastBars(item: SiteClaim): PastBars {
   const c = item.claim;
   const sign = c.expected_sign === "negative" ? -1 : 1;
   const events = [...(item.backtest?.events ?? [])].sort((a, b) => a.event_date.localeCompare(b.event_date));
-  const hits = events.map((e) => e.value * sign > 0);
-  const n = hits.filter(Boolean).length;
   const size = c.measure === "abs_excess_return";
-  return {
-    hits,
-    legend: size
-      ? "One dot per event, oldest first. Filled: bigger than on a normal day. By chance, about half would be."
-      : `One dot per event, oldest first. Filled: went the way the claim says, compared with ${c.baseline === "factor_only" ? "what the wider market explains" : "a normal day"}.`,
-    count: size ? `${n} of ${hits.length} are filled.` : null,
-  };
+  const top = Math.max(...events.map((e) => Math.abs(e.value)), 1e-9);
+  const bars = events.map((e) => ({ level: size ? e.value + 0.5 : 0.5 + (e.value * sign) / top / 2, over: e.value * sign > 0 }));
+  return { bars, centered: !size, count: size ? `${bars.filter((b) => b.over).length} of ${bars.length} were bigger than on a normal day. By chance, about half would be.` : null };
 }
 
 export type Slot = "hit" | "miss" | "counted" | "empty";

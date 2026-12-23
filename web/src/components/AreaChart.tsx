@@ -19,7 +19,7 @@ export type ChartTone = "up" | "down" | "neutral" | "accent";
 const STROKE: Record<ChartTone, string> = {
   up: "var(--c-positive)",
   down: "var(--c-negative)",
-  neutral: "var(--c-accent)", // the lime accent when direction does not apply
+  neutral: "var(--c-accent)", // the accent when direction does not apply
   accent: "var(--c-accent)",
 };
 
@@ -33,7 +33,7 @@ export function AreaChart({
   values: number[];
   markIndex?: number;
   height?: number;
-  /** Green when the effect is up, red when it is down; lime when direction does not apply. */
+  /** Green when the effect is up, red when it is down; blue when direction does not apply. */
   tone?: ChartTone;
   /** Show the dot on the latest point. */
   live?: boolean;
@@ -60,8 +60,8 @@ export function AreaChart({
       {live && (
         // Drawn in HTML so the dot stays round while the line stretches to fit.
         <span className="absolute right-0 h-2 w-2 -translate-y-1/2 translate-x-1/2" style={{ top: yOf(last) }}>
-          <span className="live-halo absolute inset-0" style={{ background: stroke }} />
-          <span className="absolute inset-0" style={{ background: stroke }} />
+          <span className="live-halo absolute inset-0 rounded-full" style={{ background: stroke }} />
+          <span className="absolute inset-0 rounded-full" style={{ background: stroke }} />
         </span>
       )}
     </div>

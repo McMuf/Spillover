@@ -23,6 +23,7 @@ test("loads the site, opens a claim and reads its chain", async ({ page }) => {
   await expect(page).toHaveURL(/\/claims\/clm_fomc_abs_move_spx_v\d+$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("S&P 500");
   await expect(page.getByText(/On FOMC decision days, the S&P 500/).first()).toBeVisible();
+  await page.getByText("How the claim is wired").click();
   // The claim reads as a labeled chain: every step names its role in plain words, so no legend is needed.
   const path = page.getByTestId("spillover-path");
   await expect(path).toBeVisible();
@@ -190,13 +191,14 @@ test("a claim's author links to a profile with their claims and track record", a
   await expect(page.getByText(/has anything on the record/)).toBeVisible();
 });
 
-test("a swing-size claim says its direction in words, and is grey when too close to call", async ({ page }) => {
+test("a claim shows its number beside what a normal day gives, and names a side only when it is clear", async ({ page }) => {
   await page.goto("/claims/clm_fomc_abs_move_spx_v1");
   const summary = page.getByRole("complementary", { name: "Claim summary" });
-  await expect(summary.getByText(/(bigger|smaller) swing than usual|Too close to call/)).toBeVisible();
-  const big = summary.getByTestId("claim-number");
-  const words = (await summary.getByText(/(bigger|smaller) swing than usual|Too close to call/).first().textContent()) ?? "";
-  await expect(big).toHaveClass(words.includes("Too close") ? /text-muted/ : words.includes("bigger") ? /text-positive/ : /text-negative/);
+  await expect(summary.getByTestId("claim-number")).toBeVisible();
+  await expect(summary).toContainText("50% is typical");
+  const verdict = summary.getByText(/^(Bigger|Smaller) moves than usual$|^Too close to call$/);
+  const words = (await verdict.textContent()) ?? "";
+  await expect(verdict).toHaveClass(words.includes("Too close") ? /text-muted/ : /text-accent/);
 });
 
 test("the Questions page drafts a question and hands it to GitHub, posting nothing itself", async ({ page }) => {
@@ -287,7 +289,10 @@ test("browse groups claims by topic, filters from the address, and hides control
   // Searching keeps the filters; the whole card opens the claim.
   await page.getByRole("searchbox", { name: "Search claims" }).first().fill("jobs");
   await expect(page).toHaveURL(/topic=Fed.*q=jobs/);
-  await cards.first().click();
+  await expect(cards).toHaveCount(1);
+  await expect(page).not.toHaveURL(/control=/); // switched off above, and it stays off
+  const bars = (await cards.first().getByTestId("mini-bars").boundingBox())!;
+  await page.mouse.click(bars.x + bars.width / 2, bars.y + bars.height / 2); // even on its chart
   await expect(page).toHaveURL(/\/claims\/clm_jobs/);
 });
 
@@ -319,6 +324,19 @@ test("the menu has four links, marks where you are, and old addresses lead to th
     await page.goto(old);
     await expect(page).toHaveURL(new RegExp(`${now}$`));
   }
+});
+
+test("on a phone the menu is a bar at the bottom, and search is on Browse", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const menu = page.getByRole("navigation", { name: "Main" });
+  await expect(menu).toHaveCount(1);
+  expect((await menu.boundingBox())!.y).toBeGreaterThan(700);
+  await menu.getByRole("link", { name: "Browse" }).click();
+  await page.getByRole("searchbox", { name: "Search claims" }).fill("jobs");
+  await expect(page).toHaveURL(/q=jobs/);
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
 });
 
 test("a card's Verify link opens the proof on the claim's page", async ({ page }) => {

@@ -5,7 +5,7 @@ import { Logo } from "./Logo";
 import { Ticker } from "./Ticker";
 import type { Direction } from "../lib/format";
 
-/** A flat panel with a heading and an optional freshness stamp. No border: the fill separates it. */
+/** A card with a heading and an optional freshness stamp. */
 export function Card({
   title,
   stamp,
@@ -22,10 +22,10 @@ export function Card({
 }) {
   const headingId = id ?? `card-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   return (
-    <section aria-labelledby={headingId} className="border-t border-line pt-6">
+    <section aria-labelledby={headingId} className="lift p-5 md:p-6">
       {kicker && <Kicker icon={kicker.icon}>{kicker.label}</Kicker>}
       <div className="mb-4 flex items-start justify-between gap-3">
-        <h2 id={headingId} className="text-xl font-bold leading-tight">
+        <h2 id={headingId} className="text-lg font-semibold leading-tight">
           {title}
         </h2>
         {stamp && <Stamp>{stamp}</Stamp>}
@@ -49,7 +49,7 @@ export function Kicker({ icon, children }: { icon: IconName; children: ReactNode
 export function SectionHead({ id, title, right }: { id: string; title: string; right?: ReactNode }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
-      <h2 id={id} className="text-[22px] font-bold leading-tight">
+      <h2 id={id} className="text-xl font-semibold leading-tight">
         {title}
       </h2>
       {right}
@@ -70,7 +70,7 @@ export function Stamp({ children }: { children: ReactNode }) {
 /** A small grey label chip, like "AI & TECH". */
 export function Tag({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex shrink-0 items-center bg-surface-alt px-2 py-0.5 text-xs font-semibold text-muted">
+    <span className="inline-flex shrink-0 items-center rounded-md bg-surface-alt px-2 py-0.5 text-xs font-medium text-muted">
       {children}
     </span>
   );
@@ -79,7 +79,7 @@ export function Tag({ children }: { children: ReactNode }) {
 /** A hairline-outlined label next to a symbol, like "PERP". */
 export function OutlineTag({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex shrink-0 items-center border border-line px-1.5 py-0.5 text-[13px] font-medium text-muted">
+    <span className="inline-flex shrink-0 items-center rounded-md bg-surface-alt px-2 py-0.5 text-xs font-medium text-muted">
       {children}
     </span>
   );
@@ -135,7 +135,7 @@ export function PillButton({
       aria-label={label}
       onClick={onClick}
       className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3.5 py-1.5 text-sm font-semibold ${
-        active ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"
+        active ? "bg-accent-soft text-accent" : "bg-surface text-muted hover:bg-surface-alt hover:text-fg"
       }`}
     >
       {icon && <Icon name={icon} size={14} />}
@@ -157,14 +157,14 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex gap-2">
+    <div role="group" aria-label={label} className="inline-flex rounded-full bg-surface p-1">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`whitespace-nowrap px-3.5 py-1.5 text-[13px] font-semibold ${value === o.value ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}
+          className={`whitespace-nowrap px-3.5 py-1.5 text-sm font-medium ${value === o.value ? "bg-surface-alt text-fg" : "text-muted hover:text-fg"}`}
         >
           {o.label}
         </button>
@@ -197,7 +197,7 @@ export function BackButton({ to, label = "Back" }: { to: string; label?: string 
 }
 
 export const TAB_CLASS =
-  "-mb-px shrink-0 whitespace-nowrap border-b-2 border-transparent pb-3 text-[17px] font-semibold text-muted hover:text-fg data-[state=active]:border-fg data-[state=active]:text-fg";
+  "-mb-px shrink-0 whitespace-nowrap border-b-2 border-transparent pb-3 text-[15px] font-medium text-muted hover:text-fg data-[state=active]:border-fg data-[state=active]:text-fg";
 
 /** A call to action. Primary is a solid ink pill; secondary is an outlined pill. An icon is opt-in. */
 export function ActionLink({
@@ -213,8 +213,8 @@ export function ActionLink({
 }) {
   const cls =
     variant === "primary"
-      ? "bg-fg text-bg hover:opacity-90"
-      : "border border-line text-fg hover:bg-surface";
+      ? "bg-pop text-on-pop hover:brightness-110"
+      : "bg-surface-alt text-fg hover:bg-line";
   return (
     <Link to={to} className={`btn inline-flex items-center gap-2 whitespace-nowrap px-4 py-2 text-sm font-semibold ${cls}`}>
       {children}
@@ -248,6 +248,15 @@ export function BigNumber({ text, className = "" }: { text: string; className?: 
     <span className={className}>
       {m[1]}
       <span className="ml-0.5 text-[0.55em] font-bold">{m[2]}</span>
+    </span>
+  );
+}
+
+/** What the numbers add up to, in a pill: blue when it is clear, grey when it is too close to call. */
+export function VerdictPill({ clear, children, testId }: { clear: boolean; children: ReactNode; testId?: string }) {
+  return (
+    <span data-testid={testId} className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[13px] font-medium ${clear ? "bg-accent-soft text-accent" : "bg-surface-alt text-muted"}`}>
+      {children}
     </span>
   );
 }

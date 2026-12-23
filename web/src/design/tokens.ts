@@ -1,36 +1,36 @@
 /**
- * Design tokens. Spillover has one theme: dark. Dark grey panels sit on a pure black backdrop with a
- * faint white hexagon grid, so the foreground stands clearly off the background. No switcher.
+ * Design tokens. Spillover has one theme: dark. Cards a shade lighter than the page carry the structure,
+ * so there are no frames inside frames. No switcher.
  *
  * Components use semantic names (bg, fg, accent...) through CSS variables, never raw colors.
- * Green and red mean direction (up and down) and nothing else. Lime carries identity: as a fill
- * behind dark text (buttons, highlights) and as text for links and focus, which reads well on dark.
+ * One blue, the water in the mark, carries identity, buttons and data. Green and red mean up and down
+ * (or a hit and a miss) and nothing else, so they never compete with it.
  */
 
 export type ThemeName = "dark";
 
 export interface ColorTokens {
-  /** The plane behind everything: pure black, with a faint white hexagon grid. */
+  /** The plane behind everything. */
   backdrop: string;
   /** Text set directly on the backdrop. */
   onBackdrop: string;
-  /** Panel background: a grey near-black. */
+  /** Page background: near-black. */
   bg: string;
-  /** Panels and raised areas. */
+  /** Cards. */
   surface: string;
-  /** Inputs, chips and raised areas inside a panel. */
+  /** Chips, tracks and raised areas inside a card. */
   surfaceAlt: string;
   /** Hairline dividers. */
   line: string;
   /** Text. */
   fg: string;
   muted: string;
-  /** Deep olive-lime for links, focus, neutral chart lines and the Proposed status (readable as text). */
+  /** Light blue for links, focus, chart marks and the Proposed status (readable as text). */
   accent: string;
   onAccent: string;
-  /** A pale lime fill for active items, with `fg` or `accent` text on it. */
+  /** A deep blue fill for active items, with `fg` or `accent` text on it. */
   accentSoft: string;
-  /** Bright lime, only as a fill behind dark text: the main button, the live dot, highlights. */
+  /** Solid blue, only as a fill behind white text: the main button. */
   pop: string;
   onPop: string;
   /** Secondary call-to-action buttons: ink pills. */
@@ -46,31 +46,31 @@ export interface ColorTokens {
 
 export const color: Record<ThemeName, ColorTokens> = {
   dark: {
-    backdrop: "#000000",
-    onBackdrop: "#e6e7e2",
-    bg: "#161719",
-    surface: "#1e1f22",
-    surfaceAlt: "#28292d",
-    line: "#33353a",
-    fg: "#ededea",
-    muted: "#a3a49d",
-    accent: "#c5ef4a",
-    onAccent: "#141413",
-    accentSoft: "#2b3313",
-    pop: "#c5ef4a",
-    onPop: "#141413",
-    primary: "#ededea",
-    onPrimary: "#141413",
-    positive: "#4fd47f",
-    negative: "#ff7a7a",
-    noticeBg: "#2a2614",
-    noticeFg: "#ecdc8c",
+    backdrop: "#0a0b0d",
+    onBackdrop: "#c9cdd5",
+    bg: "#0a0b0d",
+    surface: "#131519",
+    surfaceAlt: "#1d2026",
+    line: "#262a31",
+    fg: "#f3f4f6",
+    muted: "#9aa1ad",
+    accent: "#7fb2ff",
+    onAccent: "#07101f",
+    accentSoft: "#14233d",
+    pop: "#2b67ea",
+    onPop: "#ffffff",
+    primary: "#f3f4f6",
+    onPrimary: "#0a0b0d",
+    positive: "#46d39a",
+    negative: "#f77d85",
+    noticeBg: "#1d2026",
+    noticeFg: "#c9cdd5",
   },
 };
 
 export const THEMES: ThemeName[] = ["dark"];
 
-export const radius = { card: "0px", pill: "0px" };
+export const radius = { card: "16px", pill: "999px" };
 export const font = {
   sans: '"Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   mono: '"Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',

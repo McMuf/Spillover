@@ -17,7 +17,7 @@ export default function EmbedClaim() {
           const item = findClaim(site, id);
           if (!item) return <p className="text-sm text-muted">This claim was not found.</p>;
           return (
-            <div data-testid="embed-card">
+            <div data-testid="embed-card" className="mx-auto max-w-2xl">
               <ClaimCard item={item} site={site} level="h1" away={pageUrl(`claims/${item.claim.id}`)} />
               <p className="mt-3 text-[11px] leading-snug text-muted">
                 Research, not investment advice. History is a backtest, not forward evidence. This shows what happened around the news, not that the news caused it.{" "}

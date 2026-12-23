@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SiteClaim, SiteData } from "../generated/site";
 import { makeBacktest, makeClaim, makeSite } from "../test-utils";
-import { claimParts, liveSlots, lockedOn, nextDate, pastMarks, stageOf } from "./card";
+import { claimParts, liveSlots, lockedOn, nextDate, pastBars, stageOf } from "./card";
 
 const fed = (over: Partial<SiteClaim> = {}, claim: Partial<SiteClaim["claim"]> = {}): SiteClaim => {
   const base = makeClaim("clm_fed_v1", over);
@@ -33,13 +33,14 @@ describe("the claim as a sentence", () => {
 describe("history marks", () => {
   const events = [0.2, -0.1, 0.3, 0.1].map((value, i) => ({ event_id: `e${i}`, event_date: `2025-0${4 - i}-01`, car: value, value }));
   it("puts events in date order and says what ordinary days give", () => {
-    const m = pastMarks(fed({ backtest: makeBacktest({ events }) }));
-    expect(m.hits).toEqual([true, true, false, true]);
-    expect(m.count).toBe("3 of 4 are filled.");
-    expect(m.legend).toContain("By chance, about half would be");
+    const m = pastBars(fed({ backtest: makeBacktest({ events }) }));
+    expect(m.bars.map((b) => b.over)).toEqual([true, true, false, true]);
+    expect(m.bars[0]!.level).toBeCloseTo(0.6);
+    expect(m.centered).toBe(false);
+    expect(m.count).toBe("3 of 4 were bigger than on a normal day. By chance, about half would be.");
   });
   it("gives no count for up or down claims, where we do not know what ordinary days give", () => {
-    expect(pastMarks(makeClaim("clm_x_v1", { backtest: makeBacktest({ events }) })).count).toBeNull();
+    expect(pastBars(makeClaim("clm_x_v1", { backtest: makeBacktest({ events }) })).count).toBeNull();
   });
 });
 

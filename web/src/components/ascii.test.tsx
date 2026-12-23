@@ -42,6 +42,10 @@ describe("the architecture map", () => {
     for (const label of ["Calendars", "Claims", "Event study", "Ledger", "Outcomes", "Website"]) expect(text).toContain(label);
   });
 
+  it("draws even when the first frame is stamped just before the start", () => {
+    expect(() => makeArchitectureMap()(-0.05)).not.toThrow();
+  });
+
   it("is hidden from screen readers", () => {
     const { container } = render(<ArchitectureMap />);
     expect(container.querySelector("canvas")?.getAttribute("aria-hidden")).toBe("true");

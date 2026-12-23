@@ -1,4 +1,4 @@
-import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Outlet, useLocation, useSearchParams } from "react-router-dom";
 import { useEffect, useRef } from "react";
 import { COUNTER, countView, countVisit } from "../lib/count";
 import { useSiteState } from "../lib/data";
@@ -6,31 +6,38 @@ import { titleFor } from "../lib/pages";
 import { useView } from "../lib/view";
 import { BrandMark } from "./BrandMark";
 import { DelayedNotice } from "./DelayedNotice";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
+import { SearchField } from "./SearchField";
 import { VisitTotal } from "./VisitTotal";
 
 /** The whole menu. "under" lists the addresses that belong to a section besides its own. */
-const NAV: { to: string; label: string; under?: string }[] = [
-  { to: "/", label: "Look it up", under: "/after" },
-  { to: "/browse", label: "Browse", under: "/claims" },
-  { to: "/news", label: "News", under: "/events" },
-  { to: "/method", label: "How it works" },
+const NAV: { to: string; label: string; icon: IconName; under?: string }[] = [
+  { to: "/", label: "Look it up", icon: "search", under: "/after" },
+  { to: "/browse", label: "Browse", icon: "layers", under: "/claims" },
+  { to: "/news", label: "News", icon: "news", under: "/events" },
+  { to: "/method", label: "How it works", icon: "method" },
 ];
 
 const within = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
 
-function Menu({ pathname, className }: { pathname: string; className: string }) {
+/** The menu: words along the top on wider screens, a tab bar under the thumb on a phone. */
+function Menu({ pathname, bar = false }: { pathname: string; bar?: boolean }) {
   return (
-    <nav aria-label="Main" className={`no-scrollbar flex gap-6 overflow-x-auto ${className}`}>
+    <nav
+      aria-label="Main"
+      className={bar ? "fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" : "hidden shrink-0 items-center gap-1 md:flex"}
+    >
       {NAV.map((n) => {
         const on = (n.to === "/" ? pathname === "/" : within(pathname, n.to)) || (n.under !== undefined && within(pathname, n.under));
+        const look = bar ? "flex flex-col items-center gap-1 pb-2 pt-2.5 text-[11px]" : "rounded-full px-3.5 py-2 text-sm";
         return (
           <Link
             key={n.to}
             to={n.to}
             aria-current={pathname === n.to ? "page" : on ? "true" : undefined}
-            className={`shrink-0 whitespace-nowrap border-b-2 py-1.5 text-[15px] font-medium ${on ? "border-fg text-fg" : "border-transparent text-muted hover:text-fg"}`}
+            className={`whitespace-nowrap font-medium ${look} ${on ? `text-fg ${bar ? "" : "bg-surface-alt"}` : "text-muted hover:text-fg"}`}
           >
+            {bar && <Icon name={n.icon} size={21} />}
             {n.label}
           </Link>
         );
@@ -42,7 +49,6 @@ function Menu({ pathname, className }: { pathname: string; className: string }) 
 export function Shell() {
   const state = useSiteState();
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const [params] = useSearchParams();
   const searchRef = useRef<HTMLInputElement>(null);
   const counted = useRef<string | null>(null);
@@ -89,146 +95,103 @@ export function Shell() {
     if (unsaid) setLab(true);
   }, [unsaid, setLab]);
 
-  const search = (
-    <label className="relative block w-full">
-      <span className="sr-only">Search claims</span>
-      <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted">
-        <Icon name="search" size={17} />
-      </span>
-      <input
-        ref={searchRef}
-        type="search"
-        value={pathname === "/browse" ? (params.get("q") ?? "") : ""}
-        onChange={(e) => {
-          const q = e.target.value;
-          // On Browse, searching narrows what the filters already show.
-          const next = new URLSearchParams(pathname === "/browse" ? params : undefined);
-          if (q) next.set("q", q);
-          else next.delete("q");
-          void navigate({ pathname: "/browse", search: next.toString() }, { replace: pathname === "/browse" });
-        }}
-        placeholder="Search claims, markets or kinds of news"
-        className="w-full bg-surface py-2.5 pl-11 pr-10 text-sm text-fg placeholder:text-muted focus:bg-bg"
-      />
-      <kbd aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 border border-line px-1.5 text-xs text-muted xl:block">
-        /
-      </kbd>
-    </label>
-  );
-
   return (
-    <div className="relative isolate flex min-h-screen flex-col">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-accent focus:px-3 focus:py-1 focus:text-on-accent">
+    <div className="flex min-h-screen flex-col">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-full focus:bg-pop focus:px-4 focus:py-2 focus:text-on-pop">
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-40 px-2 pt-2 md:px-4 md:pt-3">
-        <div className="sheet mx-auto max-w-[1440px]">
-        <div className="flex items-center gap-4 px-3 py-2.5 md:px-4 xl:gap-8">
-          <Link to="/" className="flex shrink-0 items-center gap-2.5 text-[19px] font-extrabold tracking-tight">
-            <BrandMark size={30} />
+      <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 md:px-6 lg:gap-6">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5 text-lg font-semibold tracking-tight">
+            <BrandMark size={28} />
             Spillover
           </Link>
-          <Menu pathname={pathname} className="hidden shrink-0 lg:flex" />
-          <div className="hidden max-w-md flex-1 md:block">{search}</div>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <Menu pathname={pathname} />
+          <div className="ml-auto flex shrink-0 items-center gap-2.5">
             {hasLab && (
-              <div role="group" aria-label="View" className="btn flex border border-line p-0.5 text-[13px] font-semibold">
+              <div role="group" aria-label="View" className="flex rounded-full bg-surface p-1 text-[13px] font-medium">
                 {[false, true].map((on) => (
-                  <button
-                    key={String(on)}
-                    type="button"
-                    aria-pressed={lab === on}
-                    onClick={() => setLab(on)}
-                    className={`px-3 py-1 ${lab === on ? "bg-fg text-bg" : "text-muted hover:text-fg"}`}
-                  >
+                  <button key={String(on)} type="button" aria-pressed={lab === on} onClick={() => setLab(on)} className={`px-3 py-1 ${lab === on ? "bg-surface-alt text-fg" : "text-muted hover:text-fg"}`}>
                     {on ? "Lab" : "Simple"}
                   </button>
                 ))}
               </div>
             )}
-            <Link to="/submit" className="btn inline-flex items-center gap-1.5 whitespace-nowrap bg-pop px-4 py-2 text-sm font-semibold text-on-pop hover:brightness-95">
-              <Icon name="submit" size={16} />
-              <span className="sm:hidden">Submit</span>
+            <div className="hidden w-52 lg:block"><SearchField inputRef={searchRef} /></div>
+            <Link to="/submit" aria-label="Submit a claim" className="btn inline-flex h-9 items-center gap-1.5 whitespace-nowrap bg-pop px-2.5 text-sm font-medium text-on-pop hover:brightness-110 sm:px-4">
+              <span className="sm:hidden">
+                <Icon name="submit" size={16} />
+              </span>
               <span className="hidden sm:inline">Submit a claim</span>
             </Link>
-            <a href={`https://github.com/${repo}`} aria-label="Source on GitHub" className={`btn h-9 w-9 place-items-center border border-line text-muted hover:text-fg ${hasLab ? "hidden sm:grid" : "grid"}`}>
-              <Icon name="source" size={16} />
-            </a>
           </div>
-        </div>
-        {/* Narrower screens: the menu gets its own row, then search. */}
-        <div className="px-3 md:px-4 lg:hidden">
-          <Menu pathname={pathname} className="-mx-3 px-3 pb-2 md:-mx-4 md:px-4" />
-          <div className="pb-3 pt-1 md:hidden">{search}</div>
-        </div>
         </div>
       </header>
 
       {site && <DelayedNotice jobs={site.meta.jobs} />}
 
       {site?.meta.data_synthetic && (
-        <div role="note" className="mx-auto mt-3 w-[calc(100%-1rem)] max-w-[1440px] bg-notice-bg px-4 py-2 text-center text-xs text-notice-fg md:w-[calc(100%-2rem)]" data-testid="synthetic-banner">
-          <strong className="text-fg">Synthetic demo data.</strong> Every number on this site comes from simulated returns, not
-          real markets. Live data is not connected yet.
-        </div>
+        <p role="note" className="mx-auto mt-4 w-[calc(100%-2rem)] max-w-[1152px] rounded-xl bg-notice-bg px-4 py-2 text-center text-[13px] text-notice-fg" data-testid="synthetic-banner">
+          <strong className="font-semibold text-fg">Synthetic demo data.</strong> Every number on this site comes from simulated returns, not real markets.
+        </p>
       )}
 
-      <div className="mx-auto mt-3 flex w-full max-w-[1440px] flex-1 gap-3 px-2 md:px-4">
-        <main id="main" className="sheet min-w-0 flex-1 px-4 py-8 md:px-6 xl:px-10">
-          <div className={`mx-auto w-full ${wide ? "max-w-[1180px]" : "max-w-3xl"}`}>
-            <Outlet />
-          </div>
-        </main>
-      </div>
+      <main id="main" className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-16 pt-8 md:px-6 md:pt-12">
+        <div className={wide ? "" : "mx-auto max-w-3xl"}>
+          <Outlet />
+        </div>
+      </main>
 
-      <footer className="mt-3 py-8 text-xs text-on-backdrop/75">
-        <div className="mx-auto max-w-[1440px] space-y-2 px-4 md:px-6">
-          <VisitTotal />
-          <p>
-            <strong className="text-on-backdrop">Research, not investment advice.</strong> Spillover never places trades and holds no
-            funds. Nothing here is a recommendation to buy or sell anything.
-          </p>
-          <p>
-            Open source (Apache-2.0 code, CC-BY-4.0 data).{" "}
-            <a className="underline hover:text-on-backdrop" href={`https://github.com/${repo}`}>
-              Source on GitHub
-            </a>
-            .{" "}
-            <Link className="underline hover:text-on-backdrop" to="/community">
-              Community
-            </Link>
-          </p>
-          <p>
-            Market data via FRED, Federal Reserve Bank of St. Louis: dollar and yen series from the
-            Board of Governors of the Federal Reserve System (public domain). S&amp;P 500 © S&amp;P Dow Jones Indices LLC; Nasdaq Composite © Nasdaq,
-            Inc.; used for non-commercial educational research. Only statistics derived from them are shown. Headlines come from the outlets&apos; own public feeds and the{" "}
-            <a className="underline hover:text-on-backdrop" href="https://www.gdeltproject.org/" rel="noopener noreferrer">
-              GDELT Project
-            </a>
-            , with each article linked, never copied, and charts are drawn with{" "}
-            <a className="underline hover:text-on-backdrop" href="https://www.tradingview.com/" rel="noopener noreferrer">
-              TradingView Lightweight Charts
-            </a>
-            .
-          </p>
-          <p>
-            This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. By using this
-            site you agree to the{" "}
-            <a className="underline hover:text-on-backdrop" href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" rel="noopener noreferrer">
-              FRED® API Terms of Use
-            </a>
-            .
-          </p>
-          {COUNTER && (
-            <p>
-              Visits are counted without cookies, using GoatCounter. Your browser also remembers whether you have looked something up before,
-              so we can count how many people come back. Only the count is sent.
+      <footer className="border-t border-line pb-28 pt-10 text-xs leading-relaxed text-muted md:pb-10">
+        <div className="mx-auto grid max-w-[1200px] gap-8 px-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-12 md:px-6">
+          <div className="space-y-3">
+            <p className="text-[13px]">
+              <strong className="font-semibold text-fg">Research, not investment advice.</strong> Spillover never places trades and holds no funds. Nothing here is a recommendation to buy or sell anything.
             </p>
-          )}
-          <p>Build {__COMMIT__}</p>
+            <p className="flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+              <Link className="text-fg hover:underline" to="/community">
+                Community
+              </Link>
+              <a className="text-fg hover:underline" href={`https://github.com/${repo}`}>
+                Source on GitHub
+              </a>
+            </p>
+            <VisitTotal />
+            <p>Open source: Apache-2.0 code, CC-BY-4.0 data. Build {__COMMIT__}</p>
+          </div>
+          <div className="space-y-3">
+            <p>
+              Market data via FRED, Federal Reserve Bank of St. Louis: dollar and yen series from the
+              Board of Governors of the Federal Reserve System (public domain). S&amp;P 500 © S&amp;P Dow Jones Indices LLC; Nasdaq Composite © Nasdaq,
+              Inc.; used for non-commercial educational research. Only statistics derived from them are shown. Headlines come from the outlets&apos; own public feeds and the{" "}
+              <a className="underline hover:text-fg" href="https://www.gdeltproject.org/" rel="noopener noreferrer">
+                GDELT Project
+              </a>
+              , with each article linked, never copied, and charts are drawn with{" "}
+              <a className="underline hover:text-fg" href="https://www.tradingview.com/" rel="noopener noreferrer">
+                TradingView Lightweight Charts
+              </a>
+              .
+            </p>
+            <p>
+              This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. By using this
+              site you agree to the{" "}
+              <a className="underline hover:text-fg" href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" rel="noopener noreferrer">
+                FRED® API Terms of Use
+              </a>
+              .
+            </p>
+            {COUNTER && (
+              <p>
+                Visits are counted without cookies, using GoatCounter. Your browser also remembers whether you have looked something up before,
+                so we can count how many people come back. Only the count is sent.
+              </p>
+            )}
+          </div>
         </div>
       </footer>
+      <Menu pathname={pathname} bar />
     </div>
   );
 }

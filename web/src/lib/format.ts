@@ -24,6 +24,9 @@ export function windowLabel(days: number): string {
   return `day 0 to +${days - 1}`;
 }
 
+/** Shown wherever a hit rate is, so it never stands without what a normal day would give. */
+export const HIT_RATE_NOTE = "Hit rate: the share of results that went as claimed. For claims about bigger moves, ordinary days do that about half the time.";
+
 export type Status = SiteClaim["status"];
 export const STATUSES: readonly Status[] = ["Draft", "Proposed", "Supported", "Not supported", "Inconclusive"];
 
@@ -107,7 +110,7 @@ export function resultStat(measure: string, e: Estimate | null | undefined): Sta
 /**
  * One value (a single event's move) as text and colour. Above zero is green, below zero is red, everywhere. A claim
  * that measures swing size ("moves more than usual", measure abs_excess_return) is a rank (rules 0.2):
- * "72% of normal days moved less", green above the typical 50% and red below, never read as a fall.
+ * "72% of normal days moved less". A size is not a direction, so it is never green, red or an arrow.
  */
 export function claimStat(measure: string, v: number | null | undefined): Stat {
   if (v === null || v === undefined || Number.isNaN(v)) return { value: "n/a", note: null, short: null, text: "n/a", cls: "text-muted", dir: "flat" };
@@ -115,7 +118,7 @@ export function claimStat(measure: string, v: number | null | undefined): Stat {
     const value = rankPct(v);
     const note = "of normal days moved less";
     const short = `${v >= 0 ? "bigger" : "smaller"} swing`;
-    return { value, note, short, text: `${value} ${note}`, cls: dirText(v), dir: direction(v) };
+    return { value, note, short, text: `${value} ${note}`, cls: direction(v) === "flat" ? "text-muted" : "text-accent", dir: "flat" };
   }
   return { value: pct(v), note: null, short: null, text: pct(v), cls: dirText(v), dir: direction(v) };
 }

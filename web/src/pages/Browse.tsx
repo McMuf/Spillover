@@ -3,9 +3,15 @@ import { useSearchParams } from "react-router-dom";
 import { ClaimCards } from "../components/ClaimCard";
 import { HonestLine } from "../components/HonestLine";
 import { Ready } from "../components/Ready";
+import { SearchField } from "../components/SearchField";
 import { PillButton } from "../components/ui";
 import type { SiteData } from "../generated/site";
 import { browse, CONTROL } from "../lib/browse";
+
+const ANY: Record<string, string> = { way: "Any direction", direction: "Any direction", stage: "Any stage" };
+
+/** The filters in the address right now. The page redraws a moment after the address changes, so a quick second change must not start from the old ones. */
+const asked = () => new URLSearchParams(window.location.search);
 
 /** Every claim being tested, by topic. The filters live in the address, so a view can be shared or bookmarked. */
 function BrowseBody({ site }: { site: SiteData }) {
@@ -13,7 +19,7 @@ function BrowseBody({ site }: { site: SiteData }) {
   const view = useMemo(() => browse(site, params), [site, params]);
   const query = params.get("q") ?? "";
   const set = (key: string, value: string | null) => {
-    const next = new URLSearchParams(params);
+    const next = asked();
     if (value) next.set(key, value);
     else next.delete(key);
     setParams(next, { replace: true });
@@ -22,17 +28,20 @@ function BrowseBody({ site }: { site: SiteData }) {
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold tracking-tight">Browse claims</h1>
-      <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
-        A claim says what a market should do after a kind of news. Each was locked before the events that test it, so nobody can change it after seeing the result.
+      <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">Browse claims</h1>
+      <p className="mt-3 max-w-2xl text-[17px] leading-relaxed text-muted">
+        What markets should do after a kind of news. Each claim was locked before the events that test it, so nobody can change it afterwards.
       </p>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mt-8 lg:hidden">
+        <SearchField />
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2 lg:mt-8">
         {view.filters.map((f) => (
-          <label key={f.key} className="text-[13px] font-semibold text-muted">
-            {f.label}
-            <select value={params.get(f.key) ?? ""} onChange={(e) => set(f.key, e.target.value)} className="mt-1 block w-full border border-line bg-bg px-3 py-2 text-sm font-medium text-fg">
-              <option value="">All</option>
+          <label key={f.key} className="min-w-0">
+            <span className="sr-only">{f.label}</span>
+            <select value={params.get(f.key) ?? ""} onChange={(e) => set(f.key, e.target.value)} className={`pick max-w-full py-2 pl-4 text-sm font-medium ${params.get(f.key) ? "!bg-accent-soft text-accent" : "text-fg"}`}>
+              <option value="">{ANY[f.key] ?? `All ${f.label.toLowerCase()}s`}</option>
               {f.options.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -43,65 +52,63 @@ function BrowseBody({ site }: { site: SiteData }) {
             </select>
           </label>
         ))}
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3">
-        <p className="text-sm text-muted" role="status">
-          {view.filtered ? `${view.shown} of ${view.total} claims` : `${view.total} claims`}
-        </p>
         {query && (
           <PillButton active={false} onClick={() => set("q", null)} icon="close" label={`Clear search for ${query}`}>
             “{query}”
           </PillButton>
         )}
         {view.filtered && (
-          <button type="button" onClick={clear} className="text-sm font-semibold underline underline-offset-2">
+          <button type="button" onClick={clear} className="px-2 py-1 text-sm font-medium text-accent hover:underline">
             Clear filters
           </button>
         )}
-        {view.controls > 0 && (
-          <div className="flex w-full items-start gap-2.5 sm:ml-auto sm:w-auto sm:max-w-md">
-            <button
-              id="control"
-              type="button"
-              role="switch"
-              aria-checked={view.control}
-              aria-labelledby="control-name"
-              aria-describedby="control-why"
-              onClick={() => {
-                const next = new URLSearchParams(params);
-                next.delete("control");
-                if (!view.control) next.set("control", "1");
-                else if (next.get("topic") === CONTROL) next.delete("topic");
-                setParams(next, { replace: true });
-              }}
-              className={`btn mt-0.5 flex h-5 w-9 shrink-0 items-center border px-0.5 ${view.control ? "justify-end border-accent bg-accent" : "border-muted"}`}
-            >
-              <span aria-hidden="true" className={`h-3.5 w-3.5 rounded-full ${view.control ? "bg-on-accent" : "bg-muted"}`} />
-            </button>
-            <div className="text-sm">
-              <p id="control-name" className="font-semibold">
-                Show control tests
-              </p>
-              <p id="control-why" className="text-[13px] leading-snug text-muted">
-                These use random days, when nothing should show up. They check that our method does not find patterns that are not there.
-              </p>
-            </div>
-          </div>
-        )}
+        <p className="ml-auto text-sm text-muted" role="status">
+          {view.filtered ? `${view.shown} of ${view.total} claims` : `${view.total} claims`}
+        </p>
       </div>
 
       {view.groups.map((g) => (
-        <section key={g.topic} aria-labelledby={`topic-${g.topic.replace(/\W+/g, "-")}`} className="mt-10">
-          <h2 id={`topic-${g.topic.replace(/\W+/g, "-")}`} className="text-[22px] font-bold tracking-tight">
+        <section key={g.topic} aria-labelledby={`topic-${g.topic.replace(/\W+/g, "-")}`} className="mt-12">
+          <h2 id={`topic-${g.topic.replace(/\W+/g, "-")}`} className="text-xl font-semibold">
             {g.topic}
           </h2>
-          <p className="mb-4 mt-1 text-[15px] text-muted">{g.line}</p>
+          <p className="mb-5 mt-1 text-[15px] text-muted">{g.line}</p>
           <ClaimCards items={g.claims} site={site} />
         </section>
       ))}
       {view.shown === 0 && <p className="mt-10 text-muted">No claims match. Try clearing the filters.</p>}
-      <HonestLine className="mt-8" />
+      <HonestLine className="mt-6" />
+
+      {view.controls > 0 && (
+        <div className="lift mt-12 flex items-start gap-4 p-5">
+          <div className="min-w-0 flex-1 text-sm">
+            <p id="control-name" className="font-medium">
+              Show control tests
+            </p>
+            <p id="control-why" className="mt-1 max-w-2xl text-[13px] leading-relaxed text-muted">
+              These use random days, when nothing should show up. They check that our method does not find patterns that are not there.
+            </p>
+          </div>
+          <button
+            id="control"
+            type="button"
+            role="switch"
+            aria-checked={view.control}
+            aria-labelledby="control-name"
+            aria-describedby="control-why"
+            onClick={() => {
+              const next = asked();
+              next.delete("control");
+              if (!view.control) next.set("control", "1");
+              else if (next.get("topic") === CONTROL) next.delete("topic");
+              setParams(next, { replace: true });
+            }}
+            className={`flex h-7 w-12 shrink-0 items-center px-1 ${view.control ? "justify-end bg-pop" : "bg-line"}`}
+          >
+            <span aria-hidden="true" className={`h-5 w-5 rounded-full ${view.control ? "bg-on-pop" : "bg-muted"}`} />
+          </button>
+        </div>
+      )}
     </>
   );
 }

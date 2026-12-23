@@ -44,7 +44,7 @@ function LabelBody({ site }: { site: SiteData }) {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-3xl font-extrabold tracking-tight">Help measure the labeler</h1>
+        <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">Help measure the labeler</h1>
         <p className="mt-3 text-[17px] leading-relaxed text-muted">
           Spillover reads news headlines and labels each one automatically: what kind of event it is, and which company
           it is about. To know how often that is right, people label the same headlines by hand. Your labels are compared
@@ -187,7 +187,7 @@ function LabelBody({ site }: { site: SiteData }) {
             type="button"
             onClick={download}
             disabled={added === 0}
-            className="bg-fg px-5 py-2.5 font-bold text-bg hover:brightness-110 disabled:opacity-50"
+            className="bg-pop px-5 py-2.5 font-medium text-on-pop hover:brightness-110 disabled:opacity-50"
           >
             Download gold.jsonl
           </button>

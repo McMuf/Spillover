@@ -48,17 +48,17 @@ describe("direction", () => {
 });
 
 describe("claimStat", () => {
-  it("shows a swing as the share of normal days that moved less, green above the typical 50%", async () => {
+  it("shows a swing as the share of normal days that moved less, with no direction", async () => {
     const { claimStat, intervalText } = await import("./format");
     expect(claimStat("abs_excess_return", 0.22)).toEqual({
       value: "72%",
       note: "of normal days moved less",
       short: "bigger swing",
       text: "72% of normal days moved less",
-      cls: "text-positive",
-      dir: "up",
+      cls: "text-accent",
+      dir: "flat",
     });
-    expect(claimStat("abs_excess_return", -0.2)).toMatchObject({ value: "30%", short: "smaller swing", cls: "text-negative", dir: "down" });
+    expect(claimStat("abs_excess_return", -0.2)).toMatchObject({ value: "30%", short: "smaller swing", cls: "text-accent", dir: "flat" });
     expect(intervalText(0.05, 0.31, "abs_excess_return")).toBe("[55%, 81%]");
   });
 
@@ -72,7 +72,7 @@ describe("claimStat", () => {
       dir: "flat",
     });
     expect(resultStat("abnormal_return", { mean: 0.01, ci_lo: null, ci_hi: null }).cls).toBe("text-muted");
-    expect(resultStat("abs_excess_return", { mean: 0.07, ci_lo: 0.01, ci_hi: 0.16 })).toMatchObject({ short: "bigger swing", cls: "text-positive" });
+    expect(resultStat("abs_excess_return", { mean: 0.07, ci_lo: 0.01, ci_hi: 0.16 })).toMatchObject({ short: "bigger swing", cls: "text-accent" });
     expect(resultStat("abnormal_return", { mean: -0.02, ci_lo: -0.03, ci_hi: -0.01 }).cls).toBe("text-negative");
     expect(resultStat("abnormal_return", null).text).toBe("n/a");
   });

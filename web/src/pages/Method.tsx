@@ -38,7 +38,7 @@ function Life() {
       <span aria-hidden="true" className="absolute left-[23px] top-6 bottom-6 border-l-2 border-dashed border-accent/40 md:left-6 md:right-6 md:top-[23px] md:bottom-auto md:border-l-0 md:border-t-2" />
       {LIFE.map((s, i) => (
         <li key={s.title} className="relative flex gap-4 md:block">
-          <span className="relative grid h-12 w-12 shrink-0 place-items-center bg-pop text-on-pop ring-8 ring-bg">
+          <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-full bg-pop text-on-pop ring-8 ring-bg">
             <Icon name={s.icon} size={20} />
           </span>
           <div className="md:mt-4">
@@ -59,7 +59,7 @@ function WindowDiagram() {
   // than scale so it can be read).
   return (
     <figure className="bg-surface p-5 md:p-6">
-      <div className="flex h-14 items-stretch gap-1 text-xs font-semibold" aria-hidden="true">
+      <div className="flex h-14 items-stretch gap-1 text-xs font-medium [&>*]:rounded-lg" aria-hidden="true">
         <div className="flex flex-[12] items-center justify-center bg-accent-soft text-accent">Normal days</div>
         <div className="flex flex-[1.6] items-center justify-center bg-[repeating-linear-gradient(135deg,var(--c-line)_0_6px,transparent_6px_12px)] text-muted">
           gap
@@ -323,9 +323,9 @@ const JUMP = [
 export default function Method() {
   return (
     <div className="space-y-12">
-      <header className="hex-bg lift relative overflow-hidden bg-surface">
-        <div className="relative px-6 py-10 md:w-[70%] md:px-10 md:py-14">
-          <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-tight md:text-[46px]">How it works</h1>
+      <header className="relative">
+        <div className="max-w-3xl">
+          <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">How it works</h1>
           <p className="mt-4 max-w-xl text-[17px] leading-relaxed">
             Spillover is a public notebook for testing what news does to markets, for hobbyists, students and anyone curious.
             You write down a claim like &ldquo;the S&amp;P 500 moves more than usual after Fed decisions&rdquo;. It is
@@ -347,7 +347,7 @@ export default function Method() {
                 key={id}
                 type="button"
                 onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" })}
-                className="bg-bg/80 px-3.5 py-1.5 text-[13px] font-semibold text-fg hover:bg-bg"
+                className="bg-surface-alt px-3.5 py-1.5 text-[13px] font-medium text-fg hover:bg-line"
               >
                 {label}
               </button>
@@ -408,16 +408,16 @@ export default function Method() {
           <p className="mt-2 text-[15px] text-muted">Standard references for these methods. Check details against the originals before citing them.</p>
           <ul className="mt-4 space-y-3 text-[14px] leading-relaxed">
             {REFERENCES.map((r) => (
-              <li key={r} className="border-l-2 border-accent-soft pl-3">
+              <li key={r} className="border-t border-line pt-3 !rounded-none">
                 {r}
               </li>
             ))}
           </ul>
           <div className="mt-8 flex flex-wrap gap-2">
-            <Link to="/" className="btn inline-flex items-center gap-2 bg-fg px-4 py-2 text-sm font-semibold text-bg hover:opacity-90">
+            <Link to="/" className="btn inline-flex items-center gap-2 bg-pop px-4 py-2 text-sm font-medium text-on-pop hover:brightness-110">
               See the claims
             </Link>
-            <Link to="/scoreboard" className="btn inline-flex items-center gap-2 border border-line px-4 py-2 text-sm font-semibold hover:bg-surface">
+            <Link to="/scoreboard" className="btn inline-flex items-center gap-2 bg-surface-alt px-4 py-2 text-sm font-medium hover:bg-line">
               Scoreboard
             </Link>
           </div>

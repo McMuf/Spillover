@@ -24,7 +24,7 @@ export function pageHtml(template: string, page: PageMeta, siteUrl: string): str
     `<meta property="og:image:height" content="630" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
   ].join("\n    ");
-  const body = `<main class="sheet mx-auto mt-3 max-w-3xl px-4 py-8"><h1 class="text-2xl font-bold">${esc(page.heading)}</h1><p class="mt-3 text-muted">${esc(page.answer)}</p></main>`;
+  const body = `<main class="mx-auto max-w-3xl px-4 py-10"><h1 class="text-2xl font-bold">${esc(page.heading)}</h1><p class="mt-3 text-muted">${esc(page.answer)}</p></main>`;
   const bare = template.replace(/<title>[\s\S]*?<\/title>/, "").replace(/<meta\s+name="description"[\s\S]*?\/>/, "");
   if (!bare.includes('<div id="root"></div>') || !bare.includes("</head>")) throw new Error("index.html has changed shape");
   // Functions, not strings: a "$" in the text must not be read as a replacement pattern.

@@ -1,11 +1,11 @@
 import { useId } from "react";
 
 /**
- * Spillover's mark: a hexagonal basin with water inside and a stream spilling over its edge, in ink on
- * a lime tile. The same drawing is the browser-tab icon (public/favicon.svg, generated from markSvg and
+ * Spillover's mark: a hexagonal basin with water inside and a stream spilling over its edge, in white
+ * on a blue tile. The same drawing is the browser-tab icon (public/favicon.svg, generated from markSvg and
  * checked by a test). Decorative: the word "Spillover" beside it is the name.
  */
-export const MARK = { tile: "#c5ef4a", ink: "#141413" };
+export const MARK = { tile: "#2b67ea", ink: "#ffffff" };
 
 // Geometry on a 32 x 32 grid: a pointy-top hexagon centred at (15, 16), radius 10.5.
 export const MARK_PATHS = {
@@ -23,7 +23,7 @@ export function BrandMark({ size = 28 }: { size?: number }) {
           <path d={MARK_PATHS.hex} />
         </clipPath>
       </defs>
-      <rect width="32" height="32" fill={MARK.tile} />
+      <rect width="32" height="32" rx="9" fill={MARK.tile} />
       <path d={MARK_PATHS.water} fill={MARK.ink} clipPath={`url(#${id}-basin)`} />
       <path d={MARK_PATHS.hex} fill="none" stroke={MARK.ink} strokeWidth="2.2" strokeLinejoin="round" />
       <path d={MARK_PATHS.spill} fill="none" stroke={MARK.ink} strokeWidth="2.2" strokeLinecap="round" />
@@ -36,7 +36,7 @@ export function markSvg(): string {
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">`,
     `<defs><clipPath id="b"><path d="${MARK_PATHS.hex}"/></clipPath></defs>`,
-    `<rect width="32" height="32" fill="${MARK.tile}"/>`,
+    `<rect width="32" height="32" rx="9" fill="${MARK.tile}"/>`,
     `<path d="${MARK_PATHS.water}" fill="${MARK.ink}" clip-path="url(#b)"/>`,
     `<path d="${MARK_PATHS.hex}" fill="none" stroke="${MARK.ink}" stroke-width="2.2" stroke-linejoin="round"/>`,
     `<path d="${MARK_PATHS.spill}" fill="none" stroke="${MARK.ink}" stroke-width="2.2" stroke-linecap="round"/>`,

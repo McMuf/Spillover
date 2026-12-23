@@ -36,7 +36,7 @@ export interface PastTimes {
   /** How many past events there are. */
   n: number;
   note: string;
-  rows: { name: string; to: string; score: string | null; label: string; clear: boolean }[];
+  rows: { name: string; symbol: string; to: string; score: string | null; label: string; clear: boolean }[];
 }
 
 /** What every market we follow did after past reports of one kind. */
@@ -48,7 +48,7 @@ export function pastReports(site: SiteData, report: string): PastTimes | null {
     note: `How many ${reportName(report).many} were followed by a bigger move than on a normal day. Ordinary days would give about half.`,
     rows: all.map((l) => {
       const v = verdict(l, site.lookups.length);
-      return { name: marketName(l.market).tab, to: `/${lookupPath(l)}`, score: `${l.n_bigger} of ${l.n_counted}`, label: v.label, clear: v.clear };
+      return { name: marketName(l.market).tab, symbol: l.symbol, to: `/${lookupPath(l)}`, score: `${l.n_bigger} of ${l.n_counted}`, label: v.label, clear: v.clear };
     }),
   };
 }
@@ -66,7 +66,7 @@ export function pastTimes(site: SiteData, h: Headline): PastTimes | null {
   return {
     n: Math.max(...tested.map((t) => t.n)),
     note: "What each claim about this kind of news shows so far, compared with a normal day.",
-    rows: tested.map(({ c, past }) => ({ name: shortHeadline(c), to: `/claims/${c.claim.id}`, score: null, label: past.label, clear: past.clear })),
+    rows: tested.map(({ c, past }) => ({ name: shortHeadline(c), symbol: c.claim.instrument.symbol, to: `/claims/${c.claim.id}`, score: null, label: past.label, clear: past.clear })),
   };
 }
 

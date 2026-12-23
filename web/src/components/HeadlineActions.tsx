@@ -49,23 +49,24 @@ export function HeadlineActions({ h, children, className = "" }: { h: Headline; 
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
-        className="ml-2 inline-flex translate-y-[-1px] items-center gap-1 border border-line px-2 py-0.5 align-middle text-[11px] font-semibold text-muted hover:bg-surface hover:text-fg"
+        aria-label="Claim ideas"
+        title="Claim ideas"
+        className="ml-2 inline-grid h-7 w-7 translate-y-[-1px] place-items-center bg-surface-alt align-middle text-muted hover:bg-line hover:text-fg"
       >
-        <Icon name="bulb" size={12} />
-        Claim ideas
+        <Icon name="bulb" size={14} />
       </button>
       {open && (
         <div
           id={panelId}
           role="region"
           aria-label={`What to do with: ${h.title}`}
-          className="absolute left-0 top-full z-30 mt-2 w-[min(26rem,calc(100vw-2rem))] border border-line bg-bg p-2 shadow-[0_12px_32px_-12px_rgba(20,20,19,0.25)]"
+          className="absolute left-0 top-full z-30 mt-2 w-[min(26rem,calc(100vw-2rem))] lift p-2 text-base tracking-normal shadow-[0_16px_40px_-8px_rgba(0,0,0,0.7)]"
         >
           <a
             href={h.url}
             target="_blank"
             rel="noopener noreferrer nofollow"
-            className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm font-semibold hover:bg-surface"
+            className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-surface-alt"
           >
             Read the article on {h.domain.replace(/^www\./, "")}
             <Icon name="external" size={15} />
@@ -74,8 +75,8 @@ export function HeadlineActions({ h, children, className = "" }: { h: Headline; 
           <ul>
             {ideas.map((i) => (
               <li key={i.href}>
-                <Link to={i.href} className="block px-3 py-2 hover:bg-accent-soft">
-                  <span className="block text-sm font-semibold leading-snug">{i.title}</span>
+                <Link to={i.href} className="block rounded-lg px-3 py-2 hover:bg-surface-alt">
+                  <span className="block text-sm font-medium leading-snug">{i.title}</span>
                   <span className="block text-xs text-muted">{i.why}</span>
                 </Link>
               </li>
@@ -83,7 +84,7 @@ export function HeadlineActions({ h, children, className = "" }: { h: Headline; 
             <li>
               <Link
                 to={`/submit?${new URLSearchParams({ statement: h.title, ...(h.event_type !== "NONE" ? { eventType: h.event_type } : {}) }).toString()}`}
-                className="flex items-center justify-between gap-3 px-3 py-2 text-sm font-semibold hover:bg-accent-soft"
+                className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium hover:bg-surface-alt"
               >
                 Start from this headline
               </Link>

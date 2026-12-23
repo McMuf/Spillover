@@ -17,7 +17,7 @@ describe("design tokens", () => {
     }
   });
 
-  it("is dark only, with a lime accent and no switcher", () => {
+  it("is dark only, with no switcher", () => {
     expect(THEMES).toEqual(["dark"]);
     expect(Object.keys(color)).toEqual(["dark"]);
   });

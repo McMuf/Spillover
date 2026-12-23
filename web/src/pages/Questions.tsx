@@ -7,7 +7,7 @@ import type { SiteData } from "../generated/site";
 import { askUrl, GISCUS } from "../lib/community";
 
 const CHIP = "shrink-0 whitespace-nowrap px-3.5 py-1.5 text-[13px] font-semibold";
-const chip = (on: boolean) => `${CHIP} ${on ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`;
+const chip = (on: boolean) => `${CHIP} ${on ? "border border-accent bg-accent-soft text-accent" : "border border-line text-muted hover:text-fg"}`;
 
 const EXAMPLES = [
   "Do airline stocks fall after a big outage?",
@@ -24,7 +24,7 @@ function Ask({ site }: { site: SiteData }) {
   const [body, setBody] = useState("");
   const href = askUrl(site.community, title, body);
   return (
-    <section aria-labelledby="ask-h" className="bg-surface p-5">
+    <section aria-labelledby="ask-h" className="lift p-5">
       <h2 id="ask-h" className="text-[17px] font-bold">
         Ask a question
       </h2>
@@ -61,7 +61,7 @@ function Ask({ site }: { site: SiteData }) {
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="btn inline-flex items-center gap-2 bg-fg px-4 py-2 text-sm font-semibold text-bg hover:opacity-90"
+          className="btn inline-flex items-center gap-2 bg-pop px-4 py-2 text-sm font-medium text-on-pop hover:brightness-110"
         >
           Continue on GitHub
           <Icon name="external" size={16} />
@@ -95,7 +95,7 @@ function QuestionsBody({ site }: { site: SiteData }) {
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0">
         <header>
-          <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">Questions</h1>
+          <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">Questions</h1>
           <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
             Most claims start as a question. Ask what you wonder about the news and markets, answer others, and turn the good ones into
             claims. Questions and answers never change a result: only the market grades claims.
@@ -106,7 +106,7 @@ function QuestionsBody({ site }: { site: SiteData }) {
               document.getElementById("ask-h")?.scrollIntoView({ behavior: "smooth" });
               document.getElementById("ask-title")?.focus({ preventScroll: true });
             }}
-            className="mt-4 inline-flex items-center gap-2 bg-fg px-4 py-2 text-sm font-semibold text-bg hover:opacity-90 lg:hidden"
+            className="mt-4 inline-flex items-center gap-2 bg-pop px-4 py-2 text-sm font-medium text-on-pop hover:brightness-110 lg:hidden"
           >
             <Icon name="pen" size={16} />
             Ask a question

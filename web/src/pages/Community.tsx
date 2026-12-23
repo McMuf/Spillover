@@ -12,12 +12,12 @@ const PAGES = [
 export default function CommunityPage() {
   return (
     <>
-      <h1 className="text-3xl font-bold">Community</h1>
+      <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">Community</h1>
       <p className="mt-2 text-muted">For people who want to write, check or challenge claims.</p>
-      <ul className="mt-6">
+      <ul className="mt-8 space-y-3">
         {PAGES.map((p) => (
-          <li key={p.to} className="border-t border-line">
-            <Link to={p.to} className="block py-4 hover:bg-surface">
+          <li key={p.to}>
+            <Link to={p.to} className="lift tap block p-5">
               <span className="block font-semibold">{p.title}</span>
               <span className="block text-sm text-muted">{p.body}</span>
             </Link>

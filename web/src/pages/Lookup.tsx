@@ -5,7 +5,8 @@ import { HonestLine } from "../components/HonestLine";
 import { Ready, Row } from "../components/Ready";
 import { Remind } from "../components/Remind";
 import { ReportStrip } from "../components/ReportStrip";
-import { SectionHead } from "../components/ui";
+import { Logo } from "../components/Logo";
+import { SectionHead, VerdictPill } from "../components/ui";
 import type { Lookup, SiteData } from "../generated/site";
 import { countLookup } from "../lib/count";
 import { findClaim } from "../lib/data";
@@ -17,49 +18,48 @@ import NotFound from "./NotFound";
 
 const unique = (xs: string[]) => [...new Set(xs)];
 
-/** Two rows of choices: which report, which market. The page you are on is marked. */
+/** Which report and which market. The page you are on is marked. */
 function Choices({ site, current }: { site: SiteData; current: Lookup }) {
-  const row = (label: string, items: { key: string; text: string; to: Lookup | undefined; on: boolean }[]) => (
-    <nav aria-label={label} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
-      {items.map(
-        (i) =>
-          i.to && (
-            <Link
-              key={i.key}
-              to={`/${lookupPath(i.to)}`}
-              aria-current={i.on ? "page" : undefined}
-              className={`btn shrink-0 whitespace-nowrap px-3.5 py-1.5 text-sm font-semibold ${i.on ? "bg-fg text-bg" : "border border-line text-muted hover:text-fg"}`}
-            >
-              {i.text}
-            </Link>
-          ),
-      )}
-    </nav>
-  );
+  const reports = unique(site.lookups.map((l) => l.report)).map((r) => ({ key: r, text: reportName(r).tab, to: findLookup(site, r, current.market), on: r === current.report }));
+  const markets = unique(site.lookups.map((l) => l.market)).map((m) => ({ key: m, text: marketName(m).tab, to: findLookup(site, current.report, m), on: m === current.market }));
+  const row = "no-scrollbar -mx-4 flex overflow-x-auto px-4 md:mx-0 md:px-0";
   return (
-    <div className="mb-8 space-y-2">
-      {row(
-        "Report",
-        unique(site.lookups.map((l) => l.report)).map((r) => ({ key: r, text: reportName(r).tab, to: findLookup(site, r, current.market), on: r === current.report })),
-      )}
-      {row(
-        "Market",
-        unique(site.lookups.map((l) => l.market)).map((m) => ({ key: m, text: marketName(m).tab, to: findLookup(site, current.report, m), on: m === current.market })),
-      )}
-      <p className="pt-1 text-sm">
-        <Link to="/after" className="text-muted underline hover:text-fg">
-          Compare all {site.lookups.length}
-        </Link>
-      </p>
+    <div className="mb-10 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <nav aria-label="Report" className={row}>
+        <span className="flex rounded-full bg-surface p-1">
+          {reports.map(
+            (i) =>
+              i.to && (
+                <Link key={i.key} to={`/${lookupPath(i.to)}`} aria-current={i.on ? "page" : undefined} className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium ${i.on ? "bg-surface-alt text-fg" : "text-muted hover:text-fg"}`}>
+                  {i.text}
+                </Link>
+              ),
+          )}
+        </span>
+      </nav>
+      <nav aria-label="Market" className={`${row} gap-1`}>
+        {markets.map(
+          (i) =>
+            i.to && (
+              <Link key={i.key} to={`/${lookupPath(i.to)}`} aria-current={i.on ? "page" : undefined} className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full py-1.5 pl-1.5 pr-3.5 text-sm font-medium ${i.on ? "bg-surface-alt text-fg" : "text-muted hover:text-fg"}`}>
+                <Logo symbol={i.to.symbol} size={24} />
+                {i.text}
+              </Link>
+            ),
+        )}
+      </nav>
+      <Link to="/after" className="text-sm font-medium text-accent hover:underline lg:ml-auto">
+        Compare all {site.lookups.length}
+      </Link>
     </div>
   );
 }
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="lift p-4">
+    <section className="lift p-5">
       <h2 className="text-[13px] font-medium text-muted">{title}</h2>
-      <div className="mt-1.5 space-y-1 text-[15px] leading-relaxed">{children}</div>
+      <div className="mt-2 text-[15px] leading-relaxed">{children}</div>
     </section>
   );
 }
@@ -70,7 +70,7 @@ function Lab({ lookup: l, site }: { lookup: Lookup; site: SiteData }) {
   const code = (file: string) => `https://github.com/${site.meta.repo}/blob/${commit}/engine/spillover/${file}`;
   const fx = l.market === "dollar" || l.market === "yen";
   return (
-    <section aria-labelledby="lab-h" className="mt-12 border-t border-line pt-8" data-testid="lab">
+    <section aria-labelledby="lab-h" className="lift mt-14 p-5 md:p-7" data-testid="lab">
       <SectionHead id="lab-h" title="The numbers" />
       <div className="grid gap-x-10 md:grid-cols-2">
         <dl>
@@ -109,10 +109,10 @@ function Lab({ lookup: l, site }: { lookup: Lookup; site: SiteData }) {
           .
         </p>
       </div>
-      <div className="mt-6 max-h-[480px] overflow-auto border border-line" tabIndex={0} role="region" aria-label="Every past report (scrollable)">
+      <div className="mt-6 max-h-[480px] overflow-auto rounded-xl" tabIndex={0} role="region" aria-label="Every past report (scrollable)">
         <table className="w-full text-left text-sm">
           <caption className="sr-only">Every past {reportName(l.report).one}, newest first</caption>
-          <thead className="sticky top-0 bg-surface text-muted">
+          <thead className="sticky top-0 bg-surface-alt text-muted">
             <tr>
               <th scope="col" className="px-3 py-2 font-medium">Date</th>
               <th scope="col" className="px-3 py-2 text-right font-medium">Two-day move</th>
@@ -148,41 +148,53 @@ function LookupBody({ site, lookup: l }: { site: SiteData; lookup: Lookup }) {
   return (
     <article>
       <Choices site={site} current={l} />
-      <h1 className="max-w-3xl text-[28px] font-bold leading-tight md:text-[38px]">{question(l)}</h1>
-      <p className="mt-4 max-w-3xl text-lg leading-relaxed" data-testid="answer">
+      <h1 className="max-w-3xl text-[30px] font-semibold leading-[1.12] tracking-tight md:text-[42px]">{question(l)}</h1>
+      <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted" data-testid="answer">
         {answer(l)}
       </p>
-      <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span data-testid="verdict" className={`px-2.5 py-1 text-[15px] font-semibold ${v.clear ? "bg-accent-soft text-accent" : "bg-surface-alt text-muted"}`}>
-          {v.label}
-        </span>
-        <span className="text-[15px] text-muted">{v.detail}</span>
-      </p>
 
-      <section aria-labelledby="strip-h" className="mt-10">
-        <SectionHead id="strip-h" title={`Every past ${reportName(l.report).one}`} />
-        <ReportStrip lookup={l} />
-      </section>
-
-      <div className="mt-10 grid gap-4 md:grid-cols-2">
-        <Panel title="Up or down?">
-          <p>{dir.after}</p>
-          {dir.ordinary && <p className="text-muted">{dir.ordinary}</p>}
-        </Panel>
-        <Panel title={`Next ${reportName(l.report).one}`}>
-          {l.next_date ? (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p>{longDate(l.next_date)}</p>
-              <Remind report={l.report} />
+      <div className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <section aria-labelledby="strip-h" className="lift min-w-0 p-5 md:p-7">
+          <h2 id="strip-h" className="mb-2 text-lg font-semibold">
+            Every past {reportName(l.report).one}
+          </h2>
+          <ReportStrip lookup={l} />
+        </section>
+        <div className="grid content-start gap-4 sm:grid-cols-3 lg:grid-cols-1">
+          <Panel title="Bigger than on a normal day">
+            <p className="text-[40px] font-semibold leading-none tracking-tight">
+              {l.n_bigger}
+              <span className="text-xl font-medium text-muted"> of {l.n_counted}</span>
+            </p>
+            <p className="mt-2 text-sm text-muted">About {Math.round(l.n_counted / 2)} is typical</p>
+            <div className="mt-4">
+              <VerdictPill clear={v.clear} testId="verdict">
+                {v.label}
+              </VerdictPill>
+              <p className="mt-2 text-[13px] leading-snug text-muted">{v.detail}</p>
             </div>
-          ) : <p className="text-muted">The next date is not in our calendar yet.</p>}
-        </Panel>
+          </Panel>
+          <Panel title="Up or down?">
+            <p>{dir.after}</p>
+            {dir.ordinary && <p className="mt-1 text-sm text-muted">{dir.ordinary}</p>}
+          </Panel>
+          <Panel title={`Next ${reportName(l.report).one}`}>
+            {l.next_date ? (
+              <>
+                <p className="mb-3">{longDate(l.next_date)}</p>
+                <Remind report={l.report} />
+              </>
+            ) : (
+              <p className="text-muted">The next date is not in our calendar yet.</p>
+            )}
+          </Panel>
+        </div>
       </div>
 
-      <HonestLine className="mt-6">Moves cover the day of the report and the next trading day.</HonestLine>
+      <HonestLine className="mt-5">Moves cover the day of the report and the next trading day.</HonestLine>
 
       {claims.length > 0 && (
-        <section aria-labelledby="live-h" className="mt-10">
+        <section aria-labelledby="live-h" className="mt-14">
           <SectionHead id="live-h" title={`Being tested on future ${reportName(l.report).many}`} />
           <ClaimCards items={claims} site={site} />
         </section>

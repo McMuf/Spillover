@@ -129,7 +129,7 @@ function MarketPicks({ priced, onPick, current }: { priced: string[]; onPick: (s
           type="button"
           aria-pressed={current.toUpperCase() === s}
           onClick={() => onPick(s)}
-          className={`px-3 py-1 text-[13px] font-semibold ${current.toUpperCase() === s ? "bg-fg text-bg" : "border border-line hover:bg-surface"}`}
+          className={`px-3 py-1 text-[13px] font-semibold ${current.toUpperCase() === s ? "border border-accent bg-accent-soft text-accent" : "border border-line hover:bg-surface"}`}
         >
           {shortName(s)}
         </button>
@@ -153,7 +153,7 @@ function RelatedPicks({ site, entities, current, onPick }: { site: SiteData; ent
             title={r.note}
             aria-pressed={current === r.related}
             onClick={() => onPick(r.related, r.kind)}
-            className={`px-3 py-1 text-[13px] ${current === r.related ? "bg-fg text-bg" : "border border-line hover:bg-surface"}`}
+            className={`px-3 py-1 text-[13px] ${current === r.related ? "border border-accent bg-accent-soft text-accent" : "border border-line hover:bg-surface"}`}
           >
             <span className="font-semibold">{shortName(r.related)}</span> · {shortName(r.entity)}&apos;s {KIND_WORD[r.kind] ?? r.kind}
           </button>
@@ -179,7 +179,7 @@ function OutletPicks({ chosen, onChange }: { chosen: string[]; onChange: (next: 
             type="button"
             aria-pressed={chosen.includes(d)}
             onClick={() => toggle(d)}
-            className={`px-3 py-1 text-[13px] ${chosen.includes(d) ? "bg-fg text-bg" : "border border-line hover:bg-surface"}`}
+            className={`px-3 py-1 text-[13px] ${chosen.includes(d) ? "border border-accent bg-accent-soft text-accent" : "border border-line hover:bg-surface"}`}
           >
             {d}
           </button>
@@ -191,10 +191,10 @@ function OutletPicks({ chosen, onChange }: { chosen: string[]; onChange: (next: 
 
 function Step({ n, title, children, done }: { n: number; title: string; children: ReactNode; done: boolean }) {
   return (
-    <fieldset className="border border-line bg-bg p-5">
+    <fieldset className="lift p-5">
       <legend className="sr-only">{`Step ${n}: ${title}`}</legend>
       <p className="flex items-center gap-2 text-[15px] font-bold" aria-hidden="true">
-        <span className={`grid h-6 w-6 place-items-center text-xs ${done ? "bg-pop text-on-pop" : "bg-surface-alt text-muted"}`}>
+        <span className={`grid h-6 w-6 place-items-center !rounded-full text-xs ${done ? "bg-pop text-on-pop" : "bg-surface-alt text-muted"}`}>
           {done ? "✓" : n}
         </span>
         {title}
@@ -296,7 +296,7 @@ function Form({ site }: { site: SiteData }) {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-[32px] font-extrabold leading-tight">Submit a claim</h1>
+        <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">Submit a claim</h1>
         <p className="mt-1 max-w-2xl text-[15px] text-muted">
           Seven short steps. No finance background needed: each step says what it means, and the form writes the claim file
           for you. Review checks only that a claim can be tested, never whether the idea is good.
@@ -403,7 +403,7 @@ function Form({ site }: { site: SiteData }) {
                   role="radio"
                   aria-checked={f.windowEnd === w.value}
                   onClick={() => set("windowEnd", w.value)}
-                  className={` px-3.5 py-1.5 text-[13px] font-semibold ${f.windowEnd === w.value ? "bg-fg text-bg" : "border border-line hover:bg-surface"}`}
+                  className={` px-3.5 py-1.5 text-[13px] font-semibold ${f.windowEnd === w.value ? "border border-accent bg-accent-soft text-accent" : "border border-line hover:bg-surface"}`}
                 >
                   {w.label}
                 </button>
@@ -436,7 +436,7 @@ function Form({ site }: { site: SiteData }) {
             </label>
           </Step>
 
-          <details className="border border-line bg-bg p-5">
+          <details className="lift p-5">
             <summary className="cursor-pointer text-sm font-semibold">Advanced (filled in for you)</summary>
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
               <label className="block text-sm">Claim id
@@ -468,7 +468,7 @@ function Form({ site }: { site: SiteData }) {
         </form>
 
         <div className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
-          <section aria-labelledby="plain-h" className="hex-bg border border-line bg-surface p-5">
+          <section aria-labelledby="plain-h" className="lift p-5">
             <h2 id="plain-h" className="mb-1 text-lg font-extrabold">Your claim, made testable</h2>
             <p className="text-[15px] leading-relaxed" data-testid="plain-sentence">
               {sentence ?? <span className="text-muted">Choose a kind of event and a market to see it.</span>}
@@ -488,7 +488,7 @@ function Form({ site }: { site: SiteData }) {
             </p>
           </section>
 
-          <section aria-labelledby="valid-h" className="border border-line bg-bg p-5">
+          <section aria-labelledby="valid-h" className="lift p-5">
             <h2 id="valid-h" className="mb-2 text-lg font-extrabold">Validation</h2>
             {problems.length === 0 ? (
               <p role="status" className="text-sm font-medium text-positive">✓ Valid against the claim schema.</p>
@@ -513,7 +513,7 @@ function Form({ site }: { site: SiteData }) {
             After merge you cannot edit the claim, only register a new version.
           </p>
 
-          <details className="border border-line bg-bg p-4">
+          <details className="lift p-4">
             <summary className="cursor-pointer text-sm font-semibold">See the claim file</summary>
             <pre tabIndex={0} aria-label="Generated claim file (scrollable)" className="mt-3 max-h-96 overflow-auto bg-surface p-3 font-mono text-xs" data-testid="yaml-preview">{text}</pre>
             <p className="mt-2 text-xs text-muted">

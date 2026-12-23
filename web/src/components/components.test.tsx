@@ -6,7 +6,6 @@ import { STATUSES } from "../lib/format";
 import { CalibrationPlot } from "./CalibrationPlot";
 import { QuestionRow } from "./QuestionRow";
 import { dayToTime, timeToDay } from "./EventWindowChart";
-import { EvidenceMeter } from "./EvidenceMeter";
 import { ForwardLogTable } from "./ForwardLogTable";
 import { histogram } from "./Histogram";
 import { NodeLegend } from "./NodeLegend";
@@ -51,21 +50,6 @@ describe("StatusBadge", () => {
       expect(c).not.toContain("positive");
       expect(c).not.toContain("negative");
     }
-  });
-});
-
-describe("EvidenceMeter", () => {
-  it("is an accessible progress bar with text", () => {
-    render(<EvidenceMeter value={3} max={8} label="Forward events" />);
-    const bar = screen.getByRole("progressbar", { name: "Forward events" });
-    expect(bar).toHaveAttribute("aria-valuenow", "3");
-    expect(bar).toHaveAttribute("aria-valuemax", "8");
-    expect(screen.getByText("3 of 8")).toBeInTheDocument();
-  });
-
-  it("never overflows when more events than required arrive", () => {
-    render(<EvidenceMeter value={12} max={8} label="Forward events" />);
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "8");
   });
 });
 

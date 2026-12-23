@@ -5,7 +5,7 @@ import { Ready } from "../components/Ready";
 import { Icon } from "../components/Icon";
 import { BackButton, Card, StatRow, Tag } from "../components/ui";
 import type { SiteData } from "../generated/site";
-import { plainPct } from "../lib/format";
+import { HIT_RATE_NOTE, plainPct } from "../lib/format";
 import { isHandle, people, profileOf, type Profile } from "../lib/people";
 import { shortHeadline } from "../lib/plain";
 
@@ -34,9 +34,10 @@ function TrackRecord({ p }: { p: Profile }) {
         <dd className="text-xl font-bold">{plainPct(r.share_supported)}</dd>
       </div>
       <div>
-        <dt className="text-xs text-muted">Forward calls right</dt>
+        <dt className="text-xs text-muted">Hit rate</dt>
         <dd className="text-xl font-bold">{plainPct(r.hit_rate)}</dd>
       </div>
+      <p className="text-xs text-muted sm:col-span-3">{HIT_RATE_NOTE}</p>
       {r.small_sample_note && <p className="text-xs text-muted sm:col-span-3">{r.small_sample_note}</p>}
     </dl>
   );
@@ -46,8 +47,8 @@ function Person({ p, site }: { p: Profile; site: SiteData }) {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <BackButton to="/people" label="Back to people" />
-      <header className="overflow-hidden bg-surface">
-        <div className="h-16 bg-surface-alt" aria-hidden="true" />
+      <header className="lift overflow-hidden">
+        <div className="h-16 bg-surface-alt !rounded-none" aria-hidden="true" />
         <div className="px-5 pb-5">
           <div className="-mt-8 flex flex-wrap items-end justify-between gap-3">
             <span className="bg-surface p-1">
@@ -83,13 +84,16 @@ function Person({ p, site }: { p: Profile; site: SiteData }) {
         <TrackRecord p={p} />
       </Card>
 
-      <Card title="Claims" id="person-claims">
+      <section aria-labelledby="person-claims">
+        <h2 id="person-claims" className="mb-4 text-xl font-semibold">
+          Claims
+        </h2>
         {p.claims.length === 0 ? (
           <p className="text-sm text-muted">No claims registered yet.</p>
         ) : (
           <ClaimCards items={p.claims} site={site} />
         )}
-      </Card>
+      </section>
 
       {p.challenges.length > 0 && (
         <Card title="Challenges" id="person-challenges">
@@ -131,7 +135,7 @@ function Everyone({ site }: { site: SiteData }) {
   const list = people(site);
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="mb-1 text-3xl font-extrabold tracking-tight">People</h1>
+      <h1 className="mb-1 text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">People</h1>
       <p className="mb-6 text-[15px] leading-relaxed text-muted">
         Everyone with a claim, challenge or replication on the record. Each profile shows what they registered, what they
         challenged, and their track record once their claims are graded.

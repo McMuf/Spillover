@@ -1,17 +1,19 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { HonestLine } from "../components/HonestLine";
+import { Icon } from "../components/Icon";
+import { Logo } from "../components/Logo";
+import { LookupCard, lookupBars } from "../components/LookupCard";
+import { drawn, MiniBars } from "../components/MiniBars";
 import { Ready } from "../components/Ready";
 import { Remind } from "../components/Remind";
-import { ReportStrip } from "../components/ReportStrip";
-import { SectionHead } from "../components/ui";
+import { Segmented, VerdictPill } from "../components/ui";
 import type { Lookup, SiteData } from "../generated/site";
 import { answer, findLookup, longDate, lookupPath, marketName, question, reportName, verdict } from "../lib/lookup";
 import { forgetRecent, recentLookups } from "../lib/recent";
 import { nextReports } from "../lib/remind";
 
 const unique = (xs: string[]) => [...new Set(xs)];
-const EXAMPLES = ["fed/dollar", "jobs/sp500", "cpi/nasdaq"];
 
 /** Pick a report and a market, and go to the answer. */
 function Finder({ site }: { site: SiteData }) {
@@ -22,10 +24,11 @@ function Finder({ site }: { site: SiteData }) {
     e.preventDefault();
     void navigate(findLookup(site, report, market) ? `/after/${report}/${market}` : "/after");
   };
-  const select = "mt-1 block w-full border border-line bg-surface px-3 py-2.5 text-[15px] text-fg";
+  const select = "pick mt-1 block w-full py-0 !bg-transparent pl-0 text-[17px] font-medium text-fg !rounded-md";
+  const field = "min-w-0 flex-1 px-5 py-3 text-[13px] text-muted";
   return (
-    <form onSubmit={go} aria-label="Look up a report and a market" className="grid max-w-3xl items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
-      <label className="text-sm text-muted">
+    <form onSubmit={go} aria-label="Look up a report and a market" className="lift flex max-w-xl flex-col divide-y divide-line sm:flex-row sm:items-center sm:divide-x sm:divide-y-0 sm:!rounded-full sm:pr-2.5">
+      <label className={field}>
         After
         <select value={report} onChange={(e) => setReport(e.target.value)} className={select}>
           {unique(site.lookups.map((l) => l.report)).map((r) => (
@@ -35,7 +38,7 @@ function Finder({ site }: { site: SiteData }) {
           ))}
         </select>
       </label>
-      <label className="text-sm text-muted">
+      <label className={field}>
         what happens to
         <select value={market} onChange={(e) => setMarket(e.target.value)} className={select}>
           {unique(site.lookups.map((l) => l.market)).map((m) => (
@@ -45,94 +48,126 @@ function Finder({ site }: { site: SiteData }) {
           ))}
         </select>
       </label>
-      <button type="submit" className="bg-pop px-6 py-2.5 text-[15px] font-semibold text-on-pop hover:brightness-95">
-        Show me
-      </button>
+      <div className="p-3 sm:py-0 sm:pl-2 sm:pr-0">
+        <button type="submit" className="h-12 w-full bg-pop px-7 text-[15px] font-medium text-on-pop hover:brightness-110">
+          Show me
+        </button>
+      </div>
     </form>
   );
 }
 
-function Links({ items }: { items: Lookup[] }) {
+/** One finished answer, chosen by the calendar and never by how good its result looks. */
+function Answer({ lookup: l, checked }: { lookup: Lookup; checked: number }) {
+  const v = verdict(l, checked);
   return (
-    <>
-      {items.map((l) => (
-        <Link key={lookupPath(l)} to={`/${lookupPath(l)}`} className="btn border border-line px-3 py-1 font-medium text-fg hover:bg-surface">
-          {marketName(l.market).tab} after {reportName(l.report).many}
-        </Link>
-      ))}
-    </>
+    <section aria-labelledby="lead-h" className="lift tap relative p-6 md:p-7">
+      <div className="flex items-start gap-3">
+        <Logo symbol={l.symbol} size={40} />
+        <h2 id="lead-h" className="min-w-0 flex-1 text-[17px] font-semibold leading-snug">
+          <Link to={`/${lookupPath(l)}`} className="after:absolute after:inset-0 after:content-['']">
+            {question(l)}
+          </Link>
+        </h2>
+      </div>
+      <p className="mt-6 text-[52px] font-semibold leading-none tracking-tight">
+        {l.n_bigger}
+        <span className="text-2xl font-medium text-muted"> of {l.n_counted}</span>
+      </p>
+      <p className="mt-3 text-[15px] leading-relaxed text-muted">{answer(l)}</p>
+      <div className="mt-7">
+        <MiniBars bars={lookupBars(l)} height={84} />
+      </div>
+      <p className="mt-2 text-xs text-muted">{drawn(l.n_counted)}. Dashed line: a normal day</p>
+      <div className="mt-5">
+        <VerdictPill clear={v.clear}>{v.label}</VerdictPill>
+      </div>
+    </section>
   );
 }
 
 function HomeBody({ site }: { site: SiteData }) {
   const [recent, setRecent] = useState(() => recentLookups(site));
-  if (site.lookups.length === 0) return <p className="text-muted">There is not enough data to show an answer yet.</p>;
-  const examples = EXAMPLES.flatMap((id) => findLookup(site, id.split("/")[0], id.split("/")[1]) ?? []);
+  const reports = unique(site.lookups.map((l) => l.report));
   const next = nextReports(site);
-  // The answer shown in full is chosen by the calendar, never by how good its result looks.
+  const [tab, setTab] = useState(next[0]?.report ?? "");
+  if (site.lookups.length === 0) return <p className="text-muted">There is not enough data to show an answer yet.</p>;
   const lead = site.lookups.find((l) => l.report === next[0]!.report)!;
-  const v = verdict(lead, site.lookups.length);
+  const soon = next.filter((n) => n.date);
   return (
     <>
-      <h1 className="max-w-3xl text-[34px] font-bold leading-[1.1] md:text-[52px]">What usually happens after the news?</h1>
-      <p className="mb-6 mt-4 max-w-2xl text-lg leading-relaxed text-muted">
-        Pick a report and a market. See every past time, and whether the market moved more than on a normal day.
-      </p>
-      <Finder site={site} />
-      <p className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-muted">Try</span>
-        <Links items={examples} />
-      </p>
-      {recent.length > 0 && (
-        <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted">You looked at</span>
-          <Links items={recent} />
-          <button
-            type="button"
-            onClick={() => {
-              forgetRecent();
-              setRecent([]);
-            }}
-            className="px-2 py-1 text-muted underline hover:text-fg"
-          >
-            Clear
-          </button>
-        </p>
-      )}
-
-      <section aria-labelledby="next-h" className="mt-12">
-        <SectionHead id="next-h" title="Coming up" />
-        <ul className="grid gap-3 sm:grid-cols-3">
-          {next.map(({ report, date }) => (
-            <li key={report} className="lift flex flex-col items-start gap-3 p-4">
-              <div>
-                <p className="font-semibold first-letter:uppercase">{reportName(report).one}</p>
-                <p className="text-sm text-muted">{date ? longDate(date) : "The next date is not in our calendar yet."}</p>
-              </div>
-              {date && <Remind report={report} />}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="lead-h" className="mt-12">
-        <SectionHead id="lead-h" title={question(lead)} />
-        <p className="max-w-3xl text-[17px] leading-relaxed">
-          {answer(lead)} <span className={`font-semibold ${v.clear ? "text-accent" : "text-muted"}`}>{v.label}.</span>
-        </p>
-        <div className="mt-6">
-          <ReportStrip lookup={lead} />
+      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14 lg:py-6">
+        <div>
+          <h1 className="text-[40px] font-semibold leading-[1.05] tracking-tight md:text-[60px]">What usually happens after the news?</h1>
+          <p className="mb-8 mt-5 max-w-lg text-lg leading-relaxed text-muted">Pick a report and a market. See every past time, next to a normal day.</p>
+          <Finder site={site} />
+          {recent.length > 0 && (
+            <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <span className="text-muted">You looked at</span>
+              {recent.map((l) => (
+                <Link key={lookupPath(l)} to={`/${lookupPath(l)}`} className="hover:underline">
+                  {marketName(l.market).tab} after {reportName(l.report).many}
+                </Link>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  forgetRecent();
+                  setRecent([]);
+                }}
+                className="text-muted hover:text-fg"
+              >
+                Clear
+              </button>
+            </p>
+          )}
         </div>
-        <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[15px]">
-          <Link to={`/${lookupPath(lead)}`} className="underline">
-            See the full answer
-          </Link>
-          <Link to="/after" className="underline">
+        <Answer lookup={lead} checked={site.lookups.length} />
+      </div>
+
+      <section aria-labelledby="all-h" className="mt-16 md:mt-24">
+        <div className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <h2 id="all-h" className="text-xl font-semibold">
+            By report
+          </h2>
+          <Segmented label="Report" value={tab} onChange={setTab} options={reports.map((r) => ({ value: r, label: reportName(r).tab }))} />
+          <Link to="/after" className="text-sm font-medium text-accent hover:underline sm:ml-auto">
             Compare all {site.lookups.length}
           </Link>
-        </p>
+        </div>
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {site.lookups
+            .filter((l) => l.report === tab)
+            .map((l) => (
+              <li key={lookupPath(l)}>
+                <LookupCard lookup={l} checked={site.lookups.length} />
+              </li>
+            ))}
+        </ul>
         <HonestLine className="mt-4" />
       </section>
+
+      {soon.length > 0 && (
+        <section aria-labelledby="next-h" className="mt-14">
+          <h2 id="next-h" className="mb-5 text-xl font-semibold">
+            Coming up
+          </h2>
+          <ul className="space-y-3">
+            {soon.map(({ report, date }) => (
+              <li key={report} className="lift flex flex-wrap items-center gap-4 p-4 md:px-5">
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-surface-alt text-accent">
+                  <Icon name="calendar" size={19} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium first-letter:uppercase">{reportName(report).one}</p>
+                  <p className="text-sm text-muted">{longDate(date!)}</p>
+                </div>
+                <Remind report={report} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

@@ -7,7 +7,7 @@ import { Ready } from "../components/Ready";
 import { StatusBadge } from "../components/StatusBadge";
 import { Card, StatRow } from "../components/ui";
 import type { SiteData } from "../generated/site";
-import { dirText, intervalText, pct, plainPct, resultStat } from "../lib/format";
+import { HIT_RATE_NOTE, dirText, intervalText, pct, plainPct, resultStat } from "../lib/format";
 import { shortHeadline } from "../lib/plain";
 
 /** Market logo, symbol in the accent color and the claim in words, with its id underneath. */
@@ -45,7 +45,7 @@ function Board({ site }: { site: SiteData }) {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-3xl font-extrabold tracking-tight">Scoreboard</h1>
+        <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">Scoreboard</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted">
           Built automatically from the outcome records. Every number shows its sample size and interval. Small
           samples are flagged.
@@ -124,7 +124,7 @@ function Board({ site }: { site: SiteData }) {
                     </div>
                   ))}
                 </dl>
-                <p className="mt-2 text-xs text-muted">{c.effective_events} effective events</p>
+                <p className="mt-2 text-xs text-muted">{c.effective_events} effective events. {HIT_RATE_NOTE}</p>
                 {c.small_sample_note && <p className="mt-1 text-xs text-notice-fg" role="note">{c.small_sample_note}</p>}
               </li>
             ))}
@@ -161,7 +161,7 @@ function Board({ site }: { site: SiteData }) {
                     </div>
                   ))}
                 </dl>
-                <p className="mt-2 text-xs text-muted">{a.effective_events} effective events</p>
+                <p className="mt-2 text-xs text-muted">{a.effective_events} effective events. {HIT_RATE_NOTE}</p>
                 {a.small_sample_note && <p className="mt-1 text-xs text-notice-fg" role="note">{a.small_sample_note}</p>}
               </li>
             ))}

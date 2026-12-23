@@ -115,19 +115,6 @@ export function shortHeadline(item: SiteClaim): string {
     : `${capitalize(name)} lags the market after ${ev}`;
 }
 
-/** Names worth picking out in a headline: the market, and who triggers the event. */
-export function highlightTerms(item: SiteClaim): string[] {
-  const c = item.claim;
-  const terms = [
-    shortName(c.instrument.symbol).replace(/^the /, ""),
-    instrumentName(c.instrument.symbol),
-    c.instrument.symbol,
-    ...c.trigger_entities.filter((e) => e !== "NONE").map((e) => NAME_BY_SYMBOL[e] ?? e),
-  ];
-  if (c.event_type === "FOMC_DECISION") terms.push("Fed", "FOMC");
-  return [...new Set(terms.filter((t) => t.length > 1))];
-}
-
 /** "+1_trading_day" -> "the event day and the next trading day". */
 export function windowWords(end: string): string {
   const m = /^\+(\d+)_trading_days?$/.exec(end);
@@ -159,6 +146,9 @@ export interface PastAnswer {
   label: string;
   /** The average next to what a normal day gives. */
   sentence: string;
+  /** The same average for a card: the number, then what it is and what a normal day gives. */
+  number: string;
+  about: string;
   clear: boolean;
 }
 
@@ -193,6 +183,8 @@ export function pastAnswer(item: SiteClaim, lookups: Lookup[]): PastAnswer | nul
     return {
       label: clear ? `${up ? "Bigger" : "Smaller"} moves than usual` : capitalize(TOO_CLOSE),
       sentence: `${over}, ${name}'s move was on average bigger than ${rankPct(b.mean)} of those on normal days. A typical day gives 50%.${alone ? ` It looks ${up ? "bigger" : "smaller"} on its own, but we checked ${lookups.length} pairings like this one, so it could be chance.` : ""}`,
+      number: rankPct(b.mean),
+      about: "of normal days had a smaller move, on average. 50% is typical.",
       clear,
     };
   }
@@ -200,6 +192,8 @@ export function pastAnswer(item: SiteClaim, lookups: Lookup[]): PastAnswer | nul
   return {
     label: clear ? `${up ? "Higher" : "Lower"} than usual` : capitalize(TOO_CLOSE),
     sentence: `${over}, ${name}'s average move was ${pct(b.mean)} compared with ${against}. A typical day gives 0%.`,
+    number: pct(b.mean),
+    about: `on average, compared with ${against}. 0% is typical.`,
     clear,
   };
 }

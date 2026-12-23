@@ -7,16 +7,16 @@ import { fbm, Grid, useAsciiScene } from "../lib/ascii";
  */
 
 const C = {
-  text: "#ededea",
-  muted: "#a3a49d",
+  text: "#f3f4f6",
+  muted: "#9aa1ad",
   link: "#4a4d53",
   rule: "#33353a",
-  event: "#c5ef4a",
-  price: "#8ecae6",
+  event: "#7fb2ff",
+  price: "#9aa1ad",
   claim: "#ffffff",
-  prediction: "#f2cc60",
-  grade: "#c4b5fd",
-  input: "#8a8d86",
+  prediction: "#c3d9ff",
+  grade: "#2b67ea",
+  input: "#6b7280",
 };
 
 type Node = { x: number; y: number; w: number; label: string; sub: string; color: string; double?: boolean };
@@ -98,7 +98,8 @@ function linkChars(): Map<number, string> {
 export function makeArchitectureMap(): (t: number) => Grid {
   const g = new Grid(COLS, ROWS);
   const links = linkChars();
-  return (t: number) => {
+  return (now: number) => {
+    const t = Math.max(0, now); // the first frame can be stamped just before the start
     g.clear();
     for (const [k, ch] of links) g.set(k % COLS, Math.floor(k / COLS), ch, C.link);
     // Packets travelling along each link, in bursts.

@@ -1,7 +1,6 @@
 import { CheckIns } from "../components/CheckIns";
 import { citeBibtex, citeText } from "../lib/cite";
 import { Discussion } from "../components/Discussion";
-import { Identicon } from "../components/Identicon";
 import { PersonLink } from "../components/PersonLink";
 import { Ticker } from "../components/Ticker";
 import { commentsOn, discussionTerm } from "../lib/community";
@@ -9,28 +8,29 @@ import * as Tabs from "@radix-ui/react-tabs";
 import { lazy, Suspense, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AreaChart } from "../components/AreaChart";
-import { EvidenceMeter } from "../components/EvidenceMeter";
+import { LiveSlots } from "../components/ClaimCard";
 import { ForwardLogTable } from "../components/ForwardLogTable";
-import { Highlight } from "../components/Highlight";
 import { HonestLine } from "../components/HonestLine";
 import { Histogram } from "../components/Histogram";
 import { Icon } from "../components/Icon";
 import { Logo } from "../components/Logo";
+import { drawn, MiniBars } from "../components/MiniBars";
 import { SpilloverPath } from "../components/SpilloverPath";
 import { Ready, Row } from "../components/Ready";
 import { StatusBadge } from "../components/StatusBadge";
 import { ChallengeList, ReplicationList } from "../components/Submissions";
-import { BackButton, OutlineTag, PillButton, Stamp, TAB_CLASS, Tag } from "../components/ui";
+import { OutlineTag, PillButton, TAB_CLASS, VerdictPill } from "../components/ui";
 import type { SiteClaim, SiteData } from "../generated/site";
 import { instrumentName } from "../lib/brands";
+import { nextDate, pastBars, shortDate } from "../lib/card";
 import { findClaim } from "../lib/data";
 import { embedSnippet } from "../lib/embed";
-import { claimStat, dirText, intervalText, pct, resultStat, scoreboardRow, TOO_CLOSE, venueLabel, windowLabel, type Direction } from "../lib/format";
+import { claimStat, dirText, intervalText, pct, resultStat, scoreboardRow, venueLabel, windowLabel, type Direction } from "../lib/format";
 import { challengeTemplate, newFileUrl, replicationTemplate } from "../lib/lanes";
 import { Verify } from "../components/Verify";
-import { entryNumbers, stampTime } from "../lib/ledger";
+import { entryNumbers } from "../lib/ledger";
 import { factorNames } from "../lib/paths";
-import { beforeTheNews, categoryOf, eventHeadline, highlightTerms, outletsText, relationText, shortHeadline, pastStat, whatPastDataSays, whatWeTest } from "../lib/plain";
+import { beforeTheNews, eventHeadline, outletsText, pastAnswer, pastStat, relationText, shortHeadline, whatPastDataSays, whatWeTest } from "../lib/plain";
 import { pageUrl } from "../lib/site";
 
 // The charting library is large, so it loads only when the Evidence tab is opened.
@@ -42,8 +42,9 @@ const EventWindowChart = lazy(() =>
 );
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
-const H3 = "mb-3 text-lg font-bold";
-const PANEL = " bg-surface p-5 md:p-6";
+const H3 = "mb-3 text-lg font-semibold";
+const PANEL = "lift p-5 md:p-6";
+const FOLD = "fold py-4";
 
 /* ---------- Situation overview ---------- */
 
@@ -58,79 +59,80 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
   const recent = [...(b?.events ?? [])].sort((x, y) => y.event_date.localeCompare(x.event_date)).slice(0, 4);
   const findEvent = (id: string) => site.events.find((e) => e.event_id === id);
 
+  const fact = "border-t border-line pt-5 first:border-t-0 first:pt-0 !rounded-none";
+  const more = "cursor-pointer text-[15px] font-medium";
   return (
-    <div className="space-y-6">
-      <section aria-labelledby="graph-h">
-        <h2 id="graph-h" className={H3}>How the claim is wired</h2>
-        <SpilloverPath item={item} site={site} />
-      </section>
-
-      <section className={PANEL} aria-label="Situation overview">
-        <h2 className={H3}>Overview</h2>
-        <ul className="list-disc space-y-3 pl-5 text-[15px] leading-relaxed marker:text-muted">
-          <li>
-            <strong>What we test.</strong> {whatWeTest(item)}
-          </li>
-          <li>
-            <strong>What the past data says.</strong> {verdict.headline}. {verdict.detail}
-          </li>
-          {before && (
-            <li>
-              <strong>Before the news.</strong> {before.headline}. {before.detail}
-            </li>
-          )}
-          <li>
-            <strong>What would prove it wrong.</strong> {clean(c.falsifier)}
-          </li>
-        </ul>
-
-        <h2 className={`${H3} mt-7`}>The claim, as registered</h2>
-        <blockquote className="border-l-2 border-line pl-4 text-[16px] leading-relaxed">{clean(c.statement)}</blockquote>
-        <p className="mt-2 text-xs text-muted">
-          <span className="font-mono">{c.id}</span>
-          {c.analyst ? (
-            <>
-              {", written by the AI analyst "}
-              <span className="font-semibold text-fg">{c.analyst.name}</span>
-              {` (${c.analyst.model}, ${c.analyst.version}), submitted by `}
-            </>
-          ) : (
-            ", by "
-          )}
-          <PersonLink handle={c.registered_by} />
-          {c.registered_at !== "set_by_ci_on_merge" ? `, locked ${stampTime(c.registered_at)}` : ", not registered yet"}
-        </p>
-
-        <h2 className={`${H3} mt-7`}>Market context</h2>
-        <p className="text-[15px] leading-relaxed text-muted">
-          A past pattern is not a prediction. The real test starts at registration: only events after that date count as
-          forward evidence, and the claim needs at least {c.success.min_forward_events} of them before it can be called
-          Supported or Not supported.
-        </p>
-
-        {recent.length > 0 && (
-          <>
-            <h2 className={`${H3} mt-7`}>Recent events</h2>
-            <ul className="space-y-2.5">
-              {recent.map((e) => {
-                const ev = findEvent(e.event_id);
-                return (
-                  <li key={e.event_id} className="flex gap-6 text-[15px]">
-                    <span className="w-24 shrink-0 text-sm font-semibold">{e.event_date}</span>
-                    <Link to={`/events/${e.event_id}`} className="hover:underline">
-                      {ev ? eventHeadline(ev) : e.event_id}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
+    <div className="space-y-4">
+      <section className={`${PANEL} space-y-5 text-[15px] leading-relaxed`} aria-label="Situation overview">
+        <div className={fact}>
+          <h2 className="font-semibold">What the past shows</h2>
+          <p className="mt-1 text-muted">
+            {verdict.headline}. {verdict.detail}
+          </p>
+        </div>
+        {before && (
+          <div className={fact}>
+            <h2 className="font-semibold">Before the news</h2>
+            <p className="mt-1 text-muted">
+              {before.headline}. {before.detail}
+            </p>
+          </div>
         )}
+        <div className={fact}>
+          <h2 className="font-semibold">What would prove it wrong</h2>
+          <p className="mt-1 text-muted">{clean(c.falsifier)}</p>
+        </div>
+        <div className={fact}>
+          <h2 className="font-semibold">The claim, as registered</h2>
+          <p className="mt-1">{clean(c.statement)}</p>
+          <p className="mt-2 text-[13px] text-muted">
+            {c.analyst && (
+              <>
+                Written by the AI analyst <span className="font-medium text-fg">{c.analyst.name}</span>
+                {` (${c.analyst.model}, ${c.analyst.version}). `}
+              </>
+            )}
+            A past pattern is not a prediction. Only events after registration count, and the claim needs at least {c.success.min_forward_events} of
+            them before it can be called Supported or Not supported.
+          </p>
+        </div>
       </section>
 
-      <section className={PANEL} aria-labelledby="summary">
-        <h2 id="summary" className={H3}>Technical summary</h2>
-        <dl>
+      {recent.length > 0 && (
+        <section className={PANEL} aria-labelledby="recent-h">
+          <h2 id="recent-h" className="mb-2 font-semibold">
+            Recent events
+          </h2>
+          <ul>
+            {recent.map((e) => {
+              const ev = findEvent(e.event_id);
+              return (
+                <li key={e.event_id} className="flex flex-wrap justify-between gap-x-6 border-t border-line py-3 text-[15px] first:border-t-0 last:pb-0 !rounded-none">
+                  <Link to={`/events/${e.event_id}`} className="hover:underline">
+                    {ev ? eventHeadline(ev) : e.event_id}
+                  </Link>
+                  <span className="text-sm text-muted">{shortDate(e.event_date)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <div className="lift divide-y divide-line px-5 md:px-6">
+      <details className={FOLD}>
+        <summary className={more}>How the claim is wired</summary>
+        <div className="mt-5">
+          <SpilloverPath item={item} site={site} />
+        </div>
+      </details>
+
+      <details className={FOLD}>
+        <summary className={more}>Technical summary</summary>
+        <dl className="mt-3">
+          <Row label="Id">
+            <span className="font-mono text-xs [overflow-wrap:anywhere]">{c.id}</span>
+          </Row>
           <Row label="Expected direction">{c.expected_sign}</Row>
           <Row label="Window">{b ? windowLabel(b.window_days) : c.window.end}</Row>
           <Row label="Baseline">
@@ -176,16 +178,17 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
           )}
           <Row label="Forward evidence">{row ? `${row.effective_events} of ${row.min_events} events` : "none: claim is not registered"}</Row>
         </dl>
-      </section>
+      </details>
 
       <EmbedBox claimId={c.id} />
 
-      <details className={PANEL}>
-        <summary className="cursor-pointer text-[15px] font-semibold">Claim file (YAML)</summary>
+      <details className={FOLD}>
+        <summary className={more}>Claim file (YAML)</summary>
         <pre tabIndex={0} aria-label="Claim file (scrollable)" className="mt-3 overflow-x-auto whitespace-pre-wrap break-words font-mono text-xs text-muted">
           {item.yaml}
         </pre>
       </details>
+      </div>
     </div>
   );
 }
@@ -203,8 +206,8 @@ function EmbedBox({ claimId }: { claimId: string }) {
     }
   };
   return (
-    <details className={PANEL}>
-      <summary className="cursor-pointer text-[15px] font-semibold">Embed this claim</summary>
+    <details className={FOLD}>
+      <summary className="cursor-pointer text-[15px] font-medium">Embed this claim</summary>
       <p className="mt-3 text-sm text-muted">
         Paste this into a blog post or web page to show a live, read-only card for this claim. It always shows the current
         status and keeps the &ldquo;not investment advice&rdquo; line.
@@ -257,7 +260,7 @@ function Markets({ item, site, setTab }: { item: SiteClaim; site: SiteData; setT
               <Logo symbol={m.symbol} size={40} />
               <div>
                 <p className="flex items-center gap-2">
-                  <span className="text-[17px] font-bold">{m.symbol}</span>
+                  <span className="text-[17px] font-semibold">{m.symbol}</span>
                   <OutlineTag>{m.tag}</OutlineTag>
                 </p>
                 <p className="text-sm text-muted">{instrumentName(m.symbol)}</p>
@@ -265,7 +268,7 @@ function Markets({ item, site, setTab }: { item: SiteClaim; site: SiteData; setT
             </div>
             {m.main && b && (
               <div className="text-right">
-                <p className={`text-[17px] font-bold tabular-nums ${pastStat(item, site.lookups).cls}`}>{pastStat(item, site.lookups).value}</p>
+                <p className={`text-[17px] font-semibold tabular-nums ${pastStat(item, site.lookups).cls}`}>{pastStat(item, site.lookups).value}</p>
                 {pastStat(item, site.lookups).note && <p className="text-xs text-muted">{pastStat(item, site.lookups).note}</p>}
                 <p className="text-[13px] font-medium text-muted">Backtest, {b.n_effective} events</p>
               </div>
@@ -280,10 +283,10 @@ function Markets({ item, site, setTab }: { item: SiteClaim; site: SiteData; setT
           {m.main && chart && <AreaChart values={chart.mean} markIndex={chart.days.indexOf(0)} height={170} tone={TONE[pastStat(item, site.lookups).dir]} />}
           {m.main && (
             <div className="mt-4 grid grid-cols-2 gap-3">
-              <button type="button" onClick={() => setTab("evidence")} className="bg-fg py-2.5 font-bold text-bg hover:opacity-90">
+              <button type="button" onClick={() => setTab("evidence")} className="bg-pop py-2.5 font-medium text-on-pop hover:brightness-110">
                 View evidence
               </button>
-              <button type="button" onClick={() => setTab("sides")} className="bg-surface-alt py-2.5 font-bold hover:bg-line">
+              <button type="button" onClick={() => setTab("sides")} className="bg-surface-alt py-2.5 font-medium hover:bg-line">
                 Challenge
               </button>
             </div>
@@ -306,22 +309,21 @@ function Sides({ item, site }: { item: SiteClaim; site: SiteData }) {
   return (
     <div className="space-y-6">
       <section className={PANEL} aria-label="Opposite sides">
-        <div className="grid grid-cols-2 gap-1 overflow-hidden text-center text-sm font-bold">
-          <span className="bg-surface-alt py-2">Supporters</span>
-          <span className="bg-surface-alt py-2 text-muted">Skeptics</span>
-        </div>
-        <h2 className="mt-5 text-lg font-bold">Does the pattern hold up?</h2>
-        <div className="mt-3 space-y-4 text-[15px] leading-relaxed">
-          <blockquote className="border-l-2 border-fg pl-4">
-            {clean(item.claim.statement)} <span className="text-muted">{verdict.headline}.</span>
-          </blockquote>
-          <blockquote className="border-r-2 border-muted pr-4 text-right md:pl-12">
-            {clean(item.claim.falsifier)}{" "}
-            <span className="text-muted">
+        <h2 className="text-lg font-semibold">Does the pattern hold up?</h2>
+        <div className="mt-5 grid gap-6 text-[15px] leading-relaxed md:grid-cols-2">
+          <div>
+            <h3 className="mb-1 text-[13px] font-medium text-accent">Supporters</h3>
+            <p>{clean(item.claim.statement)}</p>
+            <p className="mt-1 text-muted">{verdict.headline}.</p>
+          </div>
+          <div>
+            <h3 className="mb-1 text-[13px] font-medium text-muted">Skeptics</h3>
+            <p>{clean(item.claim.falsifier)}</p>
+            <p className="mt-1 text-muted">
               {item.challenges.length} challenge{item.challenges.length === 1 ? "" : "s"} and {item.replications.length} replication
               {item.replications.length === 1 ? "" : "s"} filed so far.
-            </span>
-          </blockquote>
+            </p>
+          </div>
         </div>
       </section>
 
@@ -352,8 +354,8 @@ function Sides({ item, site }: { item: SiteClaim; site: SiteData }) {
         {item.responses.length > 0 ? (
           <ul className="space-y-2">
             {item.responses.map((r) => (
-              <li key={r.claim_id} className="border border-line bg-bg p-4">
-                <span className={`mr-2  px-2 py-0.5 text-[11px] font-semibold ${r.stance === "counter" ? "bg-pop text-on-pop" : "bg-surface-alt"}`}>
+              <li key={r.claim_id} className="lift p-4">
+                <span className={`mr-2 rounded-md px-2 py-0.5 text-[11px] font-semibold ${r.stance === "counter" ? "bg-pop text-on-pop" : "bg-surface-alt"}`}>
                   {r.stance === "counter" ? "Counter-claim" : "Refinement"}
                 </span>
                 <Link className="text-[15px] font-semibold hover:underline" to={`/claims/${r.claim_id}`}>
@@ -432,7 +434,7 @@ function Evidence({ item, site }: { item: SiteClaim; site: SiteData }) {
       {chart && (
         <section aria-labelledby="chart-h">
           <div className="mb-3 flex items-center justify-between">
-            <h2 id="chart-h" className="text-lg font-bold">Event window</h2>
+            <h2 id="chart-h" className="text-lg font-semibold">Event window</h2>
             <div role="group" aria-label="Chart or table" className="flex gap-2">
               {(["chart", "table"] as const).map((m) => (
                 <PillButton key={m} active={mode === m} onClick={() => setMode(m)}>
@@ -548,8 +550,9 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
     rulesVersion: site.meta.rules_version,
     engineVersion: site.meta.engine_version,
   };
-  const forward = scoreboardRow(site.scoreboard.claims, c.id)?.effective_events ?? 0;
-  const stat = pastStat(item, site.lookups);
+  const past = pastAnswer(item, site.lookups);
+  const marks = pastBars(item);
+  const next = nextDate(item, site);
   const entryNo = entryNumbers(site).get(c.id);
 
   const copy = async (kind: "text" | "bibtex") => {
@@ -565,38 +568,31 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
 
   return (
     <div>
-      <div className="mb-6">
-        <BackButton to="/browse" label="Back to all claims" />
-      </div>
-
-      <header className="mb-8 max-w-4xl">
-        {/* Who registered it and when, the way a post names its author. */}
-        <div className="mb-4 flex items-center gap-3">
-          <Identicon handle={c.registered_by} size={36} />
-          <p className="text-sm">
-            <PersonLink handle={c.registered_by} className="font-semibold hover:underline" />
-            <span className="block text-xs text-muted">{entryNo ? `Entry no. ${entryNo}` : "Draft"}</span>
-          </p>
+      <header className="mb-10 max-w-4xl">
+        <Link to="/browse" className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-fg">
+          <Icon name="back" size={16} />
+          All claims
+        </Link>
+        <div className="flex items-start gap-4">
+          <Logo symbol={c.instrument.symbol} size={52} />
+          <div className="min-w-0">
+            <h1 className="text-[28px] font-semibold leading-[1.12] tracking-tight md:text-[42px]">{shortHeadline(item)}</h1>
+          </div>
         </div>
-        <div className="mb-4">
+        <p className="mt-4 max-w-3xl text-[17px] leading-relaxed text-muted">{whatWeTest(item)}</p>
+        <div className="mt-4 text-[13px] text-muted">
+          <span>
+            By <PersonLink handle={c.registered_by} className="font-medium text-fg hover:underline" />
+            {entryNo ? `, entry no. ${entryNo}. ` : ". "}
+          </span>
           <Verify item={item} repo={site.meta.repo} />
         </div>
-        <div className="mb-3 flex flex-wrap items-center gap-3">
-          <Tag>{categoryOf(c.event_type)}</Tag>
-          <Stamp>
-            {b ? `${b.n_effective} past events tested, as of ${b.as_of}` : "Not tested yet"}
-          </Stamp>
-        </div>
-        <h1 className="text-3xl font-extrabold leading-tight tracking-tight md:text-[40px]">
-          <Highlight text={shortHeadline(item)} terms={highlightTerms(item)} />
-        </h1>
-        <p className="mt-3 text-[17px] leading-relaxed text-muted">{whatWeTest(item)}</p>
       </header>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Tabs.Root value={tab} onValueChange={setTab} className="min-w-0">
           <Tabs.List aria-label="Claim sections" className="no-scrollbar mb-6 flex gap-7 overflow-x-auto border-b border-line">
-            <Tabs.Trigger value="overview" className={TAB_CLASS}>Situation overview</Tabs.Trigger>
+            <Tabs.Trigger value="overview" className={TAB_CLASS}>Overview</Tabs.Trigger>
             <Tabs.Trigger value="markets" className={TAB_CLASS}>Markets</Tabs.Trigger>
             <Tabs.Trigger value="sides" className={TAB_CLASS}>Opposite sides ({item.challenges.length + item.replications.length})</Tabs.Trigger>
             <Tabs.Trigger value="evidence" className={TAB_CLASS}>Evidence</Tabs.Trigger>
@@ -614,71 +610,55 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
         </Tabs.Root>
 
         {/* Where a market page has its order ticket: the evidence so far and the citation. Nothing to buy. */}
-        <aside aria-label="Claim summary" className="lg:sticky lg:top-24 lg:self-start">
-          <div className={`${PANEL} lift`}>
-            <div className="mb-5 flex items-center gap-3">
-              <Logo symbol={c.instrument.symbol} size={40} />
-              <div className="min-w-0">
-                <p className="flex items-center gap-2 font-bold">
-                  {c.instrument.symbol}
-                  <OutlineTag>{venueLabel(c.instrument.venue)}</OutlineTag>
+        <aside aria-label="Claim summary" className="order-first lg:order-none lg:sticky lg:top-24 lg:self-start">
+          <div className={PANEL}>
+            <h2 className="text-[13px] font-medium text-muted">{b ? `Average over ${b.n_effective} past events` : "Past events"}</h2>
+            {past && b ? (
+              <>
+                <p data-testid="claim-number" className="mt-3 text-[52px] font-semibold leading-none tracking-tight">
+                  <Ticker text={past.number} />
                 </p>
-                <p className="truncate text-sm text-muted">{instrumentName(c.instrument.symbol)}</p>
-              </div>
-            </div>
-            {b ? (
-              <div>
-                <p className="text-[13px] font-medium text-muted">Backtest estimate</p>
-                <p data-testid="claim-number" className={`mt-1 text-[40px] font-extrabold leading-none tabular-nums ${pastStat(item, site.lookups).cls}`}>
-                  <Ticker text={pastStat(item, site.lookups).value} />
+                <p className="mt-3 text-sm leading-snug text-muted">{past.about}</p>
+                <div className="mt-6">
+                  <MiniBars bars={marks.bars} centered={marks.centered} height={64} />
+                </div>
+                <p className="mt-2 text-xs text-muted">
+                  {drawn(marks.bars.length)}. Dashed line: a normal day
+                  {marks.count && <span className="sr-only">. {marks.count}</span>}
                 </p>
-                {/* As on a quote: ▲ in green above zero, ▼ in red below, with the meaning in words. */}
-                <p className={`mt-2 text-sm font-semibold ${pastStat(item, site.lookups).cls}`}>
-                  <span aria-hidden="true">
-                    {pastStat(item, site.lookups).dir === "down" ? "▼ " : pastStat(item, site.lookups).dir === "up" ? "▲ " : ""}
-                  </span>
-                  {stat.short === TOO_CLOSE ? "Too close to call" : stat.short ? `${stat.short} than usual` : "abnormal move"}{" "}
-                  <span className="font-normal text-muted">in past events</span>
-                </p>
-                {pastStat(item, site.lookups).note && (
-                  <p className="mt-1 text-xs text-muted">
-                    {pastStat(item, site.lookups).value} {pastStat(item, site.lookups).note}
-                  </p>
-                )}
-                <p className="mt-1 text-xs text-muted">
-                  {b.n_effective} events, range {intervalText(b.ci_lo, b.ci_hi, c.measure)}
+                <div className="mt-5">
+                  <VerdictPill clear={past.clear}>{past.label}</VerdictPill>
+                </div>
+                <p className="mt-3 text-xs text-muted">
+                  95% range {intervalText(b.ci_lo, b.ci_hi, c.measure)}, as of {shortDate(b.as_of)}
                   {b.data_synthetic && ", synthetic data"}
                 </p>
-              </div>
+              </>
             ) : (
-              <p className="text-sm text-muted">No backtest available.</p>
+              <p className="mt-2 text-sm text-muted">No backtest available.</p>
             )}
-            <div className="my-6">
-              <EvidenceMeter value={forward} max={c.success.min_forward_events} label="Forward events" />
-              <div className="mt-3 flex items-center justify-between">
+            <div className="mt-6 border-t border-line pt-5 !rounded-none">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-[13px] font-medium text-muted">Live test</h2>
                 <StatusBadge status={item.status} />
-                <span className="text-xs text-muted">counts only after registration</span>
               </div>
+              <LiveSlots item={item} site={site} />
+              {next && <p className="mt-2 text-[13px] text-muted">Next event {shortDate(next)}</p>}
             </div>
-            <div className="grid gap-2">
-              <div className="grid grid-cols-[1fr_auto] gap-2">
-                <button type="button" onClick={() => void copy("text")} className="flex items-center justify-center gap-2 bg-fg py-2.5 font-bold text-bg hover:opacity-90">
-                  <Icon name="copy" size={16} />
-                  {copied === "text" ? "Copied" : "Copy citation"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void copy("bibtex")}
-                  aria-label="Copy as BibTeX, for LaTeX papers"
-                  className="border border-line px-4 py-2.5 text-sm font-bold hover:bg-surface"
-                >
-                  {copied === "bibtex" ? "Copied" : "BibTeX"}
-                </button>
-              </div>
-              <button type="button" onClick={() => setTab("sides")} className="flex items-center justify-center gap-2 bg-surface-alt py-2.5 font-bold hover:bg-line">
+            <div className="mt-6 grid gap-2">
+              <button type="button" onClick={() => setTab("sides")} className="flex items-center justify-center gap-2 bg-surface-alt py-2.5 text-sm font-medium hover:bg-line">
                 <Icon name="flag" size={16} />
                 Challenge this claim
               </button>
+              <div className="grid grid-cols-[1fr_auto] gap-2">
+                <button type="button" onClick={() => void copy("text")} className="flex items-center justify-center gap-2 bg-surface-alt py-2.5 text-sm font-medium hover:bg-line">
+                  <Icon name="copy" size={16} />
+                  {copied === "text" ? "Copied" : "Copy citation"}
+                </button>
+                <button type="button" onClick={() => void copy("bibtex")} aria-label="Copy as BibTeX, for LaTeX papers" className="bg-surface-alt px-4 py-2.5 text-sm font-medium hover:bg-line">
+                  {copied === "bibtex" ? "Copied" : "BibTeX"}
+                </button>
+              </div>
             </div>
           </div>
         </aside>

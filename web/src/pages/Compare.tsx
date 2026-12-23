@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
 import { HonestLine } from "../components/HonestLine";
+import { Logo } from "../components/Logo";
 import { RangeBar, rangeScale } from "../components/RangeBar";
 import { Ready } from "../components/Ready";
+import { VerdictPill } from "../components/ui";
 import type { SiteData } from "../generated/site";
 import { rankPct } from "../lib/format";
 import { compared, compareAnswer, lookupPath, marketName, reportName, verdict } from "../lib/lookup";
@@ -23,15 +25,16 @@ function CompareBody({ site }: { site: SiteData }) {
   );
   return (
     <article>
-      <h1 className="max-w-3xl text-[28px] font-bold leading-tight md:text-[38px]">Which reports are followed by bigger moves than on a normal day?</h1>
-      <p className="mt-4 max-w-3xl text-lg leading-relaxed" data-testid="answer">
+      <h1 className="max-w-3xl text-[30px] font-semibold leading-[1.12] tracking-tight md:text-[42px]">Which reports are followed by bigger moves than on a normal day?</h1>
+      <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted" data-testid="answer">
         {compareAnswer(rows)}
       </p>
-      <p className="mt-4 max-w-3xl border-l-2 border-accent pl-3 text-[15px] leading-relaxed text-muted" data-testid="luck">
+      <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted" data-testid="luck">
         Read the ranges, not the order. Ranking {n} noisy numbers puts some on top by luck, and the order can change with the next few reports.
       </p>
 
-      <div className="mt-8 gap-6 md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,0.9fr)]">
+      <div className="lift mt-10 px-4 pt-5 md:px-6">
+      <div className="gap-6 md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,0.9fr)]">
         <span className="hidden md:block" />
         {axis}
       </div>
@@ -42,19 +45,22 @@ function CompareBody({ site }: { site: SiteData }) {
             <li key={lookupPath(l)} className="border-t border-line">
               <Link
                 to={`/${lookupPath(l)}`}
-                className="grid items-center gap-x-6 gap-y-1 py-3 hover:bg-surface md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,0.9fr)]"
+                className="grid items-center gap-x-6 gap-y-1 py-4 hover:brightness-125 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,0.9fr)]"
               >
-                <span>
-                  <span className="block font-semibold">{marketName(l.market).tab}</span>
-                  <span className="block text-sm text-muted">
-                    after {reportName(l.report).many}: {l.n_bigger} of {l.n_counted}
+                <span className="flex items-center gap-3">
+                  <Logo symbol={l.symbol} size={34} />
+                  <span>
+                    <span className="block text-[15px] font-medium">{marketName(l.market).tab}</span>
+                    <span className="block text-[13px] text-muted">
+                      after {reportName(l.report).many}: {l.n_bigger} of {l.n_counted}
+                    </span>
                   </span>
                 </span>
                 <RangeBar lookup={l} scale={scale} />
-                <span className={`text-sm font-semibold ${v.clear ? "text-accent" : "text-muted"}`}>
-                  {v.label}
+                <span className="text-xs md:text-right">
+                  <VerdictPill clear={v.clear}>{v.label}</VerdictPill>
                   {lab && l.mean !== null && l.ci_lo !== null && l.ci_hi !== null && (
-                    <span className="block font-normal text-muted">
+                    <span className="mt-1 block text-muted">
                       {rankPct(l.mean)} [{rankPct(l.ci_lo)}, {rankPct(l.ci_hi)}], p {l.p_value.toFixed(3)}, adjusted {l.q_value === null ? "n/a" : l.q_value.toFixed(3)}
                     </span>
                   )}
@@ -64,6 +70,7 @@ function CompareBody({ site }: { site: SiteData }) {
           );
         })}
       </ol>
+      </div>
 
       <div className="mt-6 max-w-3xl space-y-3 text-sm leading-relaxed text-muted">
         <p>

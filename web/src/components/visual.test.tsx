@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AreaChart, areaPaths } from "./AreaChart";
-import { Highlight } from "./Highlight";
+import { drawn, MiniBars } from "./MiniBars";
 import { identiconCells, Identicon } from "./Identicon";
 
 describe("area chart", () => {
@@ -20,16 +20,12 @@ describe("area chart", () => {
   });
 });
 
-describe("highlight", () => {
-  it("picks out whole names only", () => {
-    render(<p data-testid="h"><Highlight text="Fed rate decisions make the S&P 500 swing" terms={["S&P 500", "Fed"]} /></p>);
-    const spans = screen.getByTestId("h").querySelectorAll("span");
-    expect([...spans].map((s) => s.textContent)).toEqual(["Fed", "S&P 500"]);
-  });
-
-  it("does not match inside other words", () => {
-    render(<p data-testid="h"><Highlight text="Federal fed Fedex" terms={["Fed"]} /></p>);
-    expect(screen.getByTestId("h").querySelectorAll("span")).toHaveLength(0);
+describe("mini bars", () => {
+  it("draws the latest events and says so when older ones are left out", () => {
+    const { container } = render(<MiniBars bars={Array.from({ length: 60 }, (_, i) => ({ level: i / 60, over: i > 30 }))} />);
+    expect(container.querySelectorAll('[data-testid="mini-bars"] > span.flex-1')).toHaveLength(46);
+    expect(drawn(60)).toBe("Latest 46 of 60 past events");
+    expect(drawn(46)).toBe("46 past events");
   });
 });
 

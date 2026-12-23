@@ -71,7 +71,7 @@ function Implications({ story, site }: { story: Story; site: SiteData }) {
         </p>
         <Link
           to={`/submit?eventType=${encodeURIComponent(story.event_type)}`}
-          className="btn mt-4 inline-block bg-fg px-5 py-2 text-sm font-semibold text-bg"
+          className="btn mt-4 inline-block bg-pop px-5 py-2 text-sm font-medium text-on-pop hover:brightness-110"
         >
           Write a claim about events like this
         </Link>
@@ -148,8 +148,8 @@ function Data({ story, site }: { story: Story; site: SiteData }) {
       {rows.map(({ claim, forward, value, counted }) => {
         const past = pastEvents(site, claim, story.date);
         return (
-          <section key={claim.claim.id} aria-labelledby={`data-${claim.claim.id}`} className="bg-surface p-5">
-            <h2 id={`data-${claim.claim.id}`} className="text-[17px] font-bold leading-snug">
+          <section key={claim.claim.id} aria-labelledby={`data-${claim.claim.id}`} className="lift p-5 md:p-6">
+            <h2 id={`data-${claim.claim.id}`} className="text-[17px] font-semibold leading-snug">
               {capitalize(shortName(claim.claim.instrument.symbol))}:{" "}
               <Link to={`/claims/${claim.claim.id}`} className="font-normal text-muted hover:underline">
                 {shortHeadline(claim)}
@@ -221,7 +221,7 @@ function StoryPage({ story, site }: { story: Story; site: SiteData }) {
           <Tag>{ORIGIN_TAG[story.origin]}</Tag>
           <time dateTime={story.date}>{story.date}</time>
         </div>
-        <h1 className="text-[28px] font-extrabold leading-tight md:text-[34px]">{storyTitle(story)}</h1>
+        <h1 className="text-[30px] font-semibold leading-[1.12] tracking-tight md:text-[42px]">{storyTitle(story)}</h1>
       </header>
       <Tabs.Root value={tab} onValueChange={setTab} className="min-w-0">
         <Tabs.List aria-label="Story sections" className="no-scrollbar mb-6 flex gap-7 overflow-x-auto border-b border-line">

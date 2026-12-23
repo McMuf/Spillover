@@ -79,7 +79,7 @@ describe("news stories", () => {
   it("words swing sizes as the share of normal days that moved less", () => {
     const swing = makeClaim("clm_s_v1");
     swing.claim.measure = "abs_excess_return";
-    expect(measuredValue(swing, -0.1)).toEqual({ text: "40% of normal days moved less", cls: "text-negative" });
+    expect(measuredValue(swing, -0.1)).toEqual({ text: "40% of normal days moved less", cls: "text-accent" });
     expect(measuredValue(makeClaim(), -0.02)).toEqual({ text: "−2.00%", cls: "text-negative" });
   });
 });

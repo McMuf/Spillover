@@ -99,8 +99,8 @@ const H2 = "text-[24px] font-extrabold tracking-tight";
 export default function Architecture() {
   return (
     <div className="space-y-12">
-      <header className="hex-bg lift bg-surface px-6 py-10 md:px-10 md:py-12">
-        <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-tight md:text-[46px]">Architecture</h1>
+      <header className="mb-4">
+        <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">Architecture</h1>
         <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted">
           Git is the database, Python is the engine, and the website is a static build that reads the engine&apos;s output.
           There is no server to run, no database to administer and no secret in the browser. The full write-up is in the{" "}
@@ -148,7 +148,7 @@ export default function Architecture() {
         </h2>
         <div className="mt-5 grid gap-5 md:grid-cols-2">
           {PARTS.map((p) => (
-            <article key={p.name} className="border border-line bg-bg p-5">
+            <article key={p.name} className="lift p-5">
               <h3 className="text-[17px] font-extrabold">{p.name}</h3>
               <p className="mt-2 text-[15px] leading-relaxed">{p.does}</p>
               <p className="mt-3 border-t border-line pt-3 text-sm leading-relaxed text-muted">{p.why}</p>
@@ -191,7 +191,7 @@ export default function Architecture() {
           </h2>
           <ul className="mt-4 space-y-2 text-[15px] leading-relaxed">
             {SECURITY.map((s) => (
-              <li key={s} className="border-l-2 border-accent pl-3">
+              <li key={s} className="border-t border-line pt-3 !rounded-none">
                 {s}
               </li>
             ))}

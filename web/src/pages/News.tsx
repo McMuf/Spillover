@@ -6,7 +6,7 @@ import { Ready } from "../components/Ready";
 import { NewsImage } from "../components/NewsImage";
 import { Remind } from "../components/Remind";
 import { UpcomingStrip } from "../components/UpcomingStrip";
-import { ActionLink, Segmented, Tag, TickerChip } from "../components/ui";
+import { ActionLink, Segmented, Tag, TickerChip, VerdictPill } from "../components/ui";
 import type { SiteData } from "../generated/site";
 import { longDate, reportName } from "../lib/lookup";
 import { claimsFor, isTestable, ORIGIN_TAG, storySentence, storyTitle, type Origin, type Story } from "../lib/news";
@@ -36,7 +36,7 @@ function ago(iso: string, now: number): string {
 // --- Latest headlines ---------------------------------------------------------------------------
 
 /** How many slim headlines to show before "Show all". */
-const SLIM = 14;
+const SLIM = 8;
 
 /** The headline links to the article; hovering it, or its "Claim ideas" button, offers to make a claim. */
 function HeadlineLink({ h, className = "" }: { h: Headline; className?: string }) {
@@ -85,16 +85,19 @@ function Matched({ h, site }: { h: Headline; site: SiteData }) {
 /** What each market did after past news of this kind, always next to what ordinary days give. */
 function Past({ past, level: H = "h3" }: { past: PastTimes; level?: "h3" | "h4" }) {
   return (
-    <div className="mt-4 bg-surface p-4" data-testid="past-times">
-      <H className="text-[15px] font-bold">What happened the last {past.n} times</H>
-      <p className="mt-0.5 text-[13px] leading-snug text-muted">{past.note}</p>
-      <ul className="mt-2">
+    <div className="mt-6 border-t border-line pt-5 !rounded-none" data-testid="past-times">
+      <H className="text-[15px] font-semibold">What happened the last {past.n} times</H>
+      <p className="mt-1 text-[13px] leading-snug text-muted">{past.note}</p>
+      <ul className="-mx-2 mt-3">
         {past.rows.map((r) => (
-          <li key={r.to} className="border-t border-line first:border-t-0">
-            <Link to={r.to} className="flex items-baseline gap-3 py-2 text-sm hover:underline">
-              <span className="min-w-0 flex-1 font-semibold">{r.name}</span>
-              {r.score && <span className="tabular-nums">{r.score}</span>}
-              <span className={`shrink-0 text-right text-[13px] ${r.score ? "w-[9.5rem]" : ""} ${r.clear ? "font-semibold text-accent" : "text-muted"}`}>{r.label}</span>
+          <li key={r.to}>
+            <Link to={r.to} className="flex items-center gap-3 rounded-xl px-2 py-2 text-[15px] hover:bg-surface-alt">
+              <Logo symbol={r.symbol} size={30} />
+              <span className="min-w-0 flex-1 font-medium">
+                {r.name}
+                {r.score && <span className="block text-[13px] font-normal text-muted">{r.score}</span>}
+              </span>
+              <VerdictPill clear={r.clear}>{r.label}</VerdictPill>
             </Link>
           </li>
         ))}
@@ -108,17 +111,17 @@ function NextReport({ site }: { site: SiteData }) {
   const next = [...site.lookups].filter((l) => l.next_date).sort((a, b) => a.next_date!.localeCompare(b.next_date!))[0];
   const past = next && pastReports(site, next.report);
   return (
-    <section aria-labelledby="next-report-h">
+    <section aria-labelledby="next-report-h" className="lift p-5 md:p-7">
       <p className="text-sm text-muted" role="status">
         None of today&apos;s headlines match news we have a record for.
       </p>
       {next && past && (
         <>
-          <h2 id="next-report-h" className="mt-3 text-[26px] font-extrabold leading-tight md:text-[30px]">
+          <h2 id="next-report-h" className="mt-2 text-2xl font-semibold leading-tight md:text-[28px]">
             Next up: the {reportName(next.report).one} on {longDate(next.next_date!)}
           </h2>
           <Past past={past} />
-          <div className="mt-3">
+          <div className="mt-5">
             <Remind report={next.report} />
           </div>
         </>
@@ -129,29 +132,29 @@ function NextReport({ site }: { site: SiteData }) {
 
 function Lead({ stories, live, site, now }: { stories: Headline[]; live: LiveNews; site: SiteData; now: number }) {
   return (
-    <section aria-label="Headlines we have a record for">
+    <section aria-label="Headlines we have a record for" className="space-y-4">
       {stories.map((h, i) => {
         const past = pastTimes(site, h);
         // The same record is shown once, under the first story about that kind of news.
         const first = past && stories.findIndex((o) => matchedTo(o) === matchedTo(h)) === i;
         return (
-          <article key={h.headline_id} data-testid="lead-story" className={`border-b border-line py-6 first:pt-0 ${live.fresh.has(h.headline_id) ? "arrive" : ""}`}>
-            {i === 0 && <Picture h={h} className="mb-4 aspect-[2/1] max-h-[380px] w-full" />}
+          <article key={h.headline_id} data-testid="lead-story" className={`lift p-5 md:p-6 ${live.fresh.has(h.headline_id) ? "arrive" : ""}`}>
+            {i === 0 && <Picture h={h} className="mb-5 aspect-[2/1] max-h-[340px] w-full rounded-xl" />}
             <div className="flex gap-4">
               <div className="min-w-0 flex-1">
-                <h2 className={i === 0 ? "text-[26px] font-extrabold leading-tight md:text-[30px]" : "text-[20px] font-bold leading-snug"}>
+                <h2 className={i === 0 ? "text-2xl font-semibold leading-tight md:text-[28px]" : "text-lg font-semibold leading-snug"}>
                   <HeadlineLink h={h} />
                 </h2>
                 <Meta h={h} now={now} />
                 <Matched h={h} site={site} />
               </div>
-              {i > 0 && <Picture h={h} className="h-20 w-28 md:h-24 md:w-36" />}
+              {i > 0 && <Picture h={h} className="h-20 w-28 rounded-xl md:h-24 md:w-36" />}
             </div>
             {past && first && <Past past={past} />}
             {!past && isTestable(h, site) && (
               <p className="mt-3 text-sm">
                 <span className="text-muted">Nobody has tested this kind of news yet.</span>{" "}
-                <Link to={`/submit?eventType=${encodeURIComponent(h.event_type)}`} className="font-semibold underline underline-offset-2">
+                <Link to={`/submit?eventType=${encodeURIComponent(h.event_type)}`} className="font-medium text-accent hover:underline">
                   Write a claim about events like this
                 </Link>
               </p>
@@ -171,33 +174,33 @@ function Headlines({ live, site }: { live: LiveNews; site: SiteData }) {
   const markBroken = useCallback((src: string) => setBroken((b) => (b.has(src) ? b : new Set(b).add(src))), []);
   const { lead, other } = useMemo(() => desk(site, live.headlines), [site, live.headlines]);
   const newest = live.headlines.reduce((m, h) => (h.seen_at > m ? h.seen_at : m), "");
-  const large = [...other.filter((h) => matchedTo(h)), ...other.filter((h) => !matchedTo(h) && h.image && !broken.has(h.image) && h.title.length <= 110)].slice(0, 6);
+  const large = [...other.filter((h) => matchedTo(h)), ...other.filter((h) => !matchedTo(h) && h.image && !broken.has(h.image) && h.title.length <= 110)].slice(0, 4);
   const slim = other.filter((h) => !large.includes(h));
   return (
     <div>
       <p className="mb-6 text-sm text-muted">
-        <span className="mr-2 inline-flex items-center gap-1.5 font-semibold text-fg">
+        <span className="mr-2 inline-flex items-center gap-1.5 font-medium text-fg">
           <span className="relative inline-block h-2 w-2">
-            {live.source === "live" && <span className="live-halo absolute inset-0 bg-positive" />}
-            <span className={`absolute inset-0  ${live.source === "live" ? "bg-positive" : "bg-muted"}`} />
+            {live.source === "live" && <span className="live-halo absolute inset-0 rounded-full bg-positive" />}
+            <span className={`absolute inset-0 rounded-full ${live.source === "live" ? "bg-positive" : "bg-muted"}`} />
           </span>
           {live.source === "live" ? "Live" : newest ? `Updated ${ago(newest, Date.now())}` : "From the last build"}
         </span>
         Headlines we have a record for come first.
       </p>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-12">
         <div className="min-w-0">
           {lead.length > 0 ? <Lead stories={lead.slice(0, 6)} live={live} site={site} now={now} /> : <NextReport site={site} />}
           {large.length > 0 && (
-            <section aria-labelledby="other-h" className="mt-10">
-              <h2 id="other-h" className="text-[22px] font-bold tracking-tight">
+            <section aria-labelledby="other-h" className="mt-12">
+              <h2 id="other-h" className="text-xl font-semibold">
                 Other headlines
               </h2>
-              <ul className="mt-4 grid gap-x-6 gap-y-8 sm:grid-cols-2">
+              <ul className="mt-5 grid gap-x-5 gap-y-8 sm:grid-cols-2">
                 {large.map((h) => (
                   <li key={h.headline_id} className={live.fresh.has(h.headline_id) ? "arrive" : ""}>
-                    {h.image && !broken.has(h.image) && <Picture h={h} onFail={markBroken} className="mb-3 aspect-[16/9] w-full" />}
-                    <h3 className="text-[17px] font-bold leading-snug">
+                    {h.image && !broken.has(h.image) && <Picture h={h} onFail={markBroken} className="mb-3 aspect-[16/9] w-full rounded-2xl" />}
+                    <h3 className="text-base font-medium leading-snug">
                       <HeadlineLink h={h} />
                     </h3>
                     <Meta h={h} now={now} />
@@ -210,11 +213,11 @@ function Headlines({ live, site }: { live: LiveNews; site: SiteData }) {
         </div>
         {slim.length > 0 && (
           <aside aria-label="More headlines" className="min-w-0">
-            <h2 className="mb-1 text-[15px] font-bold">More headlines</h2>
+            <h2 className="mb-2 text-xl font-semibold">More headlines</h2>
             <ul>
               {slim.slice(0, all ? undefined : SLIM).map((h) => (
-                <li key={h.headline_id} className={`border-b border-line py-2.5 ${live.fresh.has(h.headline_id) ? "arrive" : ""}`}>
-                  <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" className="text-sm leading-snug hover:underline">
+                <li key={h.headline_id} className={`border-b border-line py-3.5 !rounded-none ${live.fresh.has(h.headline_id) ? "arrive" : ""}`}>
+                  <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" className="text-[15px] leading-snug hover:underline">
                     {h.title}
                   </a>
                   <Meta h={h} now={now} />
@@ -222,7 +225,7 @@ function Headlines({ live, site }: { live: LiveNews; site: SiteData }) {
               ))}
             </ul>
             {!all && slim.length > SLIM && (
-              <button type="button" onClick={() => setAll(true)} className="btn mt-4 border border-line px-4 py-1.5 text-sm font-semibold hover:bg-surface">
+              <button type="button" onClick={() => setAll(true)} className="mt-5 bg-surface-alt px-4 py-2 text-sm font-medium hover:bg-line">
                 Show {slim.length - SLIM} more
               </button>
             )}
@@ -258,7 +261,7 @@ function StoryItem({ story, site }: { story: Story; site: SiteData }) {
             <Tag>{ORIGIN_TAG[story.origin]}</Tag>
             <time dateTime={story.date}>{story.date}</time>
           </p>
-          <h2 className="text-[17px] font-bold leading-snug">
+          <h2 className="text-base font-medium leading-snug">
             <Link to={`/events/${story.event_id}`} className="hover:underline">
               {storyTitle(story)}
             </Link>
@@ -317,20 +320,20 @@ function OnRecord({ site }: { site: SiteData }) {
         )}
       </div>
       <aside aria-label="About the record" className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-        <section aria-labelledby="record-about-h" className="bg-surface p-5">
-          <h2 id="record-about-h" className="text-[17px] font-bold">
+        <section aria-labelledby="record-about-h" className="lift p-5">
+          <h2 id="record-about-h" className="text-[17px] font-semibold">
             Where these come from
           </h2>
           <ul className="mt-3 space-y-2 text-sm leading-relaxed text-muted">
             <li>
-              <span className="font-semibold text-fg">Scheduled:</span> Fed decisions, inflation and jobs reports, known in
+              <span className="font-medium text-fg">Scheduled:</span> Fed decisions, inflation and jobs reports, known in
               advance.
             </li>
             <li>
-              <span className="font-semibold text-fg">SEC filing:</span> company 8-Ks whose item number says what happened.
+              <span className="font-medium text-fg">SEC filing:</span> company 8-Ks whose item number says what happened.
             </li>
             <li>
-              <span className="font-semibold text-fg">Headline:</span> labeled automatically; a sample is checked by people.
+              <span className="font-medium text-fg">Headline:</span> labeled automatically; a sample is checked by people.
             </li>
           </ul>
           <div className="mt-4">
@@ -351,19 +354,18 @@ function News({ site }: { site: SiteData }) {
   const [view, setView] = useState<View>("headlines");
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-3xl font-extrabold tracking-tight">News</h1>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-[34px] font-semibold leading-tight tracking-tight md:text-[44px]">News</h1>
         <Segmented
           label="Which news"
           value={view}
           onChange={setView}
           options={[
-            { value: "headlines", label: `Latest headlines (${live.headlines.length})` },
-            { value: "record", label: `On the record (${site.news.length})` },
+            { value: "headlines", label: `Latest headlines` },
+            { value: "record", label: `On the record` },
           ]}
         />
       </div>
-      <UpcomingStrip site={site} />
       {view === "headlines" ? (
         live.headlines.length > 0 ? (
           <Headlines live={live} site={site} />
@@ -375,6 +377,9 @@ function News({ site }: { site: SiteData }) {
       ) : (
         <OnRecord site={site} />
       )}
+      <div className="mt-14">
+        <UpcomingStrip site={site} />
+      </div>
     </div>
   );
 }

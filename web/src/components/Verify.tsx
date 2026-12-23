@@ -24,10 +24,10 @@ export function Verify({ item, repo }: { item: SiteClaim; repo: string }) {
           Verify
         </button>
       </span>
-      <div id="verify" hidden={!open} className="mt-3 w-full max-w-2xl bg-surface p-4 text-sm leading-relaxed md:p-5">
-        <h2 className="text-[17px] font-bold">Check the dates yourself</h2>
+      <div id="verify" hidden={!open} className="mt-3 w-full max-w-2xl lift p-5 text-sm leading-relaxed md:p-6">
+        <h2 className="text-[17px] font-semibold text-fg">Check the dates yourself</h2>
         <p className="mt-1 text-muted">A test only means something if it was set before the results came in. Here is how to check that it was.</p>
-        <h3 className="mt-4 font-semibold">The claim</h3>
+        <h3 className="mt-4 font-semibold text-fg">The claim</h3>
         <p className="mt-1 text-muted">
           GitHub keeps every version of the claim&apos;s file and when it changed.{" "}
           <a className={`${A} text-fg`} href={claimHistoryUrl(item, repo)} target="_blank" rel="noopener noreferrer">
@@ -35,7 +35,7 @@ export function Verify({ item, repo }: { item: SiteClaim; repo: string }) {
           </a>
           . This date relies on GitHub&apos;s records.
         </p>
-        <h3 className="mt-4 font-semibold">Its predictions</h3>
+        <h3 className="mt-4 font-semibold text-fg">Its predictions</h3>
         {proofs.length === 0 ? (
           <p className="mt-1 text-muted">None yet. One is saved for each new event before its result is in, and each gets a proof of date that does not rely on us or on GitHub.</p>
         ) : (

@@ -22,7 +22,11 @@ export interface ClaimPath {
     /** Every frozen prediction, including dates that have not happened yet. */
     total: number;
     /** Results that count toward the claim: the scoreboard's number, never the scheduled dates. */
-    graded: number;
+    counted: number;
+    /** Graded, but left out of the count: overlapping news, or later than the fixed sample. */
+    setAside: number;
+    /** Locked in, with no result yet. */
+    waiting: number;
     recent: { eventId: string; date: string; outcome: "hit" | "miss" | "open" }[];
   };
 }
@@ -45,6 +49,8 @@ export function claimPath(item: SiteClaim, site: SiteData): ClaimPath {
   const b = item.backtest;
   const matching = site.events.filter((e) => item.event_ids.includes(e.event_id)).sort((x, y) => y.date.localeCompare(x.date));
   const latest = matching[0];
+  const graded = item.forward_log.filter((f) => f.status === "graded").length;
+  const counted = scoreboardRow(site.scoreboard.claims, c.id)?.effective_events ?? graded;
 
   const rules = [
     "Events that overlap another scheduled event are left out, so one day's news is not mistaken for another's.",
@@ -85,8 +91,9 @@ export function claimPath(item: SiteClaim, site: SiteData): ClaimPath {
     predictions: {
       needed: c.success.min_forward_events,
       total: item.forward_log.length,
-      graded:
-        scoreboardRow(site.scoreboard.claims, c.id)?.effective_events ?? item.forward_log.filter((f) => f.status === "graded").length,
+      counted,
+      setAside: Math.max(0, graded - counted),
+      waiting: item.forward_log.length - graded,
       recent: item.forward_log.slice(-5).map((f) => ({
         eventId: f.event_id,
         date: f.event_date,

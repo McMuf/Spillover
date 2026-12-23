@@ -4,6 +4,7 @@ import type { SiteData } from "../generated/site";
 import { useSiteState } from "../lib/data";
 import { categoryOf, liveClaims, TOPIC_ICON } from "../lib/plain";
 import { BrandMark } from "./BrandMark";
+import { DelayedNotice } from "./DelayedNotice";
 import { Icon, type IconName } from "./Icon";
 
 const NAV: { to: string; label: string; end: boolean; icon: IconName }[] = [
@@ -133,6 +134,8 @@ export function Shell() {
         </div>
         </div>
       </header>
+
+      {site && <DelayedNotice jobs={site.meta.jobs} />}
 
       {site?.meta.data_synthetic && (
         <div role="note" className="mx-auto mt-3 w-[calc(100%-1rem)] max-w-[1440px] bg-notice-bg px-4 py-2 text-center text-xs text-notice-fg md:w-[calc(100%-2rem)]" data-testid="synthetic-banner">

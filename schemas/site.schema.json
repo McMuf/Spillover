@@ -1356,6 +1356,40 @@
       "title": "Instrument",
       "type": "object"
     },
+    "JobStatus": {
+      "additionalProperties": false,
+      "description": "A scheduled job and the moment it counts as late (see spillover.health).",
+      "properties": {
+        "delayed_after": {
+          "format": "date-time",
+          "title": "Delayed After",
+          "type": "string"
+        },
+        "job": {
+          "title": "Job",
+          "type": "string"
+        },
+        "last_success": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Success"
+        }
+      },
+      "required": [
+        "job",
+        "last_success",
+        "delayed_after"
+      ],
+      "title": "JobStatus",
+      "type": "object"
+    },
     "LabelCandidate": {
       "additionalProperties": false,
       "description": "A recent headline for a person to label. The labeler's own answer is deliberately left out,\nso the person labels blind instead of agreeing with it.",
@@ -2640,6 +2674,13 @@
           "title": "Engine Version",
           "type": "string"
         },
+        "jobs": {
+          "items": {
+            "$ref": "#/$defs/JobStatus"
+          },
+          "title": "Jobs",
+          "type": "array"
+        },
         "priced_symbols": {
           "items": {
             "type": "string"
@@ -2662,7 +2703,8 @@
         "rules_version",
         "data_synthetic",
         "data_as_of",
-        "priced_symbols"
+        "priced_symbols",
+        "jobs"
       ],
       "title": "SiteMeta",
       "type": "object"

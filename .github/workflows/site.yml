@@ -41,6 +41,7 @@ jobs:
       contents: read
       pages: write
       discussions: read
+      actions: read # when grading and ingestion last succeeded, for the "delayed" notice
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -90,7 +91,7 @@ jobs:
         env:
           SPILLOVER_DATA: ${{ steps.cache.outcome == 'success' && 'data/cache' || 'fixtures/synthetic' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: uv run spillover export-site --live-headlines --discussions --icons
+        run: uv run spillover export-site --live-headlines --discussions --icons --health
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:

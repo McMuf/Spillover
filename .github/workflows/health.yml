@@ -1,0 +1,56 @@
+name: health
+
+# Opens one issue when grading or ingestion has not succeeded for 3 days, and closes it when they
+# recover. One issue, not one per run: a new one is opened only when none is open. The site shows the
+# same thing to visitors (see spillover/health.py).
+on:
+  schedule:
+    - cron: "23 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+concurrency:
+  group: health
+  cancel-in-progress: false
+
+jobs:
+  health:
+    if: github.repository == 'McMuf/Spillover' && vars.INGEST_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LABEL: pipeline-delayed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install
+        run: uv sync
+
+      # Writes health.md only when something is late. Fails (red) if GitHub cannot be read.
+      - name: Check the scheduled jobs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: uv run spillover health --issue health.md
+
+      - name: Open or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open=$(gh issue list --label "$LABEL" --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ -f health.md ] && [ -z "$open" ]; then
+            gh label create "$LABEL" --color D93F0B --description "A scheduled job has stopped succeeding" --force
+            gh issue create --title "Grading is delayed" --label "$LABEL" --body-file health.md
+          elif [ ! -f health.md ] && [ -n "$open" ]; then
+            gh issue close "$open" --comment "The scheduled jobs are succeeding again."
+          else
+            echo "nothing to change"
+          fi

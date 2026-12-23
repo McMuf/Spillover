@@ -31,6 +31,7 @@ from spillover.gold import (
     load_gold,
     write_candidates,
 )
+from spillover.health import check_jobs, github_get, issue_body
 from spillover.ingest.config import ConfigError, load_config
 from spillover.ingest.discussions import DiscussionsError, fetch_discussions
 from spillover.ingest.filings import ITEMS as FILING_ITEMS
@@ -96,6 +97,7 @@ from spillover.scoreboard import build_scoreboard
 from spillover.scoring import ScoreError, grade_all, verify_outcomes
 from spillover.site_export import (
     Community,
+    JobStatus,
     LiveHeadline,
     SiteData,
     build_labeling,
@@ -324,8 +326,22 @@ def export_site(
             help="Read questions and comment counts from GitHub Discussions (needs GITHUB_TOKEN).",
         ),
     ] = False,
+    health: Annotated[
+        bool,
+        typer.Option("--health", help="Record when grading and ingestion last succeeded."),
+    ] = False,
 ) -> None:
     """Write the single typed JSON file the static website reads (generated, never committed)."""
+    jobs: list[JobStatus] = []
+    if health:
+        try:
+            checked = check_jobs(github_get(os.environ.get("GITHUB_TOKEN", "")), datetime.now(UTC))
+            jobs = [
+                JobStatus(job=j.job, last_success=j.last_success, delayed_after=j.delayed_after)
+                for j in checked
+            ]
+        except FetchError as exc:
+            typer.echo(f"warning: job health unknown: {redact(str(exc))[:120]}", err=True)
     community: Community | None = None
     if discussions:
         # Display only, like the news: GitHub being unreachable must never stop the site building.
@@ -390,6 +406,7 @@ def export_site(
             headlines=headlines,
             community=community,
             relations=load_relations(),
+            jobs=jobs,
         )
     except (ClaimError, DataError, ScoreError, LedgerError, RelationError) as exc:
         raise _fail(str(exc)) from exc
@@ -401,6 +418,26 @@ def export_site(
         f"wrote {out / 'site.json'}: {len(site.claims)} claim(s), {len(site.events)} event(s)"
         + (" (SYNTHETIC data)" if site.meta.data_synthetic else "")
     )
+
+
+@app.command("health")
+def health_cmd(
+    issue: Annotated[
+        Path | None, typer.Option(help="Write an issue body here, only if a job is late.")
+    ] = None,
+) -> None:
+    """Say whether grading and ingestion have succeeded recently (reads GitHub Actions)."""
+    now = datetime.now(UTC)
+    try:
+        jobs = check_jobs(github_get(os.environ.get("GITHUB_TOKEN", "")), now)
+    except FetchError as exc:
+        raise _fail(redact(str(exc))) from exc
+    for j in jobs:
+        last = f"{j.last_success:%Y-%m-%d %H:%M} UTC" if j.last_success else "never"
+        typer.echo(f"{j.job}: last success {last}{' (DELAYED)' if j.delayed(now) else ''}")
+    late = [j for j in jobs if j.delayed(now)]
+    if issue is not None and late:
+        issue.write_text(issue_body(late) + "\n", encoding="utf-8")
 
 
 @app.command("gen-fixtures")

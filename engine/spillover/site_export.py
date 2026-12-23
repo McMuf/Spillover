@@ -332,6 +332,14 @@ class SiteEvent(_M):
     claims: list[EventClaimStat]
 
 
+class JobStatus(_M):
+    """A scheduled job and the moment it counts as late (see spillover.health)."""
+
+    job: str
+    last_success: datetime | None
+    delayed_after: datetime
+
+
 class SiteMeta(_M):
     repo: str
     engine_version: str
@@ -341,6 +349,8 @@ class SiteMeta(_M):
     # Symbols with daily prices in the cache: a claim on any other symbol can freeze predictions
     # but cannot be graded until a price source for it is added.
     priced_symbols: list[str]
+    # Scheduled jobs, so the site can say when grading is delayed. Empty: not checked in this build.
+    jobs: list[JobStatus]
 
 
 class LabelCandidate(_M):
@@ -998,6 +1008,7 @@ def build_site_data(
     headlines: list[LiveHeadline] | None = None,
     community: Community | None = None,
     relations: list[Relation] | None = None,
+    jobs: list[JobStatus] | None = None,
 ) -> SiteData:
     """``claims`` pairs each claim with its raw YAML text (shown on the claim page)."""
     board = Scoreboard.model_validate(build_scoreboard([c for c, _ in claims], outcomes_root))
@@ -1115,6 +1126,7 @@ def build_site_data(
             data_synthetic=data.synthetic,
             data_as_of=data.as_of,
             priced_symbols=sorted(data.returns),
+            jobs=jobs or [],
         ),
         claims=site_claims,
         events=sorted(events, key=lambda e: (e.date, e.event_id)),

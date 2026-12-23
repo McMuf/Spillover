@@ -1,0 +1,117 @@
+import type { SiteClaim, SiteData } from "../generated/site";
+import { NAME_BY_SYMBOL } from "./brands";
+import { scoreboardRow } from "./format";
+import { claimPath } from "./paths";
+import { eventLabel, shortName } from "./plain";
+import { nextEventDate } from "./ranking";
+
+/** The words and counts on a claim card. Fixed rules from the engine's numbers; no AI writes them. */
+
+/** Shorter than the full event label, for the events that come up most. */
+const WHEN: Record<string, string> = {
+  FOMC_DECISION: "the Fed announces rates",
+  CPI_RELEASE: "the inflation report comes out",
+  JOBS_REPORT: "the jobs report comes out",
+  RANDOM_DATE: "a day picked at random comes along",
+};
+
+export interface ClaimParts {
+  when: string;
+  /** With "the" split off where the name takes one, so the sentence can set it apart. */
+  the: string;
+  market: string;
+  should: string;
+  within: string;
+}
+
+/** The claim as one sentence in four parts: When [..], the [..] should [..] within [..]. */
+export function claimParts(item: SiteClaim): ClaimParts {
+  const c = item.claim;
+  const who = c.trigger_entities.filter((e) => e !== "NONE" && !(c.event_type in WHEN)).map((e) => NAME_BY_SYMBOL[e] ?? e);
+  const name = shortName(c.instrument.symbol);
+  const beyond = c.baseline === "factor_only";
+  const days = Number(/^\+(\d+)_trading_day/.exec(c.window.end)?.[1] ?? 1) + 1;
+  return {
+    when: `${WHEN[c.event_type] ?? eventLabel(c.event_type)}${who.length ? ` (${who.join(" or ")})` : ""}`,
+    the: name.startsWith("the ") ? "the " : "",
+    market: name.replace(/^the /, ""),
+    should:
+      c.measure === "abs_excess_return"
+        ? `move more than ${beyond ? "the wider market explains" : "usual"}`
+        : `${c.expected_sign === "positive" ? "rise" : "fall"} more than ${beyond ? "the wider market explains" : "usual"}`,
+    within: `${days} trading days`,
+  };
+}
+
+export type Stage = "waiting" | "collecting" | "finished" | "no-history";
+export const STAGES: { key: Stage; label: string }[] = [
+  { key: "no-history", label: "No history yet" },
+  { key: "waiting", label: "Waiting for events" },
+  { key: "collecting", label: "Collecting" },
+  { key: "finished", label: "Finished" },
+];
+
+export function stageOf(item: SiteClaim, site: SiteData): Stage {
+  if (item.status === "Supported" || item.status === "Not supported" || item.status === "Inconclusive") return "finished";
+  if (claimPath(item, site).predictions.counted > 0) return "collecting";
+  return item.backtest ? "waiting" : "no-history";
+}
+
+export type Way = "up" | "down" | "bigger";
+export const WAYS: { key: Way; label: string }[] = [
+  { key: "bigger", label: "Bigger moves" },
+  { key: "up", label: "Up" },
+  { key: "down", label: "Down" },
+];
+export const wayOf = (item: SiteClaim): Way => (item.claim.measure === "abs_excess_return" ? "bigger" : item.claim.expected_sign === "positive" ? "up" : "down");
+
+/**
+ * One mark per past event: did it go the way the claim says? The count is for screen readers, who cannot
+ * see the marks, and only where we know what ordinary days would give: for "bigger move" claims half of
+ * them, because each move is ranked among ordinary ones.
+ */
+export function pastMarks(item: SiteClaim): { hits: boolean[]; legend: string; count: string | null } {
+  const c = item.claim;
+  const sign = c.expected_sign === "negative" ? -1 : 1;
+  const events = [...(item.backtest?.events ?? [])].sort((a, b) => a.event_date.localeCompare(b.event_date));
+  const hits = events.map((e) => e.value * sign > 0);
+  const n = hits.filter(Boolean).length;
+  const size = c.measure === "abs_excess_return";
+  return {
+    hits,
+    legend: size
+      ? "One dot per event, oldest first. Filled: bigger than on a normal day. By chance, about half would be."
+      : `One dot per event, oldest first. Filled: went the way the claim says, compared with ${c.baseline === "factor_only" ? "what the wider market explains" : "a normal day"}.`,
+    count: size ? `${n} of ${hits.length} are filled.` : null,
+  };
+}
+
+export type Slot = "hit" | "miss" | "counted" | "empty";
+
+/**
+ * One slot per event the claim needs. Filled in the order the events happened; when some graded results
+ * were set aside we cannot say here which ones counted, so those slots are filled without a side.
+ */
+export function liveSlots(item: SiteClaim, site: SiteData): { slots: Slot[]; said: string } {
+  const p = claimPath(item, site).predictions;
+  const graded = item.forward_log.filter((f) => f.status === "graded").sort((a, b) => a.event_date.localeCompare(b.event_date));
+  const counted = Math.min(p.counted, p.needed);
+  const known = p.setAside === 0;
+  const slots = Array.from({ length: p.needed }, (_, i): Slot => (i >= counted ? "empty" : !known || !graded[i] ? "counted" : graded[i].hit ? "hit" : "miss"));
+  const hits = known ? slots.filter((s) => s === "hit").length : (scoreboardRow(site.scoreboard.claims, item.claim.id)?.hits ?? null);
+  const ordinary = item.claim.measure === "abs_excess_return" ? "; ordinary days go that way about half the time" : "";
+  const said = counted === 0 ? `None of ${p.needed} results in yet.` : `${counted} of ${p.needed} results in${hits === null ? "" : `, ${hits} went as claimed${ordinary}`}.`;
+  return { slots, said };
+}
+
+/** "21 Nov 2026", the day the claim was locked, or null for a draft. */
+export function lockedOn(item: SiteClaim): string | null {
+  const at = item.claim.registered_at;
+  return /^\d{4}-/.test(at) ? shortDate(at.slice(0, 10)) : null;
+}
+
+export function shortDate(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+}
+
+export const nextDate = (item: SiteClaim, site: SiteData): string | null => nextEventDate(site).get(item.claim.id) ?? null;

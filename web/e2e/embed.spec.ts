@@ -13,8 +13,8 @@ test("the embed card has no site chrome and keeps the disclaimer and the backtes
   await page.goto(`/embed/claims/${CLAIM}`);
   const card = page.getByTestId("embed-card");
   await expect(card).toBeVisible();
-  await expect(card).toContainText("On FOMC decision days");
-  await expect(card).toContainText("Backtest");
+  await expect(card).toContainText("When the Fed announces rates");
+  await expect(card).toContainText("History is a backtest, not forward evidence");
   await expect(card).toContainText("Research, not investment advice");
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await expect(page.getByRole("contentinfo")).toHaveCount(0);

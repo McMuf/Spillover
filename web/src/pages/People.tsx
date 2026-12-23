@@ -1,4 +1,5 @@
 import { Link, useParams } from "react-router-dom";
+import { ClaimCards } from "../components/ClaimCard";
 import { Identicon } from "../components/Identicon";
 import { Ready } from "../components/Ready";
 import { StatusBadge } from "../components/StatusBadge";
@@ -42,7 +43,7 @@ function TrackRecord({ p }: { p: Profile }) {
   );
 }
 
-function Person({ p }: { p: Profile }) {
+function Person({ p, site }: { p: Profile; site: SiteData }) {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <BackButton to="/people" label="Back to people" />
@@ -87,22 +88,7 @@ function Person({ p }: { p: Profile }) {
         {p.claims.length === 0 ? (
           <p className="text-sm text-muted">No claims registered yet.</p>
         ) : (
-          <ul className="space-y-4">
-            {p.claims.map((c) => (
-              <li key={c.claim.id} className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <Link to={`/claims/${c.claim.id}`} className="font-semibold hover:underline">
-                    {shortHeadline(c)}
-                  </Link>
-                  <p className="font-mono text-xs text-muted">{c.claim.id}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <TickerChip symbol={c.claim.instrument.symbol} />
-                  <StatusBadge status={c.status} />
-                </div>
-              </li>
-            ))}
-          </ul>
+          <ClaimCards items={p.claims} site={site} />
         )}
       </Card>
 
@@ -186,7 +172,7 @@ export default function PeoplePage() {
             </p>
           );
         }
-        return <Person p={p} />;
+        return <Person p={p} site={site} />;
       }}
     </Ready>
   );

@@ -1,6 +1,7 @@
 import * as Tabs from "@radix-ui/react-tabs";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { ClaimCards } from "../components/ClaimCard";
 import { HonestLine } from "../components/HonestLine";
 import { Discussion } from "../components/Discussion";
 import { Logo } from "../components/Logo";
@@ -83,26 +84,7 @@ function Implications({ story, site }: { story: Story; site: SiteData }) {
         What markets did after past events like this one, for each registered claim. History is practice: a claim
         only counts once it holds up on new events.
       </p>
-      {claims.map((c) => {
-        const v = whatPastDataSays(c);
-        const triggered = story.claim_ids.includes(c.claim.id);
-        return (
-          <article key={c.claim.id} className="bg-surface p-5">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <TickerChip symbol={c.claim.instrument.symbol} to={`/claims/${c.claim.id}`} />
-              <Tag>{c.status}</Tag>
-              {!triggered && <span className="text-xs text-muted">Not triggered by this event</span>}
-            </div>
-            <h2 className="text-[17px] font-bold leading-snug">
-              <Link to={`/claims/${c.claim.id}`} className="hover:underline">
-                {shortHeadline(c)}
-              </Link>
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed">{v.headline}.</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted">{v.detail}</p>
-          </article>
-        );
-      })}
+      <ClaimCards items={claims} site={site} level="h2" note={(c) => (story.claim_ids.includes(c.claim.id) ? undefined : "Not triggered by this event")} />
     </div>
   );
 }

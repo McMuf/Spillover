@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
+import { ClaimCards } from "../components/ClaimCard";
 import { HonestLine } from "../components/HonestLine";
 import { Ready, Row } from "../components/Ready";
 import { Remind } from "../components/Remind";
@@ -182,17 +183,10 @@ function LookupBody({ site, lookup: l }: { site: SiteData; lookup: Lookup }) {
       <HonestLine className="mt-6">Moves cover the day of the report and the next trading day.</HonestLine>
 
       {claims.length > 0 && (
-        <p className="mt-3 text-sm text-muted">
-          Being tested on future reports:{" "}
-          {claims.map((c, i) => (
-            <span key={c.claim.id}>
-              {i > 0 && ", "}
-              <Link to={`/claims/${c.claim.id}`} className="text-fg underline">
-                {shortHeadline(c)}
-              </Link>
-            </span>
-          ))}
-        </p>
+        <section aria-labelledby="live-h" className="mt-10">
+          <SectionHead id="live-h" title={`Being tested on future ${reportName(l.report).many}`} />
+          <ClaimCards items={claims} site={site} />
+        </section>
       )}
 
       {lab && <Lab lookup={l} site={site} />}

@@ -291,14 +291,22 @@ test("browse groups claims by topic, filters from the address, and hides control
   await expect(page).toHaveURL(/\/claims\/clm_jobs/);
 });
 
-for (const width of [390, 1440]) {
-  test(`browse fits at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/browse?control=1");
-    await expect(page.getByTestId("claim-card").first()).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+test("every page fits a phone screen, with nothing cut off at the side", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/data/site.json", async (route) => {
+    const res = await route.fetch();
+    const site = (await res.json()) as { events: { event_id: string; source: string }[]; news: { event_id: string; sources: { url: string | null; source: string }[] }[] };
+    const long = "https://www.federalreserve.gov/monetarypolicy/a-very-long-address-that-does-not-break-anywhere-fomccalendars.htm";
+    for (const s of site.news) for (const x of s.sources) x.url = long;
+    for (const e of site.events) e.source = long;
+    await route.fulfill({ response: res, json: site });
   });
-}
+  for (const path of ["/", "/after", "/after/fed/sp500", "/browse?control=1", "/news", "/method", "/events/fomc_2025-12-17", "/claims/clm_fomc_abs_move_spx_v1#verify", "/people/McMuf", "/community", "/embed/claims/clm_fomc_abs_move_spx_v1"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(390);
+  }
+});
 
 test("the menu has four links, marks where you are, and old addresses lead to the new pages", async ({ page }) => {
   await page.goto("/after/fed/sp500");
@@ -311,4 +319,17 @@ test("the menu has four links, marks where you are, and old addresses lead to th
     await page.goto(old);
     await expect(page).toHaveURL(new RegExp(`${now}$`));
   }
+});
+
+test("a card's Verify link opens the proof on the claim's page", async ({ page }) => {
+  await page.goto("/browse");
+  const card = page.getByTestId("claim-card").first();
+  await expect(card).toContainText(/Locked \d+ \w+ \d{4}/);
+  await expect(card).not.toContainText("Bitcoin");
+  await card.getByRole("link", { name: "Verify" }).click();
+  await expect(page).toHaveURL(/#verify$/);
+  await expect(page.getByRole("heading", { name: "Check the dates yourself" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "See its history" })).toHaveAttribute("href", /github\.com\/McMuf\/Spillover\/commits\/main\/claims\/clm_/);
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(results.violations.map((v) => v.id)).toEqual([]);
 });

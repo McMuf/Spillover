@@ -23,7 +23,7 @@ export function ForwardLogTable({ rows, measure = "abnormal_return" }: { rows: F
             <th scope="col" className="px-3 py-2 font-medium">Status</th>
             <th scope="col" className="px-3 py-2 font-medium">Outcome</th>
             <th scope="col" className="px-3 py-2 font-medium">Check-ins</th>
-            <th scope="col" className="px-3 py-2 font-medium">Timestamp proof</th>
+            <th scope="col" className="px-3 py-2 font-medium">Proof of date</th>
           </tr>
         </thead>
         <tbody>
@@ -53,7 +53,7 @@ export function ForwardLogTable({ rows, measure = "abnormal_return" }: { rows: F
                   ))}
                 </ul>
               </td>
-              <td className="px-3 py-2">{r.proof === "present" ? "OpenTimestamps proof" : <span className="text-muted">none yet</span>}</td>
+              <td className="px-3 py-2">{r.proof === "present" ? "saved, see Verify above" : <span className="text-muted">none yet</span>}</td>
             </tr>
           ))}
         </tbody>

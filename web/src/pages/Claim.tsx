@@ -27,6 +27,7 @@ import { findClaim } from "../lib/data";
 import { embedSnippet } from "../lib/embed";
 import { claimStat, dirText, intervalText, pct, resultStat, scoreboardRow, TOO_CLOSE, venueLabel, windowLabel, type Direction } from "../lib/format";
 import { challengeTemplate, newFileUrl, replicationTemplate } from "../lib/lanes";
+import { Verify } from "../components/Verify";
 import { entryNumbers, stampTime } from "../lib/ledger";
 import { factorNames } from "../lib/paths";
 import { beforeTheNews, categoryOf, eventHeadline, highlightTerms, outletsText, relationText, shortHeadline, whatPastDataSays, whatWeTest } from "../lib/plain";
@@ -97,7 +98,7 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
             ", by "
           )}
           <PersonLink handle={c.registered_by} />
-          {c.registered_at !== "set_by_ci_on_merge" ? `, frozen ${c.registered_at.slice(0, 10)}` : ", not registered yet"}
+          {c.registered_at !== "set_by_ci_on_merge" ? `, locked ${stampTime(c.registered_at)}` : ", not registered yet"}
         </p>
 
         <h2 className={`${H3} mt-7`}>Market context</h2>
@@ -574,12 +575,11 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
           <Identicon handle={c.registered_by} size={36} />
           <p className="text-sm">
             <PersonLink handle={c.registered_by} className="font-semibold hover:underline" />
-            <span className="block text-xs text-muted">
-              {c.registered_at !== "set_by_ci_on_merge"
-                ? `Entry no. ${entryNo ?? "?"}, frozen ${stampTime(c.registered_at)}`
-                : "Draft, not registered yet"}
-            </span>
+            <span className="block text-xs text-muted">{entryNo ? `Entry no. ${entryNo}` : "Draft"}</span>
           </p>
+        </div>
+        <div className="mb-4">
+          <Verify item={item} repo={site.meta.repo} />
         </div>
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <Tag>{categoryOf(c.event_type)}</Tag>

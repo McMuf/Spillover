@@ -25,7 +25,7 @@ import {
 } from "../lib/news";
 import { eventLabel, shortHeadline, shortName } from "../lib/plain";
 
-const LINK = "text-accent underline underline-offset-2";
+const LINK = "break-words text-accent underline underline-offset-2 [overflow-wrap:anywhere]";
 const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 function About({ story }: { story: Story }) {

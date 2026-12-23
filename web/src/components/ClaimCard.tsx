@@ -107,7 +107,23 @@ export function ClaimCard({ item, site, level: H = "h3", away, note }: { item: S
       </div>
       <p className="mt-auto flex flex-wrap justify-between gap-x-4 border-t border-line pt-3 text-[13px] text-muted">
         <span>{next ? <>Next event {shortDate(next)}</> : "No date set for the next event"}</span>
-        <span>{locked ? `Locked ${locked}` : "Draft, not locked yet"}</span>
+        {locked ? (
+          <span>
+            Locked {locked}{" "}
+            {/* Above the card's own link, which covers the rest of it. */}
+            {away ? (
+              <a href={`${away}#verify`} target="_blank" rel="noopener noreferrer" className="relative z-10 underline underline-offset-2 hover:text-fg">
+                Verify
+              </a>
+            ) : (
+              <Link to={`/claims/${item.claim.id}#verify`} className="relative z-10 underline underline-offset-2 hover:text-fg">
+                Verify
+              </Link>
+            )}
+          </span>
+        ) : (
+          <span>Draft, not locked yet</span>
+        )}
       </p>
       {item.backtest?.data_synthetic && <p className="text-xs text-muted">Demo data, not real markets.</p>}
     </article>

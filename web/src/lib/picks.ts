@@ -23,6 +23,9 @@ export interface Pick {
 /** Open to picks: a live claim whose score means something, with results still to come. */
 export const canPick = (item: SiteClaim) => momentOf(item) !== null && !item.score?.result;
 
+/** Still waiting for results: not stopped, and the claim has no answer yet. */
+export const isPending = (pick: Pick, item: SiteClaim) => !pick.ended_at && canPick(item);
+
 /** The date in New York, where the markets and reports are. */
 export const newYorkDay = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(iso));
 

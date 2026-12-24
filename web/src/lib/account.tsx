@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { AccountClient } from "./accountClient";
+import type { AccountClient, Person } from "./accountClient";
 import { isSide, type Pick, type Side } from "./picks";
 import type { PicksConfig, Provider, Sides } from "./picksConfig";
 import { pageUrl } from "./site";
@@ -20,6 +20,8 @@ export interface Account {
   providers: Provider[];
   sides: Sides;
   picks: Pick[];
+  /** Who is signed in; null until then. */
+  person: Person | null;
   /** Remember the side being taken, then go and sign in. */
   signIn: (provider: Provider, wanted: Wanted | null) => Promise<void>;
   /** Back from the provider. Saves the side they were taking, and returns it. */
@@ -59,7 +61,7 @@ export function takeWanted(): Wanted | null {
 }
 
 const nowhere = () => Promise.reject(new Error("sign-in is off"));
-const OFF: Account = { phase: "off", providers: [], sides: {}, picks: [], signIn: nowhere, finish: nowhere, pick: nowhere, stop: nowhere, everything: nowhere, erase: nowhere, signOut: nowhere };
+const OFF: Account = { phase: "off", providers: [], sides: {}, picks: [], person: null, signIn: nowhere, finish: nowhere, pick: nowhere, stop: nowhere, everything: nowhere, erase: nowhere, signOut: nowhere };
 const AccountContext = createContext<Account>(OFF);
 export const useAccount = () => useContext(AccountContext);
 
@@ -75,6 +77,7 @@ const loadClient = (config: PicksConfig) => import("./accountClient").then((m) =
 export function AccountProvider({ children, config = __PICKS__, sides = __SIDES__, load = loadClient }: Props) {
   const [phase, setPhase] = useState<Phase>(() => (!config ? "off" : hasSession() ? "loading" : "out"));
   const [picks, setPicks] = useState<Pick[]>([]);
+  const [person, setPerson] = useState<Person | null>(null);
   const client = useMemo(() => {
     let one: Promise<AccountClient> | null = null;
     // Loaded at most once, and again only if loading it failed.
@@ -83,6 +86,7 @@ export function AccountProvider({ children, config = __PICKS__, sides = __SIDES_
 
   const forget = useCallback(() => {
     setPicks([]);
+    setPerson(null);
     setPhase("out");
   }, []);
   /** Run something, and notice when it shows that the sign-in has ended. */
@@ -100,7 +104,9 @@ export function AccountProvider({ children, config = __PICKS__, sides = __SIDES_
   );
   const reload = useCallback(
     async (c: AccountClient) => {
-      setPicks(await c.picks());
+      const [got, who] = await Promise.all([c.picks(), c.person()]);
+      setPicks(got);
+      setPerson(who);
       setPhase("in");
     },
     [],
@@ -111,9 +117,10 @@ export function AccountProvider({ children, config = __PICKS__, sides = __SIDES_
     let live = true;
     void run(async (c) => {
       if (!(await c.signedIn())) return live && forget();
-      const got = await c.picks();
+      const [got, who] = await Promise.all([c.picks(), c.person()]);
       if (!live) return;
       setPicks(got);
+      setPerson(who);
       setPhase("in");
     }).catch(() => live && setPhase((p) => (p === "loading" ? "down" : p)));
     return () => {
@@ -128,6 +135,7 @@ export function AccountProvider({ children, config = __PICKS__, sides = __SIDES_
       providers: config.providers,
       sides,
       picks,
+      person,
       signIn: async (provider, wanted) => {
         const c = await client();
         if (wanted) window.sessionStorage.setItem(WANTED_KEY, JSON.stringify(wanted));
@@ -148,6 +156,6 @@ export function AccountProvider({ children, config = __PICKS__, sides = __SIDES_
       erase: () => run(async (c) => { await c.erase(); forget(); }),
       signOut: () => run(async (c) => { await c.signOut(); forget(); }),
     };
-  }, [config, phase, sides, picks, client, run, reload, forget]);
+  }, [config, phase, sides, picks, person, client, run, reload, forget]);
   return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;
 }

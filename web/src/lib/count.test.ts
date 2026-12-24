@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { countLookup, countView, countVisit } from "./count";
+import { countLookup, countView, countVisit, isCounted, setCounted } from "./count";
 
 const sent: URL[] = [];
 const names = () => sent.map((u) => u.searchParams.get("p"));
@@ -57,6 +57,19 @@ describe("visit counts", () => {
     vi.stubGlobal("navigator", { webdriver: true });
     countView("/", "Home", "mysite");
     expect(sent).toEqual([]);
+  });
+
+  it("sends and stores nothing for someone who asked not to be counted, until they allow it again", () => {
+    setCounted(false);
+    countVisit("mysite");
+    countView("/", "Home", "mysite");
+    countLookup({ report: "fed", market: "sp500" }, on("2026-12-23"), "mysite");
+    expect(sent).toEqual([]);
+    expect(window.localStorage.length).toBe(1);
+    setCounted(true);
+    expect(isCounted()).toBe(true);
+    countVisit("mysite");
+    expect(names()).toEqual(["visit"]);
   });
 
   it("counts no lookups when the browser blocks storage", () => {

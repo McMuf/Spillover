@@ -94,6 +94,55 @@ def test_links_outside_this_repository_and_odd_logins_are_dropped() -> None:
     assert [q.author for q in found.questions] == [None, None]
 
 
+def comment(n: int, on: int = 5, **over: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "url": f"{DISCUSSIONS_URL}{on}#discussioncomment-{n}",
+        "createdAt": f"2026-11-{n:02d}T12:00:00Z",
+        "deletedAt": None,
+        "isMinimized": False,
+        "bodyText": f"Comment\n{n}",
+        "author": {"login": "someone"},
+    }
+    return {**base, **over}
+
+
+def test_comments_and_replies_come_out_newest_first_with_what_they_are_about() -> None:
+    thread = node(
+        5,
+        "claim:clm_a",
+        category={"slug": "announcements", "isAnswerable": False},
+        comments={
+            "totalCount": 2,
+            "nodes": [comment(1, replies={"nodes": [comment(9)]}), comment(3)],
+        },
+    )
+    question = node(6, "Do recalls?", comments={"totalCount": 1, "nodes": [comment(4, on=6)]})
+    found = parse(answer([thread, question]))
+    assert [(c.on, c.excerpt) for c in found.comments] == [
+        ("claim:clm_a", "Comment 9"),
+        ("Do recalls?", "Comment 4"),
+        ("claim:clm_a", "Comment 3"),
+        ("claim:clm_a", "Comment 1"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"isMinimized": True},
+        {"deletedAt": "2026-11-02T00:00:00Z"},
+        {"bodyText": " "},
+        {"author": None},
+        {"author": {"login": "<b>"}},
+        {"url": "https://evil.example/#discussioncomment-2"},
+        {"url": f"{DISCUSSIONS_URL}77#discussioncomment-2"},
+    ],
+)
+def test_hidden_deleted_and_malformed_comments_never_reach_the_site(bad: dict[str, Any]) -> None:
+    nodes = [comment(2, **bad), "junk"]
+    assert parse(answer([node(5, "Q?", comments={"nodes": nodes})])).comments == []
+
+
 def test_text_is_plain_and_short() -> None:
     long = node(1, "T" * 500, bodyText="x\u0000y " * 400)
     q = parse(answer([long])).questions[0]
@@ -144,4 +193,5 @@ def test_community_section_round_trips_into_site_models() -> None:
     found = parse(answer([node(1, "Q?"), node(2, "event:evt_x", category={"isAnswerable": False})]))
     c = community_from(found, datetime(2026, 11, 18, tzinfo=UTC))
     assert c.questions[0].title == "Q?" and c.threads[0].term == "event:evt_x"
+    assert c.comments == []
     assert EMPTY_COMMUNITY.fetched_at is None and EMPTY_COMMUNITY.questions == []

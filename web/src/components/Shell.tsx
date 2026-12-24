@@ -8,6 +8,7 @@ import { titleFor } from "../lib/pages";
 import { useView } from "../lib/view";
 import { BrandMark } from "./BrandMark";
 import { DelayedNotice } from "./DelayedNotice";
+import { Avatar } from "./Avatar";
 import { Icon, type IconName } from "./Icon";
 import { SearchField } from "./SearchField";
 import { VisitTotal } from "./VisitTotal";
@@ -55,7 +56,7 @@ export function Shell() {
   const searchRef = useRef<HTMLInputElement>(null);
   const counted = useRef<string | null>(null);
   const { lab, setLab } = useView();
-  const { phase } = useAccount();
+  const { phase, person } = useAccount();
 
   useEffect(() => {
     window.scrollTo(0, 0); // braces: an effect must not return scrollTo's result
@@ -88,7 +89,7 @@ export function Shell() {
   }, [site, pathname]);
   const repo = site?.meta.repo ?? "McMuf/Spillover";
   // Listing and claim pages use the full width; reading pages stay at a readable measure.
-  const wide = ["/", "/browse", "/news", "/questions", "/scoreboard", "/method", "/architecture"].includes(pathname) || pathname.startsWith("/claims/") || pathname.startsWith("/after");
+  const wide = ["/", "/browse", "/news", "/questions", "/scoreboard", "/method", "/architecture", "/you"].includes(pathname) || pathname.startsWith("/claims/") || pathname.startsWith("/after");
   // Only pages that have a Lab view offer the switch.
   const hasLab = pathname.startsWith("/after");
 
@@ -108,7 +109,7 @@ export function Shell() {
         <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 md:px-6 lg:gap-6">
           <Link to="/" className="flex shrink-0 items-center gap-2.5 text-lg font-semibold tracking-tight">
             <BrandMark size={28} />
-            Spillover
+            <span className={hasLab ? "max-[359px]:sr-only" : ""}>Spillover</span>
           </Link>
           <Menu pathname={pathname} />
           <div className="ml-auto flex shrink-0 items-center gap-2.5">
@@ -128,6 +129,17 @@ export function Shell() {
               </span>
               <span className="hidden sm:inline">Submit a claim</span>
             </Link>
+            {phase !== "off" && (
+              <Link
+                to="/you"
+                aria-label="Your account"
+                title="Your account"
+                aria-current={pathname === "/you" ? "page" : undefined}
+                className={`rounded-full border ${pathname === "/you" ? "border-fg" : "border-line hover:border-muted"}`}
+              >
+                <Avatar person={person} size={34} />
+              </Link>
+            )}
           </div>
         </div>
       </header>
@@ -167,7 +179,7 @@ export function Shell() {
               </Link>
               {phase !== "off" && (
                 <Link className="text-fg hover:underline" to="/you">
-                  Your picks
+                  Your account
                 </Link>
               )}
             </p>

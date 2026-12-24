@@ -5,7 +5,7 @@ const BASE = "https://github.com/McMuf/Spillover/discussions";
 
 describe("questions", () => {
   it("asks in the Q&A category with the question filled in, and nothing else", () => {
-    const c = { ask_category: "q-a", questions: [], threads: [], fetched_at: null };
+    const c = { ask_category: "q-a", questions: [], threads: [], comments: [], fetched_at: null };
     const url = new URL(askUrl(c, "  Do recalls hurt car makers?  ", "Saw one today"));
     expect(`${url.origin}${url.pathname}`).toBe(`${BASE}/new`);
     expect(url.searchParams.get("category")).toBe("q-a");
@@ -14,8 +14,8 @@ describe("questions", () => {
   });
 
   it("falls back to GitHub's category picker when there is no Q&A category, and ignores odd slugs", () => {
-    expect(askUrl({ ask_category: null, questions: [], threads: [], fetched_at: null })).toBe(`${BASE}/new/choose`);
-    const odd = new URL(askUrl({ ask_category: "x&y=z", questions: [], threads: [], fetched_at: null }));
+    expect(askUrl({ ask_category: null, questions: [], threads: [], comments: [], fetched_at: null })).toBe(`${BASE}/new/choose`);
+    const odd = new URL(askUrl({ ask_category: "x&y=z", questions: [], threads: [], comments: [], fetched_at: null }));
     expect(odd.searchParams.get("category")).toBeNull();
   });
 
@@ -27,7 +27,7 @@ describe("questions", () => {
   });
 
   it("counts comments by exact thread term", () => {
-    const c = { ask_category: null, questions: [], threads: [{ term: "claim:a", url: `${BASE}/1`, comments: 3 }], fetched_at: null };
+    const c = { ask_category: null, questions: [], threads: [{ term: "claim:a", url: `${BASE}/1`, comments: 3 }], comments: [], fetched_at: null };
     expect(commentsOn(c, "claim:a")).toBe(3);
     expect(commentsOn(c, "claim:ab")).toBe(0);
   });

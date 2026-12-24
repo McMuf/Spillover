@@ -7,7 +7,7 @@ import { useSearchParams } from "react-router-dom";
  */
 const KEY = "spillover-view";
 
-function remembered(): boolean {
+export function prefersLab(): boolean {
   try {
     return window.localStorage.getItem(KEY) === "lab";
   } catch {
@@ -15,17 +15,21 @@ function remembered(): boolean {
   }
 }
 
+export function preferLab(on: boolean): void {
+  try {
+    window.localStorage.setItem(KEY, on ? "lab" : "simple");
+  } catch {
+    // Not remembered; a page's address can still carry the choice.
+  }
+}
+
 export function useView(): { lab: boolean; setLab: (on: boolean) => void } {
   const [params, setParams] = useSearchParams();
   const asked = params.get("view");
-  const lab = asked === null ? remembered() : asked === "lab";
+  const lab = asked === null ? prefersLab() : asked === "lab";
   const setLab = useCallback(
     (on: boolean) => {
-      try {
-        window.localStorage.setItem(KEY, on ? "lab" : "simple");
-      } catch {
-        // Not remembered, but the address still carries the choice.
-      }
+      preferLab(on);
       setParams(
         (p) => {
           const next = new URLSearchParams(p);

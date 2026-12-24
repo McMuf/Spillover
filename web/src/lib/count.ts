@@ -16,8 +16,26 @@ const VISIT = "visit";
 const FIRST = "first-lookup";
 const RETURN = "new-lookup-on-a-later-day";
 
+/** Someone can ask not to be counted. The choice is kept in their browser. */
+const QUIET = "spillover-uncounted";
+export function isCounted(): boolean {
+  try {
+    return window.localStorage.getItem(QUIET) === null;
+  } catch {
+    return true;
+  }
+}
+export function setCounted(on: boolean): void {
+  try {
+    if (on) window.localStorage.removeItem(QUIET);
+    else window.localStorage.setItem(QUIET, "1");
+  } catch {
+    // Storage is blocked, so there is nowhere to keep the choice.
+  }
+}
+
 function send(code: string, query: Record<string, string>): void {
-  if (!code || navigator.webdriver || window.self !== window.top) return; // off, a robot, or a framed page
+  if (!code || navigator.webdriver || window.self !== window.top || !isCounted()) return; // off, a robot, a framed page, or someone who said no
   const address = new URL(`https://${code}.goatcounter.com/count`);
   for (const [k, v] of Object.entries({ ...query, rnd: Math.random().toString(36).slice(2) })) address.searchParams.set(k, v);
   new Image().src = address.href;
@@ -56,7 +74,7 @@ const day = (d: Date) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n
 
 /** Count a first lookup, and later whether the same browser looked up something new on another day. */
 export function countLookup(l: Pick<Lookup, "report" | "market">, now = new Date(), code = COUNTER): void {
-  if (!code) return;
+  if (!code || !isCounted()) return;
   const page = `${l.report}/${l.market}`;
   const today = day(now);
   const seen = read();

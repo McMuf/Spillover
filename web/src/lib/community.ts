@@ -37,6 +37,26 @@ export function discussionTerm(kind: "claim" | "event", id: string): string {
 type Community = SiteData["community"];
 export type Question = Community["questions"][number];
 
+export interface Said {
+  kind: "comment" | "question";
+  /** "claim:<id>", "event:<id>", or a question's title. */
+  on: string;
+  url: string;
+  at: string;
+  excerpt: string;
+}
+
+/** What one person has asked and said in the public discussions, newest first. */
+export function saidBy(community: Community, handle: string): Said[] {
+  const mine = (author: string | null) => author?.toLowerCase() === handle.toLowerCase();
+  return [
+    ...community.comments.filter((c) => mine(c.author)).map((c) => ({ kind: "comment" as const, on: c.on, url: c.url, at: c.created_at, excerpt: c.excerpt })),
+    ...community.questions.filter((q) => mine(q.author)).map((q) => ({ kind: "question" as const, on: q.title, url: q.url, at: q.created_at, excerpt: q.excerpt })),
+  ]
+    .filter((s) => isOwnDiscussion(s.url.replace(/#discussioncomment-\d+$/, "")))
+    .sort((a, b) => b.at.localeCompare(a.at));
+}
+
 const DISCUSSIONS = `https://github.com/${GISCUS.repo}/discussions`;
 
 /** Only this repository's own discussion pages are ever linked (the engine checks this too). */

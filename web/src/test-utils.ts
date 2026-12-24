@@ -103,7 +103,7 @@ export function makeSite(claims: SiteClaim[] = [makeClaim()]): SiteData {
     news: [],
     upcoming: [],
     headlines: [],
-    community: { ask_category: null, questions: [], threads: [], fetched_at: null },
+    community: { ask_category: null, questions: [], threads: [], comments: [], fetched_at: null },
     icons: { domains: {}, symbols: {}, people: {} },
     relations: [],
     lookups: [makeLookup()],

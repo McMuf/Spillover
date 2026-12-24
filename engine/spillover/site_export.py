@@ -520,6 +520,16 @@ class CommunityThread(_M):
     comments: int
 
 
+class CommunityComment(_M):
+    """A public comment on one of the discussions above. Display only."""
+
+    on: str  # "claim:<id>", "event:<id>", or a question's title
+    url: str
+    author: str
+    created_at: datetime
+    excerpt: str
+
+
 class SiteIcons(_M):
     """Real icons stored with the site (paths relative to the page): outlets, companies, people.
 
@@ -578,7 +588,7 @@ EMPTY_ICONS = SiteIcons(domains={}, symbols={}, people={})
 
 
 class Community(_M):
-    """Questions and discussion counts from GitHub Discussions, read when the site was built.
+    """Questions, comments and counts from GitHub Discussions, read when the site was built.
 
     Never part of the record: questions, comments and reactions cannot change a grade.
     """
@@ -586,6 +596,7 @@ class Community(_M):
     ask_category: str | None  # the Q&A category's slug; None when questions are not set up
     questions: list[CommunityQuestion]
     threads: list[CommunityThread]
+    comments: list[CommunityComment]  # newest first
     fetched_at: datetime | None  # None when this build could not read GitHub
 
 
@@ -611,7 +622,9 @@ class SiteData(_M):
     lookups: list[Lookup]  # every scheduled report paired with every market it can be checked on
 
 
-EMPTY_COMMUNITY = Community(ask_category=None, questions=[], threads=[], fetched_at=None)
+EMPTY_COMMUNITY = Community(
+    ask_category=None, questions=[], threads=[], comments=[], fetched_at=None
+)
 
 
 def community_from(found: Discussions, fetched_at: datetime) -> Community:
@@ -619,6 +632,7 @@ def community_from(found: Discussions, fetched_at: datetime) -> Community:
         ask_category=found.ask_category,
         questions=[CommunityQuestion.model_validate(asdict(q)) for q in found.questions],
         threads=[CommunityThread.model_validate(asdict(t)) for t in found.threads],
+        comments=[CommunityComment.model_validate(asdict(c)) for c in found.comments],
         fetched_at=fetched_at,
     )
 

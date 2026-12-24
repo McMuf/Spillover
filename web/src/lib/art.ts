@@ -1,3 +1,4 @@
+import account from "../assets/art/account.webp";
 import cpi from "../assets/art/cpi.webp";
 import cpiSmall from "../assets/art/cpi-s.webp";
 import fed from "../assets/art/fed.webp";
@@ -62,6 +63,12 @@ export const ART = {
     caption: "A wheel for raising water, engraved by Andrew Bell",
     credit: "Andrew Bell, a wheel for raising water at Blair Drummond, Perthshire. Engraving. Wellcome Collection",
     source: "https://wellcomecollection.org/works/y9mby8hg",
+  },
+  account: {
+    src: account,
+    caption: "Hand signs, 1644. Suffragor: I vote for it. Respuo: I reject it",
+    credit: "Plate of hand gestures from John Bulwer, Chirologia, or the Naturall Language of the Hand. London, 1644. Wellcome Collection",
+    source: "https://wellcomecollection.org/works/vupz3cvb",
   },
 } satisfies Record<string, Art>;
 

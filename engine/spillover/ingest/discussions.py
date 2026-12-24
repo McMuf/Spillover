@@ -1,12 +1,14 @@
 """Questions and discussion counts from this repository's GitHub Discussions (community phase 2).
 
 Read when the site is built, with the workflow's own read-only token (``discussions: read``); no
-other key and no database. Two things come out:
+other key and no database. Three things come out:
 
 * **Questions**: discussions in an answerable (Q&A-format) category. Anyone with a GitHub account
   can ask; the site lists them and offers to shape one into a claim.
 * **Threads**: comment counts for the giscus threads on claims and events (titled ``claim:<id>`` or
   ``event:<id>``), so the site can say a claim is being discussed.
+* **Comments**: the newest comments on both, by GitHub name, so people can find their own on their
+  account page. Hidden and deleted comments are left out.
 
 Everything here is display only. Questions, comments and reactions never touch the record: a
 grade comes only from the market.
@@ -24,6 +26,7 @@ import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
 from spillover.ingest.http import MAX_BYTES, USER_AGENT, FetchError, SafeRedirects
 
@@ -35,6 +38,7 @@ MAX_DISCUSSIONS = 100
 MAX_QUESTIONS = 40
 TITLE_CHARS = 200
 EXCERPT_CHARS = 280
+MAX_COMMENTS = 300
 
 # GitHub logins: letters, digits and hyphens, at most 39 characters; apps show as "name[bot]".
 _LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:\[bot\])?$")
@@ -51,10 +55,16 @@ query($owner: String!, $name: String!, $first: Int!) {
         number title url createdAt updatedAt bodyText upvoteCount isAnswered
         author { login }
         category { slug isAnswerable }
-        comments { totalCount }
+        comments(last: 40) {
+          totalCount
+          nodes { ...comment replies(last: 10) { nodes { ...comment } } }
+        }
       }
     }
   }
+}
+fragment comment on DiscussionComment {
+  url createdAt deletedAt isMinimized bodyText author { login }
 }
 """
 
@@ -87,9 +97,19 @@ class Thread:
 
 
 @dataclass(frozen=True)
+class Comment:
+    on: str  # what it is about: "claim:<id>", "event:<id>", or a question's title
+    url: str
+    author: str
+    created_at: datetime
+    excerpt: str
+
+
+@dataclass(frozen=True)
 class Discussions:
     questions: list[Question]
     threads: list[Thread]
+    comments: list[Comment]
     # The Q&A category's slug, for the "Ask a question" link; None when the repository has none.
     ask_category: str | None
 
@@ -134,6 +154,30 @@ def _count(value: object) -> int:
     return value if isinstance(value, int) and value >= 0 else 0
 
 
+def _nodes(value: object) -> list[dict[str, Any]]:
+    """The objects in a GraphQL list, whatever else GitHub sent."""
+    nodes = value.get("nodes") if isinstance(value, dict) else None
+    return [n for n in nodes if isinstance(n, dict)] if isinstance(nodes, list) else []
+
+
+def _comments(found: object, on: str, page: str) -> list[Comment]:
+    """Comments and their replies in one list, without hidden, deleted, empty or unsigned ones."""
+    out: list[Comment] = []
+    link = re.compile(re.escape(page) + r"#discussioncomment-\d{1,20}")
+    for top in _nodes(found):
+        for c in [top, *_nodes(top.get("replies"))]:
+            url, author = str(c.get("url", "")), c.get("author")
+            login = str(author.get("login", "")) if isinstance(author, dict) else ""
+            excerpt = plain(c.get("bodyText"), EXCERPT_CHARS)
+            if c.get("isMinimized") is not False or c.get("deletedAt") or not excerpt:
+                continue
+            if not link.fullmatch(url) or not _LOGIN.match(login):
+                continue
+            created = _when(c.get("createdAt"))
+            out.append(Comment(on=on, url=url, author=login, created_at=created, excerpt=excerpt))
+    return out
+
+
 def parse(body: str) -> Discussions:
     """GitHub's GraphQL answer, checked field by field; anything malformed is skipped."""
     try:
@@ -161,6 +205,7 @@ def parse(body: str) -> Discussions:
 
     questions: list[Question] = []
     threads: list[Thread] = []
+    said: list[Comment] = []
     for node in (repo.get("discussions") or {}).get("nodes") or []:
         if not isinstance(node, dict):
             continue
@@ -173,9 +218,11 @@ def parse(body: str) -> Discussions:
         category = node.get("category") or {}
         if _TERM.match(title):
             threads.append(Thread(term=title, url=url, comments=comments))
+            said += _comments(node.get("comments"), title, url)
             continue
         if not (isinstance(category, dict) and category.get("isAnswerable")) or not title:
             continue
+        said += _comments(node.get("comments"), title, url)
         login = str((node.get("author") or {}).get("login", ""))
         questions.append(
             Question(
@@ -192,7 +239,13 @@ def parse(body: str) -> Discussions:
             )
         )
     questions.sort(key=lambda q: (q.created_at, q.number), reverse=True)
-    return Discussions(questions=questions[:MAX_QUESTIONS], threads=threads, ask_category=ask)
+    said.sort(key=lambda c: (c.created_at, c.url), reverse=True)
+    return Discussions(
+        questions=questions[:MAX_QUESTIONS],
+        threads=threads,
+        comments=said[:MAX_COMMENTS],
+        ask_category=ask,
+    )
 
 
 def fetch_discussions(token: str, post: Poster = http_post) -> Discussions:

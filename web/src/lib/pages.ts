@@ -49,7 +49,7 @@ const STATIC: PageMeta[] = [
   plain("method", "How it works", "How a claim is written, frozen before the news, and graded by fixed rules."),
   plain("architecture", "Architecture", "How the parts of Spillover fit together."),
   plain("privacy", "Privacy", "What this site keeps about you, and what it does not."),
-  { ...plain("you", "Your picks", "The sides you took, and how they are doing."), hidden: true },
+  { ...plain("you", "Your account", "The sides you took, what you said, and your settings."), hidden: true },
   plain("submit", "Submit a claim", "Turn an idea about news and markets into a claim that can be tested."),
 ];
 

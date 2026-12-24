@@ -26,7 +26,11 @@ export default function PrivacyPage() {
       <Part title="When you read the site">
         <p>
           The site is hosted by GitHub, which sees your IP address, as any web host does. {COUNTER && "Visits are counted by GoatCounter without cookies. It is told which page was opened and sees your IP address and browser, but no name. "}
-          Your browser remembers small things for you, such as whether you prefer the Lab view.
+          Your browser remembers small things for you, such as whether you prefer the Lab view. You can change those on{" "}
+          <Link to="/you" className={A}>
+            your account page
+          </Link>
+          , signed in or not.
         </p>
         <p>
           Pictures next to headlines load from the news outlets, and live headlines from the GDELT Project, so those sites see your IP address on the pages that show them. Comments run on GitHub through giscus, under GitHub&apos;s own rules.
@@ -38,11 +42,12 @@ export default function PrivacyPage() {
           <Part title="When you sign in">
             <p>You only need to sign in to take a side of a claim. We then keep:</p>
             <ul className="list-disc space-y-1.5 pl-5">
-              <li>what {names} sends us: your email, name and picture address. We use only the email, to know it is you next time</li>
+              <li>what {names} sends us: your email, name and picture address. The email is how we know it is you next time. The name and picture are only shown to you, on your own account page</li>
               <li>which side of which claim you took, and when you started and stopped</li>
               <li>when you signed in, and the IP address and browser you used, which the sign-in service keeps for security</li>
             </ul>
-            <p>It is stored by Supabase, a database company, whose servers may be in another country. Other visitors cannot see your picks, and we never show your name or email. The person who runs this project can open the database to keep it working.</p>
+            <p>It is stored by Supabase, a database company, whose servers may be in another country. Other visitors cannot see your picks, and we never show them your name or email. The person who runs this project can open the database to keep it working.</p>
+            <p>Your picture loads from {names}, which sees your IP address when it does.</p>
             <p>Please do not sign in if you are under 16.</p>
           </Part>
 
@@ -53,10 +58,16 @@ export default function PrivacyPage() {
             </p>
           </Part>
 
+          <Part title="Your comments">
+            <p>
+              Comments and questions are posted on GitHub under your GitHub name, where anyone can read them. This site keeps a public copy of the start of the newest ones, so your account page can list yours. Delete one on GitHub and it leaves here with the next update, usually within about an hour.
+            </p>
+          </Part>
+
           <Part title="Seeing and deleting it">
             <p>
               <Link to="/you" className={A}>
-                Your picks
+                Your account
               </Link>{" "}
               has a button to download everything and one to delete your account. Deleting is immediate. Private backup copies are gone within 30 days.
             </p>

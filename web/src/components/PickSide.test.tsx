@@ -1,11 +1,13 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { User } from "@supabase/auth-js";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { SiteClaim } from "../generated/site";
+import type { SiteClaim, SiteData } from "../generated/site";
 import { AccountProvider } from "../lib/account";
-import { SESSION_KEY, SignedOut, type AccountClient } from "../lib/accountClient";
+import { personFrom, SESSION_KEY, SignedOut, type AccountClient } from "../lib/accountClient";
 import type { Pick } from "../lib/picks";
 import type { PicksConfig } from "../lib/picksConfig";
+import { isCounted } from "../lib/count";
 import { SiteProvider } from "../lib/data";
 import PrivacyPage from "../pages/Privacy";
 import YouPage from "../pages/You";
@@ -20,6 +22,7 @@ function fake(start: Pick[] = [], over: Partial<AccountClient> = {}) {
   let session = true;
   const client = {
     signedIn: vi.fn(async () => session),
+    person: vi.fn(async () => ({ handle: "Sam-R" as string | null, email: "sam@example.com", picture: null })),
     signIn: vi.fn(async () => {}),
     finish: vi.fn(async () => {}),
     picks: vi.fn(async () => rows),
@@ -37,9 +40,10 @@ function fake(start: Pick[] = [], over: Partial<AccountClient> = {}) {
   return client;
 }
 
-async function show(path: string, client: AccountClient | null, { item = liveClaim([1, 0]), config = CONFIG as PicksConfig | null, sides = {} } = {}) {
+async function show(path: string, client: AccountClient | null, { item = liveClaim([1, 0]), config = CONFIG as PicksConfig | null, sides = {}, community = {} as Partial<SiteData["community"]> } = {}) {
   const load = vi.fn(() => (client ? Promise.resolve(client) : Promise.reject(new Error("offline"))));
-  const site = makeSite([item]);
+  const base = makeSite([item]);
+  const site = { ...base, community: { ...base.community, fetched_at: "2027-02-20T12:00:00Z", ...community } };
   render(
     <SiteProvider initial={site}>
       <AccountProvider config={config} sides={sides} load={load}>
@@ -173,8 +177,48 @@ describe("your own page", () => {
     await show("/you", fake([makePick({ ended_at: "2027-01-20T12:00:00Z" }), makePick({ id: 2, side: "no", picked_at: "2027-01-20T12:00:00Z" })]));
     expect(await screen.findByTestId("total")).toHaveTextContent("In all: 2 of 2. The same number of ordinary days would score about 1.");
     expect(screen.getByTestId("total")).toHaveTextContent("After 20 results, this also shows");
-    expect(screen.getByRole("heading", { name: "Open" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Ended" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Open picks" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Past picks" })).toBeInTheDocument();
+  });
+  it("files a pick under past once its claim has an answer", async () => {
+    signedIn();
+    await show("/you", fake([makePick()]), { item: liveClaim([1, 1, 1, 0, 1, 1, 1, 1]) });
+    expect(await screen.findByRole("heading", { name: "Past picks" })).toBeInTheDocument();
+    expect(screen.getByText(/Nothing is waiting for a result/)).toBeInTheDocument();
+  });
+  it("lists the person's own comments and questions, and nobody else's", async () => {
+    signedIn();
+    const url = "https://github.com/McMuf/Spillover/discussions/5";
+    const said = { on: "claim:clm_fed_v1", url: `${url}#discussioncomment-1`, author: "sam-r", created_at: "2027-02-01T12:00:00Z", excerpt: "Mine <b>" };
+    const question = { number: 6, title: "Do recalls?", url: url.replace("5", "6"), author: "Sam-R", created_at: "2027-02-02T12:00:00Z", updated_at: "2027-02-02T12:00:00Z", excerpt: "", comments: 0, upvotes: 0, answered: false };
+    await show("/you", fake(), { community: { comments: [said, { ...said, url: `${url}#discussioncomment-2`, author: "other", excerpt: "Theirs" }, { ...said, url: "https://evil.example/", excerpt: "Elsewhere" }], questions: [question] } });
+    expect(await screen.findByText("Mine <b>")).toBeInTheDocument();
+    expect(screen.getByText("Do recalls?")).toBeInTheDocument();
+    expect(screen.queryByText("Theirs")).toBeNull();
+    expect(screen.queryByText("Elsewhere")).toBeNull();
+    expect(screen.getAllByRole("link", { name: "Open on GitHub" }).map((a) => a.getAttribute("href"))).toEqual([question.url, said.url]);
+  });
+  it("tells someone without a GitHub name why there are no comments", async () => {
+    signedIn();
+    await show("/you", fake([], { person: vi.fn(async () => ({ handle: null, email: "sam@example.com", picture: null })) }));
+    expect(await screen.findByText("sam@example.com")).toBeInTheDocument();
+    expect(screen.getByText(/only people who signed in with GitHub/)).toBeInTheDocument();
+  });
+  it("keeps settings in the browser, signed in or not", async () => {
+    await show("/you", null);
+    window.localStorage.setItem("spillover-recent", "[]");
+    fireEvent.click(button("Lab"));
+    expect(window.localStorage.getItem("spillover-view")).toBe("lab");
+    fireEvent.click(within(screen.getByRole("group", { name: "Count my visits" })).getByRole("button", { name: "No" }));
+    expect(isCounted()).toBe(false);
+    fireEvent.click(button("Clear"));
+    expect(window.localStorage.getItem("spillover-recent")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+  });
+  it("reads the name and picture from GitHub, and drops anything odd", () => {
+    const user = (user_name: string, avatar_url: string) => ({ id: "x", aud: "", created_at: "", app_metadata: {}, email: "a@example.com", user_metadata: { avatar_url }, identities: [{ provider: "github", identity_data: { user_name } }] }) as unknown as User;
+    expect(personFrom(user("sam-r", "https://avatars.githubusercontent.com/u/1?v=4"))).toEqual({ handle: "sam-r", email: "a@example.com", picture: "https://avatars.githubusercontent.com/u/1?v=4" });
+    expect(personFrom(user("../x", "https://evil.example/a.png"))).toEqual({ handle: null, email: "a@example.com", picture: null });
   });
   it("deletes only after a second tap", async () => {
     signedIn();

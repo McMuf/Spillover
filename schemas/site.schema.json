@@ -853,7 +853,7 @@
     },
     "Community": {
       "additionalProperties": false,
-      "description": "Questions and discussion counts from GitHub Discussions, read when the site was built.\n\nNever part of the record: questions, comments and reactions cannot change a grade.",
+      "description": "Questions, comments and counts from GitHub Discussions, read when the site was built.\n\nNever part of the record: questions, comments and reactions cannot change a grade.",
       "properties": {
         "ask_category": {
           "anyOf": [
@@ -865,6 +865,13 @@
             }
           ],
           "title": "Ask Category"
+        },
+        "comments": {
+          "items": {
+            "$ref": "#/$defs/CommunityComment"
+          },
+          "title": "Comments",
+          "type": "array"
         },
         "fetched_at": {
           "anyOf": [
@@ -897,9 +904,46 @@
         "ask_category",
         "questions",
         "threads",
+        "comments",
         "fetched_at"
       ],
       "title": "Community",
+      "type": "object"
+    },
+    "CommunityComment": {
+      "additionalProperties": false,
+      "description": "A public comment on one of the discussions above. Display only.",
+      "properties": {
+        "author": {
+          "title": "Author",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "excerpt": {
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "on": {
+          "title": "On",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "on",
+        "url",
+        "author",
+        "created_at",
+        "excerpt"
+      ],
+      "title": "CommunityComment",
       "type": "object"
     },
     "CommunityQuestion": {

@@ -47,7 +47,7 @@ async function serve(context: BrowserContext, email: string, state = { down: fal
       const known = (await t.db.query<{ id: string }>("select id from auth.users where email = $1", [email])).rows[0];
       const id = known?.id ?? (await t.person(email));
       const exp = Math.floor(Date.now() / 1000) + 3600;
-      return json(200, { access_token: `${b64({ alg: "none" })}.${b64({ sub: id, exp, role: "authenticated" })}.x`, token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token: "r", user: { id, email, aud: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "2026-01-01" } });
+      return json(200, { access_token: `${b64({ alg: "none" })}.${b64({ sub: id, exp, role: "authenticated" })}.x`, token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token: "r", user: { id, email, aud: "authenticated", app_metadata: {}, user_metadata: {}, identities: [{ provider: "github", identity_data: { user_name: email.split("@")[0], avatar_url: "https://avatars.githubusercontent.com/u/1" } }], created_at: "2026-01-01" } });
     }
     const { sub } = JSON.parse(Buffer.from((req.headers().authorization ?? "..").split(".")[1] ?? "", "base64url").toString() || "{}") as { sub?: string };
     if (url.pathname === "/auth/v1/user") return json(200, { id: sub, email });
@@ -98,7 +98,9 @@ test("a friend can tap a shared link and take the other side", async ({ browser 
   // Still signed in after a reload, and each sees only their own.
   await a.reload();
   await expect(a.getByRole("heading", { name: "You said yes" })).toBeVisible();
-  await a.goto("/you");
+  await a.getByRole("banner").getByRole("link", { name: "Your account" }).click();
+  await expect(a.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
+  await expect(a.getByText("ann", { exact: true })).toBeVisible();
   await expect(a.getByText("You said yes, since")).toBeVisible();
   await expect(a.getByText("You said no")).toHaveCount(0);
   await axe(a);
@@ -108,7 +110,7 @@ test("a friend can tap a shared link and take the other side", async ({ browser 
   await a.getByRole("button", { name: "Switch to no" }).click();
   await expect(a.getByRole("heading", { name: "You said no" })).toBeVisible();
   await a.getByRole("link", { name: "All your picks" }).click();
-  await expect(a.getByRole("heading", { name: "Ended" })).toBeVisible();
+  await expect(a.getByRole("heading", { name: "Past picks" })).toBeVisible();
 
   // Take everything away, then delete it.
   const saved = a.waitForEvent("download");
@@ -149,6 +151,7 @@ test("every page still works when the database is down", async ({ browser }) => 
 test("the privacy page is linked from every page and readable by everyone", async ({ page }) => {
   await page.route(/^https:/, (r) => r.abort());
   await page.goto(`${HOME}/`);
+  await expect(page.getByRole("banner").getByRole("link", { name: "Your account" })).toBeVisible();
   await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByRole("heading", { name: "When you sign in" })).toBeVisible();
   await axe(page);

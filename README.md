@@ -64,7 +64,7 @@ regarding a particular claim or outcome.
   pre-filled claim.
 - **One claim per idea.** Up and down are two sides of the same claim, so nobody registers it twice.
   Challenges, replications and related claims are on each claim's page.
-- **Results you can share.** Each claim's page fills a basin by one layer per result, next to what ordinary days would score. "Share" opens the claim's cards (its score, its past record, and a tall one for stories), drawn from the same record when the site is built. A link posted to X or sent in a message shows the card that was picked.
+- **Results you can share.** Each claim's page fills a basin by one layer per result, next to what ordinary days would score. "Share" opens the claim's cards (its score and its past record), drawn from the same record when the site is built. A link sent to X, Discord or Messages shows the card that was picked, and Instagram gets a tall picture of it for a story or a post.
 - **Pick a side.** Where sign-in is switched on, people can say yes or no to a claim. A pick counts only events on later days, by the
   database's clock, and its score always sits next to what ordinary days would give. No money, prizes or ranking.
 - **Fair ordering.** Lists are sorted by facts anyone can check, never by votes.

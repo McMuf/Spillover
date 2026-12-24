@@ -411,7 +411,7 @@ test("sharing a claim shows its real cards, and each link carries the card that 
     const shown = (await card.getAttribute("src"))!;
     expect(shown).toContain(`-${kind}.jpg`);
     // What X reads from the posted link is the same picture, at an address of its own.
-    const url = new URL(new URL((await sheet.getByRole("link", { name: "Post to X" }).getAttribute("href"))!).searchParams.get("url")!);
+    const url = new URL(new URL((await sheet.getByRole("link", { name: "X", exact: true }).getAttribute("href"))!).searchParams.get("url")!);
     expect(url.searchParams.get("r")).toMatch(/^\d+$/);
     const html = await (await page.request.get(url.pathname)).text();
     const image = new URL(/<meta property="og:image" content="([^"]+)"/.exec(html)![1]!);
@@ -423,11 +423,15 @@ test("sharing a claim shows its real cards, and each link carries the card that 
   }
   const axe = await new AxeBuilder({ page }).include("[role=dialog]").analyze();
   expect(axe.violations).toEqual([]);
-  await sheet.getByRole("button", { name: "Story" }).click();
+  await sheet.getByRole("button", { name: "Instagram" }).click();
+  const tall = sheet.getByRole("img", { name: /^The picture for Instagram/ });
+  for (const [name, height] of [["Story", 1920], ["Post", 1350]] as const) {
+    await sheet.getByRole("button", { name, exact: true }).click();
+    await expect.poll(() => tall.evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual([1080, height]);
+  }
+  expect((await new AxeBuilder({ page }).include("[role=dialog]").analyze()).violations).toEqual([]);
   const [file] = await Promise.all([page.waitForEvent("download"), sheet.getByRole("button", { name: "Save image" }).click()]);
-  expect(file.suggestedFilename()).toBe("spillover-clm_fomc_abs_move_spx_v2.png");
-  const png = readFileSync(await file.path());
-  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1920]);
+  expect(file.suggestedFilename()).toBe("spillover-clm_fomc_abs_move_spx_v2-past-post.jpg");
 });
 
 test("a card's address opens the claim", async ({ page }) => {

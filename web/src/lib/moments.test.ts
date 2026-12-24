@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { liveClaim as fed, makeClaim } from "../test-utils";
 import { basinShapes, basinText } from "./basin";
 import { ART } from "./art";
-import { cardsOf, cardSvg, even, fit, LOOK, storySvg } from "./cards";
+import { cardsOf, cardSvg, even, fit, TALL, tallImage, tallSvg, type TallCard } from "./cards";
 import { contrast } from "../design/tokens";
-import { isEventDay, momentOf, ordinaryScore, questionOf, scoreLine, scoreNote, sizeText } from "./moments";
+import { eventSoon, isEventDay, momentOf, ordinaryScore, questionOf, scoreLine, scoreNote, sizeText } from "./moments";
 
 const STAGES = [[], [1], [0], [1, 0, 1, 1], [0, 1], [1, 1, 1, 0, 1, 1, 1, 1], [0, 0, 1, 0, 0, 0, 1, 0], [1, 0, 1, 0, 1, 0, 1, 1]].map((r) => fed(r));
 
@@ -73,28 +73,51 @@ describe("the basin", () => {
   });
 });
 
-describe("story cards", () => {
-  const measure = (t: string, size: number) => t.length * size * 0.56;
+describe("the tall cards", () => {
+  const measure = (wide: number) => (t: string, size: number) => t.length * size * wide;
+  const draw = (c: SiteClaim, card: TallCard, wide = 0.52) => {
+    const doc = new DOMParser().parseFromString(tallSvg(c, card, momentOf(c, card.day, card.no), [], ART.cpi, "data:,", "mcmuf.github.io/Spillover", measure(wide)), "image/svg+xml");
+    expect(doc.querySelector("parsererror")).toBeNull();
+    return doc;
+  };
+  const CARDS = (["story", "post"] as const).flatMap((shape): TallCard[] => [{ kind: "past", shape }, ...[false, true].flatMap((day) => [false, true].map((no): TallCard => ({ kind: "score", shape, day, no })))]);
+
   it("wrap to the width they are given", () => {
-    for (const l of fit("one two three four five six", 10, 400, 60, measure)) expect(measure(l, 10)).toBeLessThanOrEqual(60);
+    for (const l of fit("one two three four five six", 10, 400, 60, measure(0.56))) expect(measure(0.56)(l, 10)).toBeLessThanOrEqual(60);
   });
-  it("keep words clear of the parts of a story that apps cover, and above the basin", () => {
-    for (const c of STAGES)
-      for (const day of [false, true]) {
-        const doc = new DOMParser().parseFromString(storySvg(momentOf(c, day)!, "mcmuf.github.io/Spillover", measure), "image/svg+xml");
-        expect(doc.querySelector("parsererror")).toBeNull();
-        for (const t of doc.querySelectorAll("text")) {
-          const y = Number(t.getAttribute("y"));
-          expect(y - Number(t.getAttribute("font-size")) * 0.8).toBeGreaterThan(250);
-          expect(y).toBeLessThan(1700);
+  it("keep words clear of each other, of the print, and of the parts of a story that apps cover", () => {
+    for (const wide of [0.42, 0.5, 0.56])
+      for (const c of STAGES)
+        for (const card of CARDS) {
+          const doc = draw(c, card, wide);
+          const print = doc.querySelector("clipPath rect")!;
+          const under = Number(print.getAttribute("y")) + Number(print.getAttribute("height"));
+          expect(Number(print.getAttribute("height"))).toBeGreaterThan(card.shape === "story" ? 400 : 230);
+          const rows = [...doc.querySelectorAll('text[x="80"]')].map((t) => ({ y: Number(t.getAttribute("y")), size: Number(t.getAttribute("font-size")) }));
+          expect(rows[0]!.y - rows[0]!.size * 0.8).toBeGreaterThan(under);
+          rows.slice(1).forEach((r, i) => expect(r.y - rows[i]!.y).toBeGreaterThanOrEqual(r.size));
+          expect(rows.at(-1)!.y).toBe(TALL[card.shape].foot);
         }
-      }
+    expect(TALL.story.top).toBeGreaterThan(250);
+    expect(TALL.story.foot).toBeLessThan(1700);
   });
-  it("have words that stand out from their background", () => {
-    for (const { bg, main, text } of Object.values(LOOK)) {
-      expect(contrast(bg, main)).toBeGreaterThan(4.5);
-      expect(contrast(bg, text)).toBeGreaterThan(4.5);
-    }
+  it("ask the claim's question once, and say which side it is for", () => {
+    const text = (card: TallCard) => [...draw(STAGES[3]!, card).querySelectorAll("text")].map((t) => t.textContent).join(" ");
+    const yes = text({ kind: "score", shape: "post" });
+    expect(yes.split(questionOf(STAGES[3]!))).toHaveLength(2);
+    expect(yes).toContain("3 of 4.");
+    expect(yes).toMatch(/ordinary days would score about 2/);
+    expect(text({ kind: "score", shape: "post", no: true })).toMatch(/1 of 4\. .*This side says no\./);
+  });
+  it("have a file of their own for each side, day and shape", () => {
+    const names = CARDS.map((c) => tallImage("clm_x", c));
+    expect(new Set(names).size).toBe(names.length);
+    expect(tallImage("clm_x", { kind: "past", shape: "post", no: true })).toBe("share/clm_x-past-post.jpg");
+  });
+  it("are drawn for an event day only when one is near", () => {
+    const c = fed([], { forward_log: [{ ...fed([1]).forward_log[0]!, event_date: "2027-01-27", status: "open", hit: null, value: null, counted: false }] });
+    expect(eventSoon(c, new Date("2027-01-26T12:00:00Z"))).toBe(true);
+    expect(eventSoon(c, new Date("2027-01-10T12:00:00Z"))).toBe(false);
   });
 });
 

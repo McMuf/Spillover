@@ -64,9 +64,9 @@ try {
   };
   const draw = (page) => png(shareSvg(page, color.dark));
 
-  const { cardImage, cardsOf, cardSvg, storySvg } = await vite.ssrLoadModule("/src/lib/cards.ts");
+  const { cardImage, cardsOf, cardSvg, TALL, tallImage, tallSvg } = await vite.ssrLoadModule("/src/lib/cards.ts");
   const { ART, eventArt } = await vite.ssrLoadModule("/src/lib/art.ts");
-  const { hasEventDays, momentOf, storyPath } = await vite.ssrLoadModule("/src/lib/moments.ts");
+  const { eventSoon, momentOf } = await vite.ssrLoadModule("/src/lib/moments.ts");
   const fontFiles = await Promise.all(
     Object.keys(FACES).map(async (f) => {
       const from = f === "serif" ? "newsreader/files/newsreader-latin-400-normal.woff" : `geist/files/geist-latin-${f}-normal.woff`;
@@ -100,16 +100,7 @@ try {
   };
 
   const address = siteUrl.replace(/^https?:\/\/|\/$/g, "");
-  let stories = 0;
-  for (const c of site.claims)
-    for (const day of hasEventDays(c) ? [false, true] : [false])
-      for (const no of [false, true]) {
-        const moment = momentOf(c, day, no);
-        if (!moment) continue;
-        await put(storyPath(c.claim.id, day, no), png(storySvg(moment, address, measure)));
-        stories++;
-      }
-
+  let tall = 0;
   const pages = sitePages(site);
   // Each picture's address ends with a mark of what is in it, so apps that keep a copy fetch a changed one.
   const images = new Map();
@@ -122,6 +113,15 @@ try {
       const image = jpg(cardSvg(c, kind, site.previews, ART[art], prints.get(art), measure));
       await put(cardImage(c.claim.id, kind), image);
       images.set(cardImage(c.claim.id, kind), mark(image));
+      // The tall ones: for each side someone can take, and for an event day when one is near.
+      const scored = kind === "score" && momentOf(c);
+      for (const shape of Object.keys(TALL))
+        for (const day of scored && eventSoon(c) ? [false, true] : [false])
+          for (const no of scored ? [false, true] : [false]) {
+            const card = { kind, shape, day, no };
+            await put(tallImage(c.claim.id, card), jpg(tallSvg(c, card, momentOf(c, day, no), site.previews, ART[art], prints.get(art), address, measure)));
+            tall++;
+          }
     }
   }
   for (const page of pages) {
@@ -137,7 +137,7 @@ try {
   for (const f of reminderFiles(site, siteUrl)) await put(f.path, f.body);
   // Any address without a file of its own gets the app, which finds the page or says it is missing.
   await put("404.html", template.replace("</head>", '  <meta name="robots" content="noindex" />\n  </head>'));
-  console.log(`prerendered ${pages.length} pages and ${images.size + 1} share images, ${stories} story cards`);
+  console.log(`prerendered ${pages.length} pages and ${images.size + 1} share images, ${tall} tall cards`);
 } finally {
   await vite.close();
   await rm(fontDir, { recursive: true, force: true });

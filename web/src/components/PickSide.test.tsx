@@ -111,12 +111,11 @@ describe("taking a side", () => {
     await show(CLAIM, fake([makePick({ side: "no" })]));
     vi.stubGlobal("fetch", get);
     fireEvent.click(button("Share"));
-    const post = decodeURIComponent(screen.getByRole("link", { name: "Post to X" }).getAttribute("href")!.replace(/\+/g, " "));
+    const post = decodeURIComponent(screen.getByRole("link", { name: "X" }).getAttribute("href")!.replace(/\+/g, " "));
     expect(post).toContain("This side says no.");
     expect(post).toContain("/claims/clm_fed_v1/?from=no");
-    fireEvent.click(button("Story"));
-    fireEvent.click(button("Save image"));
-    await waitFor(() => expect(get).toHaveBeenCalledWith("/story/clm_fed_v1-no.png"));
+    fireEvent.click(button("Instagram"));
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/share/clm_fed_v1-score-no-story.jpg"));
   });
   it("shows how many are on each side, when the build knew", async () => {
     await show(CLAIM, fake(), { sides: { clm_fed_v1: { yes: 7, no: 3 } } });

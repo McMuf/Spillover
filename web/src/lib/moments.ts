@@ -136,4 +136,6 @@ export function isEventDay(item: SiteClaim, now = new Date()): boolean {
 }
 export const hasEventDays = (item: SiteClaim) => item.claim.event_type in DAY && !item.score?.result;
 
-export const storyPath = (id: string, eventDay = false, no = false) => `story/${id}${eventDay ? "-day" : ""}${no ? "-no" : ""}.png`;
+/** Whether an event is close enough that its day may come before the site is built again. */
+export const eventSoon = (item: SiteClaim, now = new Date()) =>
+  hasEventDays(item) && item.forward_log.some((f) => f.status !== "graded" && Math.abs(Date.parse(f.event_date) - now.getTime()) < 4 * 86_400_000);

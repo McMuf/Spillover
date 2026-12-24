@@ -55,8 +55,8 @@ async function serve(context: BrowserContext, email: string, state = { down: fal
     const role = sub ? "authenticated" : "anon";
     const table = /^\/rest\/v1\/(picks|profiles)$/.exec(url.pathname)?.[1];
     if (table) return json(200, await t.as(role, sub ?? null, `select * from public.${table} order by id`));
-    const args = (req.postDataJSON() ?? {}) as { claim?: string; chosen?: string };
-    const call = { pick: ["select * from public.pick($1, $2)", [args.claim, args.chosen]], stop_pick: ["select public.stop_pick($1)", [args.claim]], delete_me: ["select public.delete_me()", []] }[url.pathname.replace("/rest/v1/rpc/", "")] as [string, unknown[]] | undefined;
+    const args = (req.postDataJSON() ?? {}) as { claim?: string; chosen?: string; kind?: string; what?: string; versions?: number; falsifier?: string | null };
+    const call = { pick: ["select * from public.pick($1, $2)", [args.claim, args.chosen]], stop_pick: ["select public.stop_pick($1)", [args.claim]], delete_me: ["select public.delete_me()", []], suggest: ["select public.suggest($1, $2, $3, $4)", [args.kind, args.what, args.versions, args.falsifier]] }[url.pathname.replace("/rest/v1/rpc/", "")] as [string, unknown[]] | undefined;
     if (!call) return json(404, {});
     const rows = await t.as(role, sub ?? null, ...call);
     return url.pathname.endsWith("/pick") ? json(200, rows[0]) : route.fulfill({ status: 204, headers: CORS });
@@ -165,4 +165,44 @@ test("the account icon stays on screen at every width", async ({ page }) => {
     const box = await page.getByRole("banner").getByRole("link", { name: "Your account" }).boundingBox();
     expect(box!.x + box!.width, `at ${width}px`).toBeLessThanOrEqual(width);
   }
+});
+
+test("a hunch is read by the AI, checked, and suggested without saying who asked", async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: HOME, viewport: { width: 390, height: 844 } });
+  const db = await serve(context, "cat@example.com");
+  const sent: string[] = [];
+  const reader = { down: false };
+  await context.route("https://hunch.invalid/**", (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    sent.push(route.request().postData() ?? "");
+    if (reader.down) return route.abort();
+    return route.fulfill({ status: 200, headers: CORS, contentType: "application/json", body: JSON.stringify({ heard: { news: "cpi", market: "dollar", side: "up", wait: "none", once: false, outcome: false, versus: false } }) });
+  });
+  const page = await context.newPage();
+  await page.goto("/submit");
+  await page.getByRole("textbox", { name: "Your hunch" }).fill("greenback pops on price data");
+  await page.getByRole("textbox", { name: "Your hunch" }).press("Enter");
+  await expect(page.getByLabel("Which market")).toHaveValue("dollar");
+  await expect(page.getByText("An AI sorted your words into these parts and saw no numbers.")).toBeVisible();
+  expect(sent).toEqual([JSON.stringify({ hunch: "greenback pops on price data" })]);
+
+  await page.getByLabel(/^How long/).selectOption("4");
+  await expect(page.getByText("You have looked at 2 versions.")).toBeVisible();
+  await page.getByRole("button", { name: "Suggest this" }).click();
+  await expect(page.getByText(/^Saved\./)).toBeVisible();
+  expect(db.asked).toEqual(["/rest/v1/rpc/suggest"]);
+  const { rows } = await t.db.query("select kind, what, versions, falsifier from public.requests");
+  expect(rows).toEqual([{ kind: "idea", what: "cpi|dollar|up|4|own", versions: 2, falsifier: null }]);
+
+  // With the reader down the page still answers, by its own rules. A failed save says so and can be tried again.
+  reader.down = true;
+  db.state.down = true;
+  await page.getByRole("textbox", { name: "Your hunch" }).fill("bitcoin goes up after the fed");
+  await page.getByRole("button", { name: "Check it" }).click();
+  await expect(page.getByRole("heading", { name: "We can't test crypto yet" })).toBeVisible();
+  await expect(page.getByText(/Fixed rules sorted your words/)).toBeVisible();
+  await page.getByRole("button", { name: "Ask for this" }).click();
+  await expect(page.getByText(/That did not save/)).toBeVisible();
+  await axe(page);
+  await context.close();
 });

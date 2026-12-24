@@ -23,6 +23,9 @@ const PAGES = [
   ["architecture", "/architecture"],
   ["embed card", "/embed/claims/clm_fomc_abs_move_spx_v1"],
   ["submit", "/submit"],
+  ["submit-answer", "/submit?statement=the%20nasdaq%20falls%20after%20inflation%20reports"],
+  ["submit-cannot", "/submit?statement=bitcoin%20goes%20up%20after%20the%20fed"],
+  ["submit-lab", "/submit?view=lab&eventType=CPI_RELEASE&symbol=NASDAQ"],
   ["people", "/people"],
   ["person", "/people/McMuf"],
 ] as const;

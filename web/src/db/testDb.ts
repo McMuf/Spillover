@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 
@@ -30,7 +30,8 @@ export interface TestDb {
 export async function testDb(root = process.cwd()): Promise<TestDb> {
   const db = new PGlite();
   await db.exec(SUPABASE);
-  await db.exec(await readFile(resolve(root, "../db/migrations/0001_picks.sql"), "utf8"));
+  const migrations = resolve(root, "../db/migrations");
+  for (const file of (await readdir(migrations)).sort()) await db.exec(await readFile(resolve(migrations, file), "utf8"));
   return {
     db,
     as: <T,>(role: Role, user: string | null, sql: string, args: unknown[] = []) =>

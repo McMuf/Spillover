@@ -38,7 +38,7 @@ function Live({ item }: { item: SiteClaim }) {
  * day, and how the live test is going. `away` opens the claim in a new tab, for cards framed on other sites.
  */
 export function ClaimCard({ item, site, level: H = "h3", away, note }: { item: SiteClaim; site: SiteData; level?: "h1" | "h2" | "h3"; away?: string; note?: string }) {
-  const past = pastAnswer(item, site.lookups);
+  const past = pastAnswer(item, site.previews);
   const { bars, centered, count } = pastBars(item);
   const next = nextDate(item, site);
   const locked = lockedOn(item);

@@ -767,6 +767,20 @@
           "title": "Trigger Entities",
           "type": "array"
         },
+        "versions_previewed": {
+          "anyOf": [
+            {
+              "maximum": 999,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Versions Previewed"
+        },
         "window": {
           "$ref": "#/$defs/Window"
         }
@@ -788,6 +802,7 @@
         "confidence",
         "relation",
         "reported_by",
+        "versions_previewed",
         "analyst",
         "success",
         "falsifier",
@@ -2163,6 +2178,200 @@
       "title": "PlaceboInfo",
       "type": "object"
     },
+    "Preview": {
+      "additionalProperties": false,
+      "description": "What past data says about one hunch. History only, never graded.",
+      "properties": {
+        "baseline": {
+          "enum": [
+            "constant_mean",
+            "factor_only"
+          ],
+          "title": "Baseline",
+          "type": "string"
+        },
+        "chance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClearChanceOut"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "checked": {
+          "title": "Checked",
+          "type": "integer"
+        },
+        "ci_hi": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ci Hi"
+        },
+        "ci_lo": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ci Lo"
+        },
+        "end_offset": {
+          "title": "End Offset",
+          "type": "integer"
+        },
+        "event_type": {
+          "title": "Event Type",
+          "type": "string"
+        },
+        "levels": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Levels",
+          "type": "array"
+        },
+        "mean": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean"
+        },
+        "measure": {
+          "enum": [
+            "abs_excess_return",
+            "abnormal_return"
+          ],
+          "title": "Measure",
+          "type": "string"
+        },
+        "n_counted": {
+          "title": "N Counted",
+          "type": "integer"
+        },
+        "n_no_history": {
+          "title": "N No History",
+          "type": "integer"
+        },
+        "n_over": {
+          "title": "N Over",
+          "type": "integer"
+        },
+        "n_shared": {
+          "title": "N Shared",
+          "type": "integer"
+        },
+        "n_under": {
+          "title": "N Under",
+          "type": "integer"
+        },
+        "next_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Date"
+        },
+        "p_value": {
+          "title": "P Value",
+          "type": "number"
+        },
+        "q_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Q Value"
+        },
+        "since": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Since"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "typical": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Typical"
+        },
+        "verdict": {
+          "enum": [
+            "above",
+            "below",
+            "too_close",
+            "too_few"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_type",
+        "symbol",
+        "end_offset",
+        "measure",
+        "baseline",
+        "n_counted",
+        "n_over",
+        "n_under",
+        "typical",
+        "n_shared",
+        "n_no_history",
+        "since",
+        "next_date",
+        "mean",
+        "ci_lo",
+        "ci_hi",
+        "p_value",
+        "q_value",
+        "checked",
+        "verdict",
+        "levels",
+        "chance"
+      ],
+      "title": "Preview",
+      "type": "object"
+    },
     "PricedInOut": {
       "additionalProperties": false,
       "properties": {
@@ -3265,6 +3474,13 @@
       "title": "News",
       "type": "array"
     },
+    "previews": {
+      "items": {
+        "$ref": "#/$defs/Preview"
+      },
+      "title": "Previews",
+      "type": "array"
+    },
     "relations": {
       "items": {
         "$ref": "#/$defs/Relation"
@@ -3309,7 +3525,8 @@
     "community",
     "icons",
     "relations",
-    "lookups"
+    "lookups",
+    "previews"
   ],
   "title": "Spillover site data",
   "type": "object"

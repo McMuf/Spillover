@@ -90,11 +90,11 @@ export function companiesIn(title: string): string[] {
 const WEEK = "+4_trading_days";
 
 function verb(d: Direction): string {
-  return d === "up" ? "rises" : d === "down" ? "falls" : "moves more than usual";
+  return d === "up" ? "rises" : d === "down" ? "falls" : d === "calm" ? "moves less than usual" : "moves more than usual";
 }
 
 function href(p: { statement: string; eventType?: string; symbol: string; entities?: string[]; direction: Direction }): string {
-  const q = new URLSearchParams({ statement: p.statement, symbol: p.symbol, direction: p.direction, window: WEEK });
+  const q = new URLSearchParams({ statement: p.statement, symbol: p.symbol, direction: p.direction, window: WEEK, view: "lab" });
   if (p.eventType && p.eventType !== "NONE") q.set("eventType", p.eventType);
   if (p.entities?.length) q.set("entities", p.entities.join(", "));
   return `/submit?${q.toString()}`;

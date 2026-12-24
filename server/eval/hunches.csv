@@ -1,0 +1,61 @@
+id,group,hunch,news,market,side,cannot
+1,clear,The S&P 500 moves more than usual on Fed days,fed,sp500,bigger,
+2,clear,Stocks go up after the Fed announces its decision,fed,sp500,up,
+3,clear,tech stocks drop after the inflation report,cpi,nasdaq,down,
+4,clear,The dollar gets stronger the day after a jobs report,jobs,dollar,up,
+5,clear,when cpi comes out the market goes crazy,cpi,sp500,bigger,
+6,clear,I think the yen barely reacts to the Fed,fed,yen,same,
+7,clear,Payrolls day is a big swing day for the Nasdaq,jobs,nasdaq,bigger,
+8,clear,Inflation reports don't really move the stock market,cpi,sp500,same,
+9,clear,The market falls within a week of an FOMC meeting,fed,sp500,down,
+10,clear,the nasdaq is more volatile when jobs numbers are released,jobs,nasdaq,bigger,
+11,clear,"After a Fed announcement, the dollar weakens",fed,dollar,down,
+12,clear,US stocks rally the day after CPI,cpi,sp500,up,
+13,clear,Fed decisions have no real effect on the S&P,fed,sp500,same,
+14,clear,Big tech IPOs push the Nasdaq up for a week,ipo,nasdaq,up,
+15,clear,the S&P 500 slides after a huge company goes public,ipo,sp500,down,
+16,clear,Every time the unemployment report is published the dollar jumps around a lot,jobs,dollar,bigger,
+17,clear,USDJPY makes bigger moves on inflation days,cpi,yen,bigger,
+18,clear,wall street always sells off after powell speaks at the fed meeting,fed,sp500,down,
+19,clear,The Nasdaq beats the S&P 500 after Fed decisions,fed,nasdaq,up,
+20,clear,does the dollar swing more than normal after the jobs report?,jobs,dollar,bigger,
+21,clear,equities climb in the week after the consumer price index is released,cpi,sp500,up,
+22,clear,Jobs Friday is overrated. Stocks do nothing special.,jobs,sp500,same,
+23,clear,tech gets hit harder than the rest of the market on fed day,fed,nasdaq,down,
+24,clear,I bet the dollar drops against the yen after the Fed decides on rates,fed,yen,down,
+25,clear,NFP makes the S&P go up the next day,jobs,sp500,up,
+26,clear,The stock market is calmer than people think after interest rate decisions,fed,sp500,same,
+27,clear,Shares lose ground the day inflation data is out,cpi,sp500,down,
+28,clear,when a giant tech startup lists on the stock exchange the nasdaq gets wild,ipo,nasdaq,bigger,
+29,clear,the greenback rises after cpi,cpi,dollar,up,
+30,clear,markets react way more to jobs reports than on a regular day,jobs,sp500,bigger,
+31,vague,Does the Fed matter?,fed,none,none,
+32,vague,what happens to stocks after inflation comes out,cpi,sp500,none,
+33,vague,the jobs report affects the dollar,jobs,dollar,none,
+34,vague,Fed days are weird,fed,none,none,
+35,vague,The Nasdaq always goes up after big news,none,nasdaq,up,
+36,vague,cpi day,cpi,none,none,
+37,vague,Things get volatile around the unemployment report,jobs,none,bigger,
+38,vague,the market drops when there's news,none,sp500,down,
+39,vague,IPOs change the market,ipo,sp500,none,
+40,vague,everything goes up after the fed,fed,none,up,
+41,vague,the dollar moves a lot after announcements,none,dollar,bigger,
+42,vague,Is the yen linked to Fed meetings?,fed,yen,none,
+43,vague,Investors panic after payrolls,jobs,none,none,
+44,vague,inflation reports impact tech,cpi,nasdaq,none,
+45,vague,My friend says stocks jump whenever something big gets announced,none,sp500,up,
+46,cannot,Tesla goes up after earnings,company,stock,up,company
+47,cannot,Bitcoin crashes when the Fed raises rates,fed,crypto,down,crypto
+48,cannot,The S&P 500 goes up when the Fed cuts rates,fed,sp500,up,outcome
+49,cannot,stocks will fall tomorrow after the CPI report,cpi,sp500,down,once
+50,cannot,Oil prices rise when there's a war in the Middle East,other,oil,up,other_news
+51,cannot,the market goes up when a Republican wins the election,other,sp500,up,other_news
+52,cannot,Higher than expected inflation makes the Nasdaq drop,cpi,nasdaq,down,outcome
+53,cannot,Airline stocks fall after a plane crash,other,other,down,other_news
+54,cannot,Gold goes up after inflation reports,cpi,gold,up,gold
+55,cannot,Nvidia moves a lot on Fed days,fed,stock,bigger,stock
+56,cannot,Mortgage rates drop after the Fed meets,fed,bonds,down,bonds
+57,cannot,the S&P 500 is higher a year after the Fed's decision,fed,sp500,up,longer
+58,cannot,Will the dollar rise after the next Fed meeting on January 28?,fed,dollar,up,once
+59,cannot,The euro falls when US jobs numbers come out,jobs,other,down,other_market
+60,cannot,I had pasta for lunch and it was great,none,none,none,nothing

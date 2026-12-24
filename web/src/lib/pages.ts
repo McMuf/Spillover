@@ -1,4 +1,4 @@
-import type { Lookup, SiteClaim, SiteData } from "../generated/site";
+import type { Lookup, Preview, SiteClaim, SiteData } from "../generated/site";
 import { answer, compareAnswer, compared, lookupPath, question, verdict } from "./lookup";
 import { eventHeadline, shortHeadline, whatPastDataSays } from "./plain";
 
@@ -50,7 +50,7 @@ const STATIC: PageMeta[] = [
   plain("architecture", "Architecture", "How the parts of Spillover fit together."),
   plain("privacy", "Privacy", "What this site keeps about you, and what it does not."),
   { ...plain("you", "Your account", "The sides you took, what you said, and your settings."), hidden: true },
-  plain("submit", "Submit a claim", "Turn an idea about news and markets into a claim that can be tested."),
+  plain("submit", "Test a hunch", "Type a hunch about news and markets in your own words, and see what happened every past time."),
 ];
 
 const STATUS: Record<SiteClaim["status"], string> = {
@@ -61,10 +61,10 @@ const STATUS: Record<SiteClaim["status"], string> = {
   Inconclusive: "Strict test: not proven yet.",
 };
 
-export function claimMeta(item: SiteClaim, lookups: Lookup[]): PageMeta {
+export function claimMeta(item: SiteClaim, previews: Preview[]): PageMeta {
   const heading = `Testing: ${shortHeadline(item)}`;
   const demo = item.backtest?.data_synthetic ? " Demo data, not real markets." : "";
-  const answer = `${whatPastDataSays(item, lookups).headline}. ${STATUS[item.status]}${demo}`;
+  const answer = `${whatPastDataSays(item, previews).headline}. ${STATUS[item.status]}${demo}`;
   const id = item.claim.id;
   return { path: `claims/${id}`, title: `${heading} | ${NAME}`, description: answer, heading, answer, image: `share/${id}.png` };
 }
@@ -82,7 +82,7 @@ function compareMeta(site: SiteData): PageMeta {
 }
 
 export function sitePages(site: SiteData): PageMeta[] {
-  const claims = site.claims.map((c) => claimMeta(c, site.lookups));
+  const claims = site.claims.map((c) => claimMeta(c, site.previews));
   return [
     ...STATIC,
     compareMeta(site),

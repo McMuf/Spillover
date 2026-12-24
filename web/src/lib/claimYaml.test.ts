@@ -1,7 +1,9 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { EMPTY_FORM, pullRequestUrl, toYaml, validateYaml, type ClaimForm } from "./claimYaml";
+import { EMPTY_FORM, fromYaml, problemsIn, pullRequestUrl, toYaml, type ClaimForm } from "./claimYaml";
 
 const GOOD: ClaimForm = {
+  ...EMPTY_FORM,
   id: "clm_demo_v1",
   statement: "After a headline, the stock falls by more than the market explains.",
   eventType: "DEMO_EVENT",
@@ -21,47 +23,56 @@ const GOOD: ClaimForm = {
 };
 
 describe("claim YAML generator and validator", () => {
+  const problems = (over: Partial<ClaimForm> = {}) => problemsIn({ ...GOOD, ...over });
+
   it("writes a swing claim and a counter-claim the engine's schema accepts", () => {
-    const text = toYaml({ ...GOOD, measure: "abs_excess_return", respondsTo: { claim: "clm_other_v2", stance: "counter" } });
-    expect(text).toContain("measure: abs_excess_return");
-    expect(text).toContain("responds_to: {claim: clm_other_v2, stance: counter}");
-    expect(validateYaml(text)).toEqual([]);
+    const f: ClaimForm = { ...GOOD, measure: "abs_excess_return", respondsTo: { claim: "clm_other_v2", stance: "counter" } };
+    expect(toYaml(f)).toContain("measure: abs_excess_return");
+    expect(toYaml(f)).toContain("responds_to: {claim: clm_other_v2, stance: counter}");
+    expect(problemsIn(f)).toEqual([]);
   });
 
   it("produces a claim that passes the engine's own JSON Schema", () => {
-    expect(validateYaml(toYaml(GOOD))).toEqual([]);
+    expect(problems()).toEqual([]);
   });
 
-  it("flags the unedited form: placeholders are never valid", () => {
-    const problems = validateYaml(toYaml(EMPTY_FORM)).join(" ");
-    expect(problems).toMatch(/REPLACE_ME/);
-    expect(problems).toMatch(/YOUR_GITHUB_HANDLE/);
+  it("never calls the empty form fine, and says what is missing in plain sentences", () => {
+    const found = problemsIn({ ...EMPTY_FORM });
+    expect(found.map((p) => p.field).sort()).toEqual(["entities", "eventType", "falsifier", "handle", "id", "statement", "symbol"]);
+    for (const { text } of found) {
+      expect(text).toMatch(/^[A-Z].*\.$/);
+      expect(text).not.toMatch(/must|_ME|instrument\.|schema|pattern/);
+    }
   });
 
   it.each([
     [{ id: "Clm_Bad" }, "id"],
     [{ id: "clm_no_version" }, "id"],
-    [{ minEvents: 3 }, "min_forward_events"],
+    [{ minEvents: 3 }, "minEvents"],
     [{ venue: "" }, "venue"],
     [{ falsifier: "short" }, "falsifier"],
-    [{ entities: "" }, "trigger_entities"],
-    [{ windowEnd: "tomorrow" }, "window"],
-  ] as Array<[Partial<ClaimForm>, string]>)("rejects %j", (patch, needle) => {
-    const problems = validateYaml(toYaml({ ...GOOD, ...patch }));
-    expect(problems.join(" ")).toContain(needle);
+    [{ entities: "" }, "entities"],
+    [{ windowEnd: "tomorrow" }, "windowEnd"],
+    [{ basket: "DAL" }, "basket"],
+    [{ factors: "A, B, C, D" }, "factors"],
+    [{ confidence: 1.4 }, "confidence"],
+    [{ symbol: "A B" }, "symbol"],
+    [{ handle: "" }, "handle"],
+    [{ venue: "us: {" }, "file"],
+    [{ kept: { banana: 1 } }, "file"],
+  ] as Array<[Partial<ClaimForm>, string]>)("puts the problem with %j next to its field", (patch, field) => {
+    expect(problems(patch).map((p) => p.field)).toEqual([field]);
   });
 
   it("accepts RFC 3339 timestamps and rejects near-misses (the compiled date-time check)", () => {
-    const withStamp = (v: string) => toYaml(GOOD).replace("set_by_ci_on_merge", v);
-    expect(validateYaml(withStamp("2026-01-05T12:00:00Z"))).toEqual([]);
-    expect(validateYaml(withStamp('"2026-01-05T12:00:00+02:00"'))).toEqual([]);
-    for (const bad of ["yesterday", '"2026-13-45T25:61:61Z"', '"2026-01-05"', '"2026-01-05T12:00:00"']) {
-      expect(validateYaml(withStamp(bad)).join(" "), bad).toContain("registered_at");
-    }
+    const stamped = (v: string) => problemsIn(GOOD, toYaml(GOOD).replace("set_by_ci_on_merge", v));
+    expect(stamped("2026-01-05T12:00:00Z")).toEqual([]);
+    expect(stamped('"2026-01-05T12:00:00+02:00"')).toEqual([]);
+    for (const bad of ["yesterday", '"2026-13-45T25:61:61Z"', '"2026-01-05"', '"2026-01-05T12:00:00"']) expect(stamped(bad)[0]?.text, bad).toContain("registered_at");
   });
 
-  it("reports YAML that does not parse", () => {
-    expect(validateYaml("id: [unclosed")[0]).toMatch(/does not parse/);
+  it("puts quotes around symbols the engine's YAML reader would take for true, false or a number", () => {
+    expect(toYaml({ ...GOOD, entities: "ON, NVDA", symbol: "005930" })).toMatch(/\["ON", NVDA\][\s\S]*symbol: "005930"/);
   });
 
   it("keeps multi-line text readable and registers via CI", () => {
@@ -80,15 +91,47 @@ describe("claim YAML generator and validator", () => {
 
 describe("second-order and outlet claims", () => {
   it("writes the link and the outlets in a form the engine's schema accepts", () => {
-    const text = toYaml({ ...GOOD, entities: "NVDA", symbol: "TSM", relation: "supplier", reportedBy: ["reuters.com", "wsj.com"] });
+    const f: ClaimForm = { ...GOOD, entities: "NVDA", symbol: "TSM", relation: "supplier", reportedBy: ["reuters.com", "wsj.com"] };
+    const text = toYaml(f);
     expect(text).toContain("relation: supplier");
     expect(text).toContain("reported_by: [reuters.com, wsj.com]");
-    expect(validateYaml(text)).toEqual([]);
+    expect(problemsIn(f)).toEqual([]);
   });
 
   it("leaves both out when unused", () => {
     const text = toYaml(GOOD);
     expect(text).not.toContain("relation:");
     expect(text).not.toContain("reported_by:");
+  });
+});
+
+describe("bringing in a claim file", () => {
+  const FULL: ClaimForm = { ...GOOD, basket: "DAL, UAL", factors: "MKT, XLK", confidence: 0.7, versions: 4, relation: "peer", reportedBy: ["reuters.com"], respondsTo: { claim: "clm_other_v2", stance: "refine" }, kept: { decompose: ["spillover"], analyst: { name: "bot", model: "m", version: "1" } } };
+
+  it("loses nothing on the way out and back", () => {
+    for (const f of [GOOD, FULL]) {
+      const back = fromYaml(toYaml(f));
+      expect(back).toEqual({ form: f, direction: "down" });
+      expect(problemsIn(f)).toEqual([]);
+    }
+  });
+
+  it("knows all four directions", () => {
+    const way = (o: Partial<ClaimForm>) => (fromYaml(toYaml({ ...GOOD, ...o })) as { direction: string }).direction;
+    expect([way({ expectedSign: "positive" }), way({ measure: "abs_excess_return", expectedSign: "positive" }), way({ measure: "abs_excess_return" })]).toEqual(["up", "swing", "calm"]);
+  });
+
+  it("explains a file it cannot use, in plain words", () => {
+    for (const bad of ["id: [unclosed", "just some words", "- a\n- b", "a: 1", "x".repeat(30_000)]) expect((fromYaml(bad) as { problem: string }).problem, bad.slice(0, 20)).toMatch(/^That/);
+  });
+
+  it("opens every registered claim", () => {
+    const names = readdirSync("../claims").filter((n) => n.endsWith(".yaml") && !n.startsWith("_"));
+    expect(names.length).toBeGreaterThan(5);
+    for (const n of names) {
+      const got = fromYaml(readFileSync(`../claims/${n}`, "utf8"));
+      if ("problem" in got) throw new Error(`${n}: ${got.problem}`);
+      expect(problemsIn(got.form), n).toEqual([]);
+    }
   });
 });

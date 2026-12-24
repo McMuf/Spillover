@@ -171,6 +171,9 @@ class Claim(_Strict):
         ]
         | None
     ) = None
+    # How many versions of the idea were checked against history before this one was chosen. Trying
+    # many makes one look good by luck, so the page says so. It never changes the grading.
+    versions_previewed: Annotated[int, Field(ge=1, le=999)] | None = None
     # Written by an AI analyst rather than a person (see Analyst).
     analyst: Analyst | None = None
     success: Success

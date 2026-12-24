@@ -36,7 +36,7 @@ export function claimParts(item: SiteClaim): ClaimParts {
     market: name.replace(/^the /, ""),
     should:
       c.measure === "abs_excess_return"
-        ? `move more than ${beyond ? "the wider market explains" : "usual"}`
+        ? `move ${c.expected_sign === "negative" ? "less" : "more"} than ${beyond ? "the wider market explains" : "usual"}`
         : `${c.expected_sign === "positive" ? "rise" : "fall"} more than ${beyond ? "the wider market explains" : "usual"}`,
     within: `${days} trading days`,
   };

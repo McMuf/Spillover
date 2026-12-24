@@ -23,7 +23,7 @@ export default defineConfig({
       command: "pnpm exec vite build --outDir dist-picks --logLevel error && pnpm exec vite preview --outDir dist-picks --port 4174 --strictPort",
       url: "http://localhost:4174",
       reuseExistingServer: false,
-      env: { SUPABASE_URL: "https://picks.invalid", SUPABASE_KEY: "sb_publishable_only_for_tests", SIGN_IN: "google,github" },
+      env: { SUPABASE_URL: "https://picks.invalid", SUPABASE_KEY: "sb_publishable_only_for_tests", SIGN_IN: "google,github", HUNCH_URL: "https://hunch.invalid" },
     },
   ],
 });

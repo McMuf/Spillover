@@ -35,6 +35,8 @@ regarding a particular claim or outcome.
 
 ## What it does
 
+- **Test a hunch.** Type an idea in your own words, see it rewritten as one testable sentence, and see what
+  happened every past time next to normal days. An AI may sort the words; it never gives a number.
 - **Guided claim form.** Seven short steps take you from a news story to a testable claim, with no finance
   background needed. Fixed, readable rules (not an AI) flag vague ideas: questions, missing directions,
   hedging, one-off stories and price targets.

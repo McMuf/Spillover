@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SiteClaim } from "../generated/site";
-import { makeBacktest, makeClaim, makeLookup } from "../test-utils";
+import { makeBacktest, makeClaim, makePreview } from "../test-utils";
 import { brandFor, instrumentName } from "./brands";
 import { beforeTheNews, categoryOf, eventHeadline, eventLabel, eventTitle, outletsText, pastAnswer, relationText, shortHeadline, pastStat, whatPastDataSays, windowWords } from "./plain";
 
@@ -24,9 +24,9 @@ describe("plain-English helpers", () => {
   });
 
   it("writes short headlines a non-specialist can read", () => {
-    const fomc = withClaim({ event_type: "FOMC_DECISION", measure: "abs_excess_return", baseline: "constant_mean", instrument: { venue: "us_index", symbol: "SPX", basket: null } });
+    const fomc = withClaim({ event_type: "FOMC_DECISION", expected_sign: "positive", measure: "abs_excess_return", baseline: "constant_mean", instrument: { venue: "us_index", symbol: "SPX", basket: null } });
     expect(shortHeadline(fomc)).toBe("The S&P 500 moves more than usual after Fed rate decisions");
-    const beyond = withClaim({ event_type: "CPI_RELEASE", measure: "abs_excess_return", baseline: "factor_only", instrument: { venue: "us_index", symbol: "NASDAQ", basket: null } });
+    const beyond = withClaim({ event_type: "CPI_RELEASE", expected_sign: "positive", measure: "abs_excess_return", baseline: "factor_only", instrument: { venue: "us_index", symbol: "NASDAQ", basket: null } });
     expect(shortHeadline(beyond)).toBe("The Nasdaq moves more than the wider market explains after inflation reports");
     const placebo = withClaim({ event_type: "RANDOM_DATE", instrument: { venue: "us_index", symbol: "NASDAQ", basket: null } });
     expect(shortHeadline(placebo)).toBe("Placebo: does the Nasdaq move on random days?");
@@ -53,7 +53,7 @@ describe("plain-English helpers", () => {
 
 describe("what past events show", () => {
   const swing = (mean: number, ci_lo: number, ci_hi: number) => ({
-    ...withClaim({ event_type: "FOMC_DECISION", measure: "abs_excess_return", baseline: "constant_mean", instrument: { venue: "us_index", symbol: "SPX", basket: null } }),
+    ...withClaim({ event_type: "FOMC_DECISION", expected_sign: "positive", measure: "abs_excess_return", baseline: "constant_mean", instrument: { venue: "us_index", symbol: "SPX", basket: null } }),
     backtest: makeBacktest({ n_effective: 46, mean, ci_lo, ci_hi }),
   });
   it("is too close to call when the range includes a normal day, and always gives the normal day's number", () => {
@@ -64,15 +64,15 @@ describe("what past events show", () => {
     expect(pastAnswer(swing(0.2, 0.1, 0.3), [])).toMatchObject({ label: "Bigger moves than usual", clear: true });
     expect(pastAnswer(swing(-0.2, -0.3, -0.1), [])).toMatchObject({ label: "Smaller moves than usual", clear: true });
   });
-  it("agrees with the lookup page, which allows for every pairing that was checked", () => {
+  it("agrees with the lookup and hunch pages, which allow for every question that was checked", () => {
     const item = swing(0.06, 0.01, 0.12);
-    const strict = [makeLookup({ verdict: "too_close" }), makeLookup({ market: "dollar", symbol: "USD", verdict: "bigger" })];
+    const strict = [makePreview({ verdict: "above", symbol: "USD" }), makePreview({ verdict: "too_close", checked: 12 })];
     expect(pastAnswer(item, strict)).toMatchObject({ label: "Too close to call", clear: false });
-    expect(pastAnswer(item, strict)!.sentence).toContain("we checked 2 pairings like this one, so it could be chance");
+    expect(pastAnswer(item, strict)!.sentence).toContain("we checked 12 questions like this one, so it could be chance");
     expect(pastStat(item, strict)).toMatchObject({ dir: "flat", cls: "text-muted" });
     expect(whatPastDataSays(item, strict).detail).toContain("does not include the typical 50%, but");
     // Clear there too: nothing changes.
-    expect(pastAnswer(item, [makeLookup({ verdict: "bigger" })])).toMatchObject({ clear: true });
+    expect(pastAnswer(item, [makePreview({ verdict: "above" })])).toMatchObject({ clear: true });
   });
   it("never says the news caused anything", () => {
     const words = [swing(0.2, 0.1, 0.3), swing(0.07, -0.01, 0.16), makeClaim()].flatMap((c) => [shortHeadline(c), whatPastDataSays(c, []).headline, whatPastDataSays(c, []).detail]);

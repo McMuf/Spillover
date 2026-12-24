@@ -41,7 +41,7 @@ if (/\brequire\(|new Function|\beval\(/.test(code)) {
 await writeFile(resolve(out, "validateClaim.js"), code);
 await writeFile(
   resolve(out, "validateClaim.d.ts"),
-  `export interface ValidationIssue { instancePath: string; message?: string }
+  `export interface ValidationIssue { instancePath: string; keyword: string; params: Record<string, unknown>; message?: string }
 declare function validate(data: unknown): boolean;
 declare namespace validate { let errors: ValidationIssue[] | null | undefined }
 export default validate;

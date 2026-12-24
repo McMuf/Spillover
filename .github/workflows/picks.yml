@@ -5,7 +5,8 @@ name: picks
 # Supabase pauses one that nobody has used for a week. health.yml opens an issue if this stops succeeding.
 #
 # One-time setup. Until step 4 is done, the site shows no sign-in at all.
-#   1. Create a free project at supabase.com. In SQL Editor, run db/migrations/0001_picks.sql.
+#   1. Create a free project at supabase.com. In SQL Editor, run each file in db/migrations, in order.
+#      Already set up? Run only the ones added since. 0002 lets people suggest ideas.
 #   2. Authentication > URL Configuration: set both the Site URL and the one redirect URL to
 #      https://mcmuf.github.io/Spillover/you/
 #   3. Authentication > Sign In / Providers: turn Email off, and Google and/or GitHub on.

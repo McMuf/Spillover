@@ -350,6 +350,20 @@
       "title": "Trigger Entities",
       "type": "array"
     },
+    "versions_previewed": {
+      "anyOf": [
+        {
+          "maximum": 999,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Versions Previewed"
+    },
     "window": {
       "$ref": "#/$defs/Window"
     }

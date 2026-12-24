@@ -1,4 +1,5 @@
 import type { SiteData } from "../generated/site";
+import { isDated } from "./hunch";
 import { eventLabel, shortName } from "./plain";
 
 export type TaxonomyEntry = SiteData["taxonomy"][number];
@@ -61,18 +62,9 @@ export function symbolCheck(symbol: string, priced: string[]): Check | null {
   };
 }
 
-const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
-const ONE_OFF: RegExp[] = [
-  new RegExp(`\\b${MONTH}\\.? \\d{1,2}\\b`, "i"), // "March 3"
-  new RegExp(`\\b\\d{1,2} ${MONTH}\\b`, "i"), // "3 March"
-  /\b(?:19|20)\d{2}\b/, // a year
-  /\b\d{4}-\d{2}-\d{2}\b/, // an ISO date
-  /\b(?:today|yesterday|tomorrow|tonight|this (?:morning|week|month|year)|last (?:week|night|month)|right now)\b/i,
-];
-
 /** A hint when a statement reads like one specific story rather than a kind of event. */
 export function oneOffHint(statement: string): Check | null {
-  if (!ONE_OFF.some((r) => r.test(statement))) return null;
+  if (!isDated(statement)) return null;
   return {
     level: "warn",
     text:
@@ -98,7 +90,7 @@ export function plainSentence(
   swing = false,
 ): string | null {
   if (!eventType || !symbol.trim()) return null;
-  if (swing) return `When ${eventLabel(eventType)}, ${shortName(symbol.trim())} moves more than usual in either direction, ${WINDOW[windowEnd] ?? windowEnd}.`;
+  if (swing) return `When ${eventLabel(eventType)}, ${shortName(symbol.trim())} moves ${sign === "negative" ? "less" : "more"} than usual in either direction, ${WINDOW[windowEnd] ?? windowEnd}.`;
   const move = sign === "positive" ? "rises" : "falls";
   const versus = baseline === "factor_only" ? "more than the market explains" : "more than usual";
   return `When ${eventLabel(eventType)}, ${shortName(symbol.trim())} ${move} ${versus}, ${WINDOW[windowEnd] ?? windowEnd}.`;
@@ -150,7 +142,8 @@ export function vagueHints(statement: string): Check[] {
   return out;
 }
 
-export type Direction = "up" | "down" | "swing";
+/** "calm" is a claim that moves are smaller than usual. It is stronger than "nothing special happens". */
+export type Direction = "up" | "down" | "swing" | "calm";
 
 /** Index-like series are their own market, so they are compared with their own normal day. */
 const OWN_BASELINE = new Set(["SPX", "MKT", "USD", "USDJPY", "WTI"]);
@@ -183,6 +176,9 @@ export function suggestedFalsifier(symbol: string, direction: Direction, minEven
   const name = shortName(symbol.trim() || "the market");
   if (direction === "swing") {
     return `After ${minEvents} new events, ${name}'s moves are not bigger than its ordinary moves of the same length (the interval for the size rank includes the typical 50% or lies below it).`;
+  }
+  if (direction === "calm") {
+    return `After ${minEvents} new events, ${name}'s moves are not smaller than its ordinary moves of the same length (the interval for the size rank includes the typical 50% or lies above it).`;
   }
   const way = direction === "up" ? "above" : "below";
   return `After ${minEvents} new events, ${name}'s average abnormal move is not clearly ${way} zero (the 95% interval includes zero or lies on the other side).`;

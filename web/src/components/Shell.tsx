@@ -89,9 +89,9 @@ export function Shell() {
   }, [site, pathname]);
   const repo = site?.meta.repo ?? "McMuf/Spillover";
   // Listing and claim pages use the full width; reading pages stay at a readable measure, with a fern beside them.
-  const wide = ["/", "/browse", "/news", "/questions", "/scoreboard", "/method", "/architecture", "/you"].includes(pathname) || pathname.startsWith("/claims/") || pathname.startsWith("/after");
+  const wide = ["/", "/browse", "/news", "/questions", "/scoreboard", "/method", "/architecture", "/you", "/submit"].includes(pathname) || pathname.startsWith("/claims/") || pathname.startsWith("/after");
   // Only pages that have a Lab view offer the switch.
-  const hasLab = pathname.startsWith("/after");
+  const hasLab = pathname.startsWith("/after") || pathname === "/submit";
 
   // Someone who prefers Lab passes it on when they copy the address.
   const unsaid = hasLab && lab && !params.has("view");
@@ -125,11 +125,11 @@ export function Shell() {
               </div>
             )}
             <div className={`hidden w-52 ${hasLab ? "xl:block" : "lg:block"}`}><SearchField inputRef={searchRef} /></div>
-            <Link to="/submit" aria-label="Submit a claim" className={`btn inline-flex h-9 items-center gap-1.5 whitespace-nowrap bg-pop px-2.5 text-sm font-medium text-on-pop hover:brightness-110 ${hasLab ? "lg:px-4" : "sm:px-4"}`}>
+            <Link to="/submit" aria-label="Test a hunch" className={`btn inline-flex h-9 items-center gap-1.5 whitespace-nowrap bg-pop px-2.5 text-sm font-medium text-on-pop hover:brightness-110 ${hasLab ? "lg:px-4" : "sm:px-4"}`}>
               <span className={hasLab ? "lg:hidden" : "sm:hidden"}>
                 <Icon name="submit" size={16} />
               </span>
-              <span className={hasLab ? "hidden lg:inline" : "hidden sm:inline"}>Submit a claim</span>
+              <span className={hasLab ? "hidden lg:inline" : "hidden sm:inline"}>Test a hunch</span>
             </Link>
             {phase !== "off" && (
               <Link

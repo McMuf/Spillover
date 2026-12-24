@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useAccount } from "../lib/account";
 import { COUNTER } from "../lib/count";
+import { canSuggest } from "../lib/hunchClient";
 import { PROVIDER_NAME } from "../lib/picksConfig";
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
@@ -37,6 +38,24 @@ export default function PrivacyPage() {
         <p>
           Pictures next to headlines load from the news outlets, and live headlines from the GDELT Project, so those sites see your IP address on the pages that show them. Comments run on GitHub through giscus, under GitHub&apos;s own rules.
         </p>
+      </Part>
+
+      <Part title="When you test a hunch">
+        {__HUNCH__ ? (
+          <>
+            <p>
+              What you type is sent to our small server at Cloudflare, where an AI sorts it into a kind of news, a market and a direction. We do not keep your words. For 30 days we keep those labels with a one-way code made from the words, so the same hunch is not read twice. Cloudflare sees your IP address, which is also used to stop anyone sending too many.
+            </p>
+            <p>Please leave out anything private all the same. If the server is off, your words are read in your own browser and go nowhere.</p>
+          </>
+        ) : (
+          <p>What you type is read in your own browser and is not sent anywhere.</p>
+        )}
+        {canSuggest() && (
+          <p>
+            If you press &ldquo;Suggest this&rdquo; or &ldquo;Ask for this&rdquo;, we save the choices shown, how many versions you looked at, the time, and your own wording of what would prove you wrong if you changed it. We do not save who you are or what you typed at the top. It is stored by Supabase, which sees your IP address.
+          </p>
+        )}
       </Part>
 
       {phase !== "off" && (

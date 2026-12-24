@@ -155,7 +155,7 @@ function Lead({ stories, live, site, now }: { stories: Headline[]; live: LiveNew
             {!past && isTestable(h, site) && (
               <p className="mt-3 text-sm">
                 <span className="text-muted">Nobody has tested this kind of news yet.</span>{" "}
-                <Link to={`/submit?eventType=${encodeURIComponent(h.event_type)}`} className="font-medium text-accent hover:underline">
+                <Link to={`/submit?eventType=${encodeURIComponent(h.event_type)}&view=lab`} className="font-medium text-accent hover:underline">
                   Write a claim about events like this
                 </Link>
               </p>

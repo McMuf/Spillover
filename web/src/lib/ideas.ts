@@ -1,5 +1,5 @@
 import type { SiteClaim, SiteData } from "../generated/site";
-import type { ClaimForm } from "./claimForm";
+import { symbols, type ClaimForm } from "./claimForm";
 import { liveClaims } from "./plain";
 
 /** One claim per idea. The engine works out the key (engine/spillover/ideas.py); a draft uses the same rule. */
@@ -11,10 +11,10 @@ export function draftIdea(f: ClaimForm, taxonomy: SiteData["taxonomy"]): string 
   return [
     f.eventType,
     origin === "calendar" || origin === "control" ? "" : who.join("+"),
-    `${f.venue.trim()}:${f.symbol.trim()}`,
+    `${f.venue.trim()}:${(symbols(f.basket).length ? symbols(f.basket).sort() : [f.symbol.trim()]).join("+")}`,
     `+${days}`,
     f.measure === "abs_excess_return" ? "size" : "direction",
-    f.baseline === "constant_mean" ? "own" : "MKT",
+    f.baseline === "constant_mean" ? "own" : symbols(f.factors).sort().join("+") || (typeof f.kept.factor === "string" ? f.kept.factor : "MKT"),
     [...f.reportedBy].sort().join("+"),
   ].join("|");
 }
@@ -28,6 +28,7 @@ export function existingClaim(f: ClaimForm, site: SiteData): SiteClaim | null {
 const subject = (idea: string) => idea.split("|").slice(0, 3).join("|");
 
 /** Claims on the same event, companies and market with another window or measure. */
-export function relatedClaims(item: SiteClaim, site: SiteData): SiteClaim[] {
-  return liveClaims(site).filter((c) => c.idea !== item.idea && subject(c.idea) === subject(item.idea));
+export function claimsNear(idea: string, site: SiteData): SiteClaim[] {
+  return liveClaims(site).filter((c) => c.idea !== idea && subject(c.idea) === subject(idea));
 }
+export const relatedClaims = (item: SiteClaim, site: SiteData): SiteClaim[] => claimsNear(item.idea, site);

@@ -57,9 +57,10 @@ from spillover.ledger import (
     load_prediction,
     prediction_files,
 )
-from spillover.lookup import LookupResult, look_up_all
+from spillover.lookup import END_OFFSET, LookupResult, look_up_all
 from spillover.models import Claim, superseded_ids
 from spillover.placebo_events import BACKTEST_ONLY_PREFIX
+from spillover.previews import PreviewResult, preview_all
 from spillover.relations import Relation, supporting
 from spillover.replicate import load_result, result_path
 from spillover.rules_extractor import COMPANIES_FILE, RulesExtractor, shown_event_type
@@ -584,6 +585,34 @@ class Lookup(_M):
     chances: list[ChancePoint]
 
 
+class Preview(_M):
+    """What past data says about one hunch. History only, never graded."""
+
+    event_type: str
+    symbol: str
+    end_offset: int  # trading days after the news
+    measure: Literal["abs_excess_return", "abnormal_return"]
+    baseline: Literal["constant_mean", "factor_only"]
+    n_counted: int
+    n_over: int  # moved more than usual, rose, or beat the wider market
+    n_under: int  # the other way; a move of exactly nothing is in neither count
+    typical: float | None  # the share of ordinary stretches that would do the same
+    n_shared: int  # left out: other scheduled news in the same days
+    n_no_history: int
+    since: date | None  # the first event counted
+    next_date: date | None
+    mean: float | None
+    ci_lo: float | None
+    ci_hi: float | None
+    p_value: float
+    q_value: float | None  # adjusted for `checked` questions; None: too few events
+    checked: int
+    verdict: Literal["above", "below", "too_close", "too_few"]
+    levels: list[float]  # one per counted event, oldest first; 0.5 is a normal day
+    # For a claim on the side the past average points to. The other side is unlikely to be clear.
+    chance: ClearChanceOut | None
+
+
 EMPTY_ICONS = SiteIcons(domains={}, symbols={}, people={})
 
 
@@ -620,6 +649,7 @@ class SiteData(_M):
     icons: SiteIcons  # real icons stored with the site, so nothing shows a placeholder
     relations: list[Relation]  # reviewed second-order links (labels/relations.csv)
     lookups: list[Lookup]  # every scheduled report paired with every market it can be checked on
+    previews: list[Preview]  # every question the hunch page can answer
 
 
 EMPTY_COMMUNITY = Community(
@@ -857,6 +887,55 @@ def _lookup(r: LookupResult, claims: list[Claim], q: float | None) -> Lookup:
             if c.event_type == r.event_type and c.instrument.members == [r.symbol]
         ),
         chances=[ChancePoint(events=n, chance=p) for n, p in chance_ladder(b)],
+    )
+
+
+def build_previews(results: list[PreviewResult], lookups: list[Lookup]) -> list[Preview]:
+    """Each answer, with its p-value adjusted for every question the page can answer. One that a
+    lookup page also answers keeps that page's adjustment, so the two always agree."""
+    enough = [r for r in results if r.backtest.n_effective >= r.backtest.min_events]
+    qs = fdr_adjust([r.backtest.p_value for r in enough])
+    q_of = {id(r): q for r, q in zip(enough, qs, strict=True)}
+    return [_preview(r, q_of.get(id(r)), len(enough), lookups) for r in results]
+
+
+def _preview(r: PreviewResult, q: float | None, checked: int, lookups: list[Lookup]) -> Preview:
+    b = r.backtest
+    if (r.end_offset, r.measure, r.baseline) == (END_OFFSET, "abs_excess_return", "constant_mean"):
+        pages = [x for x in lookups if (x.event_type, x.symbol) == (r.event_type, r.symbol)]
+        if pages:
+            q, checked = pages[0].q_value, len(lookups)
+    lo, hi = _f(b.ci_lo), _f(b.ci_hi)
+    verdict: Literal["above", "below", "too_close", "too_few"] = "too_close"
+    if q is None or lo is None or hi is None:
+        verdict = "too_few"
+    elif lo > 0 and q < FDR_LEVEL:
+        verdict = "above"
+    elif hi < 0 and q < FDR_LEVEL:
+        verdict = "below"
+    return Preview(
+        event_type=r.event_type,
+        symbol=r.symbol,
+        end_offset=r.end_offset,
+        measure=r.measure,
+        baseline=r.baseline,
+        n_counted=b.n_effective,
+        n_over=r.n_over,
+        n_under=r.n_under,
+        typical=r.typical,
+        n_shared=b.n_scheduled_overlap,
+        n_no_history=b.n_no_history,
+        since=min((e.event_date for e in b.events), default=None),
+        next_date=r.next_date,
+        mean=_f(b.mean),
+        ci_lo=lo,
+        ci_hi=hi,
+        p_value=b.p_value,
+        q_value=q,
+        checked=checked,
+        verdict=verdict,
+        levels=r.levels,
+        chance=ClearChanceOut(**asdict(r.chance)) if r.chance else None,
     )
 
 
@@ -1304,6 +1383,10 @@ def build_site_data(
         )
 
     news, upcoming = build_news(data, event_to_claims, store, today)
+    lookups = build_lookups(
+        look_up_all(data, today or data.as_of),
+        [c for c, _ in claims if c.id not in replaced],
+    )
     return SiteData(
         schema_version=1,
         meta=SiteMeta(
@@ -1327,10 +1410,8 @@ def build_site_data(
         community=community or EMPTY_COMMUNITY,
         icons=EMPTY_ICONS,
         relations=links,
-        lookups=build_lookups(
-            look_up_all(data, today or data.as_of),
-            [c for c, _ in claims if c.id not in replaced],
-        ),
+        lookups=lookups,
+        previews=build_previews(preview_all(data, today or data.as_of), lookups),
     )
 
 

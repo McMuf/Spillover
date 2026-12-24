@@ -53,7 +53,7 @@ const FOLD = "fold py-4";
 function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
   const c = item.claim;
   const b = item.backtest;
-  const verdict = whatPastDataSays(item, site.lookups);
+  const verdict = whatPastDataSays(item, site.previews);
   const before = beforeTheNews(item);
   const link = relationText(item);
   const outlets = outletsText(item);
@@ -179,7 +179,7 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
           {b ? (
             <>
               <Row label="Backtest estimate">
-                <span className={pastStat(item, site.lookups).cls}>{pastStat(item, site.lookups).text}</span> <span className="text-muted">{intervalText(b.ci_lo, b.ci_hi, c.measure)}</span>
+                <span className={pastStat(item, site.previews).cls}>{pastStat(item, site.previews).text}</span> <span className="text-muted">{intervalText(b.ci_lo, b.ci_hi, c.measure)}</span>
               </Row>
               <Row label="Backtest sample">
                 n={b.n_effective} effective of {b.n_matched} matched
@@ -284,8 +284,8 @@ function Markets({ item, site, setTab }: { item: SiteClaim; site: SiteData; setT
             </div>
             {m.main && b && (
               <div className="text-right">
-                <p className={`text-[17px] font-semibold tabular-nums ${pastStat(item, site.lookups).cls}`}>{pastStat(item, site.lookups).value}</p>
-                {pastStat(item, site.lookups).note && <p className="text-xs text-muted">{pastStat(item, site.lookups).note}</p>}
+                <p className={`text-[17px] font-semibold tabular-nums ${pastStat(item, site.previews).cls}`}>{pastStat(item, site.previews).value}</p>
+                {pastStat(item, site.previews).note && <p className="text-xs text-muted">{pastStat(item, site.previews).note}</p>}
                 <p className="text-[13px] font-medium text-muted">Backtest, {b.n_effective} events</p>
               </div>
             )}
@@ -296,7 +296,7 @@ function Markets({ item, site, setTab }: { item: SiteClaim; site: SiteData; setT
             </span>
             {m.idea}
           </p>
-          {m.main && chart && <AreaChart values={chart.mean} markIndex={chart.days.indexOf(0)} height={170} tone={TONE[pastStat(item, site.lookups).dir]} />}
+          {m.main && chart && <AreaChart values={chart.mean} markIndex={chart.days.indexOf(0)} height={170} tone={TONE[pastStat(item, site.previews).dir]} />}
           {m.main && (
             <div className="mt-4 grid grid-cols-2 gap-3">
               <button type="button" onClick={() => setTab("evidence")} className="bg-pop py-2.5 font-medium text-on-pop hover:brightness-110">
@@ -322,7 +322,7 @@ function Sides({ item, site }: { item: SiteClaim; site: SiteData }) {
   const registered = item.status !== "Draft";
   const answers = item.responses.map((r) => findClaim(site, r.claim_id)).filter((c) => c !== undefined && !c.superseded_by) as SiteClaim[];
   const related = [...new Set([...relatedClaims(item, site), ...answers])];
-  const verdict = whatPastDataSays(item, site.lookups);
+  const verdict = whatPastDataSays(item, site.previews);
   const link = "inline-flex bg-surface-alt px-4 py-2 text-sm font-semibold hover:bg-line";
   return (
     <div className="space-y-6">
@@ -404,7 +404,7 @@ function Sides({ item, site }: { item: SiteClaim; site: SiteData }) {
       <section aria-labelledby="start-h" className="space-y-3">
         <h2 id="start-h" className={H3}>Contribute</h2>
         <div className="flex flex-wrap gap-2">
-          <Link className={link} to={`/submit?refine=${encodeURIComponent(id)}`}>
+          <Link className={link} to={`/submit?refine=${encodeURIComponent(id)}&view=lab`}>
             Try another window or market
           </Link>
           <a className={link} href={newFileUrl(repo, "challenges", "chl_REPLACE_ME_v1.yaml", challengeTemplate(id))}>
@@ -462,7 +462,7 @@ function Evidence({ item, site }: { item: SiteClaim; site: SiteData }) {
           </div>
           {mode === "chart" ? (
             <Suspense fallback={<p className="text-muted">Loading chart…</p>}>
-              <EventWindowChart chart={chart} tone={TONE[pastStat(item, site.lookups).dir]} />
+              <EventWindowChart chart={chart} tone={TONE[pastStat(item, site.previews).dir]} />
             </Suspense>
           ) : (
             <div tabIndex={0} role="region" aria-label="Mean path by day (scrollable)" className={`${tableWrap} max-h-80`}>
@@ -567,7 +567,7 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
     rulesVersion: site.meta.rules_version,
     engineVersion: site.meta.engine_version,
   };
-  const past = pastAnswer(item, site.lookups);
+  const past = pastAnswer(item, site.previews);
   const marks = pastBars(item);
   const entryNo = entryNumbers(site).get(c.id);
 
@@ -592,6 +592,11 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
             {entryNo ? `, entry no. ${entryNo}. ` : ". "}
           </span>
           <Verify item={item} repo={site.meta.repo} />
+          {c.versions_previewed && (
+            <p className="mt-2">
+              {c.versions_previewed === 1 ? "One version" : `${c.versions_previewed} versions`} of this idea {c.versions_previewed === 1 ? "was" : "were"} checked against history before it was put forward.
+            </p>
+          )}
         </div>
         </Tracker>
       </header>

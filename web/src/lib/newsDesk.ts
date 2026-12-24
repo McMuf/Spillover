@@ -59,7 +59,7 @@ export function pastTimes(site: SiteData, h: Headline): PastTimes | null {
   if (report) return pastReports(site, report);
   if (h.event_type === "NONE") return null;
   const tested = claimsAboutType(site, h.event_type).flatMap((c) => {
-    const past = pastAnswer(c, site.lookups);
+    const past = pastAnswer(c, site.previews);
     return past && c.backtest ? [{ c, past, n: c.backtest.n_effective }] : [];
   });
   if (tested.length === 0) return null;

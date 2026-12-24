@@ -17,6 +17,9 @@ import numpy as np
 from spillover.data import DataError, MarketData
 from spillover.eventstudy import (
     BacktestReport,
+    Baseline,
+    FloatArray,
+    Measure,
     contaminated_days,
     matching_events,
     run_backtest,
@@ -63,19 +66,27 @@ class LookupResult:
     events: list[PastReport]  # oldest first; without reports that lack enough history
 
 
-def _question(report_page: str, event_type: str, entity: str, symbol: str, venue: str) -> Claim:
+def question(
+    event_type: str,
+    entity: str,
+    symbol: str,
+    venue: str,
+    end_offset: int = END_OFFSET,
+    measure: Measure = "abs_excess_return",
+    baseline: Baseline = "constant_mean",
+) -> Claim:
     """The pairing in the form the engine reads. Never saved, registered or graded."""
     return Claim.model_validate(
         {
-            "id": f"clm_lookup_{report_page}_{symbol.lower()}_v1",
-            "statement": f"{symbol} moves more than usual after {event_type}.",
+            "id": f"clm_lookup_{event_type.lower()}_{symbol.lower()}_v1",
+            "statement": f"What {symbol} does after {event_type}.",
             "event_type": event_type,
             "trigger_entities": [entity],
             "instrument": {"venue": venue, "symbol": symbol},
-            "window": {"start": "first_report", "end": f"+{END_OFFSET}_trading_day"},
+            "window": {"start": "first_report", "end": f"+{end_offset}_trading_days"},
             "expected_sign": "positive",
-            "baseline": "constant_mean",
-            "measure": "abs_excess_return",
+            "baseline": baseline,
+            "measure": measure,
             "success": {
                 "spillover_ci_excludes_zero": True,
                 "min_forward_events": MIN_FORWARD_EVENTS_FLOOR,
@@ -87,22 +98,35 @@ def _question(report_page: str, event_type: str, entity: str, symbol: str, venue
     )
 
 
+def window_moves(y: FloatArray, days: int) -> FloatArray:
+    """The market's return over every stretch of ``days`` trading days, by its first day."""
+    if len(y) < days:
+        return np.empty(0)
+    growth = np.concatenate(([0.0], np.cumsum(np.log1p(y))))
+    return np.expm1(growth[days:] - growth[:-days])
+
+
+def ordinary_moves(own: MarketData, symbol: str, event_type: str, end_offset: int) -> list[float]:
+    """The same for stretches with no scheduled news in them: what a normal day looks like."""
+    days = end_offset + 1
+    moves = window_moves(own.series(symbol), days)
+    busy = contaminated_days(own, event_type, end_offset)
+    return [float(m) for i, m in enumerate(moves) if not busy[i : i + days].any()]
+
+
 def look_up(
     report: tuple[str, str, str], market: tuple[str, str, str], data: MarketData, today: date
 ) -> LookupResult:
     report_page, event_type, entity = report
     market_page, symbol, venue = market
-    claim = _question(report_page, event_type, entity, symbol, venue)
+    claim = question(event_type, entity, symbol, venue)
     backtest = run_backtest(claim, data)
     ranks = {e.event_id: e.value + 0.5 for e in backtest.events}
 
     own = data.restrict([symbol])  # the same calendar run_backtest used
     y = own.series(symbol)
-    growth = np.log1p(y)
     days = END_OFFSET + 1
-
-    def move(start: int) -> float:
-        return float(np.expm1(growth[start : start + days].sum()))
+    moves = window_moves(y, days)
 
     others: dict[int, set[str]] = {}
     ev = own.events.filter(own.events["scheduled"] & (own.events["event_type"] != event_type))
@@ -122,11 +146,10 @@ def look_up(
         shared = sorted(set().union(*(others.get(t0 + k, set()) for k in range(days))))
         if event_id not in ranks and not shared:
             continue  # not enough days before it to say what was normal
-        events.append(PastReport(event_id, when, move(t0), ranks.get(event_id), shared))
+        events.append(PastReport(event_id, when, float(moves[t0]), ranks.get(event_id), shared))
 
     counted = [e for e in events if e.size_rank is not None]
-    busy = contaminated_days(own, event_type, END_OFFSET)
-    ordinary = [move(i) for i in range(len(y) - days + 1) if not busy[i : i + days].any()]
+    ordinary = ordinary_moves(own, symbol, event_type, END_OFFSET)
     ahead = [d for d in matching_events(claim, data)["date"].to_list() if d > today]
     return LookupResult(
         report_page=report_page,

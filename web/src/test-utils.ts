@@ -1,5 +1,5 @@
 import type { Pick } from "./lib/picks";
-import type { Backtest, SiteClaim, SiteData, Lookup } from "./generated/site";
+import type { Backtest, Preview, SiteClaim, SiteData, Lookup } from "./generated/site";
 
 /** Fully typed factories: if the engine's schema changes, these stop compiling. */
 export function makeBacktest(over: Partial<Backtest> = {}): Backtest {
@@ -55,6 +55,7 @@ export function makeClaim(id = "clm_demo_v1", over: Partial<SiteClaim> = {}): Si
       relation: null,
       reported_by: null,
       analyst: null,
+      versions_previewed: null,
       registered_at: "set_by_ci_on_merge",
     },
     yaml: "id: " + id + "\n",
@@ -107,6 +108,36 @@ export function makeSite(claims: SiteClaim[] = [makeClaim()]): SiteData {
     icons: { domains: {}, symbols: {}, people: {} },
     relations: [],
     lookups: [makeLookup()],
+    previews: [makePreview()],
+  };
+}
+
+/** One answer of the hunch page: do stocks move more than usual by the day after a Fed decision? */
+export function makePreview(over: Partial<Preview> = {}): Preview {
+  return {
+    event_type: "FOMC_DECISION",
+    symbol: "SPX",
+    end_offset: 1,
+    measure: "abs_excess_return",
+    baseline: "constant_mean",
+    n_counted: 40,
+    n_over: 26,
+    n_under: 14,
+    typical: 0.5,
+    n_shared: 3,
+    n_no_history: 2,
+    since: "2021-07-28",
+    next_date: "2027-01-27",
+    mean: 0.07,
+    ci_lo: -0.01,
+    ci_hi: 0.15,
+    p_value: 0.09,
+    q_value: 0.2,
+    checked: 40,
+    verdict: "too_close",
+    levels: [0.9, 0.2, 0.7],
+    chance: null,
+    ...over,
   };
 }
 

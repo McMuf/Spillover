@@ -64,8 +64,12 @@ test("loads the site, opens a claim and reads its chain", async ({ page }) => {
 });
 
 test("submit form validates live and the scoreboard states what is missing", async ({ page }) => {
-  await page.goto("/submit");
-  await expect(page.getByRole("status").filter({ hasText: /placeholder|must|REPLACE_ME/i })).toBeVisible();
+  await page.goto("/submit?view=lab");
+  await expect(page.getByTestId("problems")).toContainText("Choose a kind of event.");
+  await expect(page.getByTestId("problems")).not.toContainText(/must|_ME|instrument\./);
+  // Asking what is missing puts each sentence next to its own field.
+  await page.getByRole("button", { name: "Show me what is missing" }).click();
+  await expect(page.getByLabel(/Your GitHub username/)).toHaveAccessibleDescription(/Add your GitHub username/);
 
   await page.getByLabel(/Your idea/).fill("After a headline, the stock falls by more than the market explains.");
   await page.getByLabel(/Pick the kind of event/).selectOption("FOMC_DECISION");
@@ -77,7 +81,7 @@ test("submit form validates live and the scoreboard states what is missing", asy
   await page.getByText("Advanced (filled in for you)").click();
   await expect(page.getByLabel("Claim id")).toHaveValue("clm_fomc_decision_abc_down_v1");
   await page.getByLabel("Claim id").fill("clm_demo_v1");
-  await expect(page.getByText("Valid against the claim schema.")).toBeVisible();
+  await expect(page.getByText("Every part of the claim file is filled in properly.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Open pull request on GitHub" })).toHaveAttribute(
     "href",
     /github\.com\/McMuf\/Spillover\/new\/main\/claims\?filename=clm_demo_v1\.yaml/,
@@ -101,7 +105,7 @@ test("submit form validates live and the scoreboard states what is missing", asy
 
 test("the claim form guides a one-off idea and fits a phone screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/submit");
+  await page.goto("/submit?view=lab");
   await expect(page.getByRole("heading", { name: "From a news story to a claim" })).toBeVisible();
   await page.getByLabel(/Your idea/).fill("All flights were grounded today, so airline stocks will fall.");
   await expect(page.getByText(/sounds like one specific event/)).toBeVisible();
@@ -232,20 +236,20 @@ test("an idea that is already being tested leads to its claim, whichever way it 
   await expect(page.getByText("Open pull request on GitHub")).toHaveCount(0);
   await page.getByRole("radio", { name: "Within 1 week" }).click();
   await expect(twin).toHaveCount(0);
-  await expect(page.getByText("Open pull request on GitHub")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Show me what is missing" })).toBeVisible();
 });
 
 test("the form and the engine agree on what counts as the same idea", async ({ page }) => {
   const site = (await (await page.request.get("/data/site.json")).json()) as SiteData;
   expect(site.claims.length).toBeGreaterThan(0);
-  for (const { claim: c, idea } of site.claims.filter((x) => !x.claim.instrument.basket && !x.claim.factors)) {
-    const form = { ...EMPTY_FORM, eventType: c.event_type, entities: c.trigger_entities.join(", "), venue: c.instrument.venue, symbol: c.instrument.symbol, windowEnd: c.window.end, measure: c.measure, baseline: c.baseline, reportedBy: c.reported_by ?? [] };
+  for (const { claim: c, idea } of site.claims) {
+    const form = { ...EMPTY_FORM, eventType: c.event_type, entities: c.trigger_entities.join(", "), venue: c.instrument.venue, symbol: c.instrument.symbol, windowEnd: c.window.end, measure: c.measure, baseline: c.baseline, basket: c.instrument.basket?.join(", ") ?? "", factors: c.factors?.join(", ") ?? "", reportedBy: c.reported_by ?? [] };
     expect(draftIdea(form, site.taxonomy), c.id).toBe(idea);
   }
 });
 
 test("a vague question gets guardrails, not a verdict", async ({ page }) => {
-  await page.goto("/submit");
+  await page.goto("/submit?view=lab");
   await page.getByLabel(/Your idea/).fill("Will the war in Iran lower oil prices?");
   await expect(page.getByText(/reads as a question/)).toBeVisible();
   await expect(page.getByText(/not by an AI/)).toBeVisible();
@@ -370,7 +374,7 @@ test("a card's Verify link opens the proof on the claim's page", async ({ page }
 });
 
 test("the form says how likely a clear answer is, and asking for more events improves it", async ({ page }) => {
-  await page.goto("/submit?eventType=CPI_RELEASE&symbol=SPX&direction=swing");
+  await page.goto("/submit?eventType=CPI_RELEASE&symbol=SPX&direction=swing&view=lab");
   const chance = page.getByTestId("chance");
   await expect(chance).toContainText("8 events would show it");
   const first = await chance.textContent();
@@ -393,4 +397,59 @@ test("a claim's page saves a real story card and links to its own live page", as
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1920]);
   const post = new URL((await page.getByRole("link", { name: "Post to X" }).getAttribute("href")) ?? "");
   expect(post.searchParams.get("url")).toMatch(/\/claims\/clm_fomc_abs_move_spx_v2\/$/);
+});
+
+test("a hunch in plain words becomes a sentence you can change, with an answer", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Or type your own hunch" }).click();
+  await page.getByRole("textbox", { name: "Your hunch" }).fill("something happens to the nasdaq after inflation reports");
+  await page.getByRole("button", { name: "Check it" }).click();
+  // One thing is not said and changes the test, so it asks. Nothing is answered yet.
+  await expect(page.getByRole("heading", { name: "What do you think happens?" })).toBeVisible();
+  await expect(page.getByTestId("past-answer")).toHaveCount(0);
+  await page.getByRole("button", { name: "It goes down" }).click();
+  const said = page.getByTestId("past-answer");
+  await expect(said).toContainText(/The Nasdaq fell after \d+ of \d+ inflation reports/);
+  await expect(said).toContainText("not that the news caused it");
+  await expect(said).toContainText("A verdict comes from new events");
+
+  // The part we guessed says so, until it is chosen.
+  await expect(page.getByLabel("How long (our guess)")).toHaveValue("1");
+  await page.getByLabel(/^How long/).selectOption("20");
+  await expect(page.getByLabel("How long", { exact: true })).toHaveValue("20");
+  await expect(said).toContainText("Cannot tell");
+  await expect(page.getByRole("button", { name: /Suggest this|Put it forward/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Check the next trading day" }).click();
+
+  // Lab holds the same idea, and what is typed there is still there on the way back.
+  await page.getByRole("button", { name: "Lab", exact: true }).click();
+  await expect(page.getByLabel(/Pick the kind of event/)).toHaveValue("CPI_RELEASE");
+  await expect(page.getByRole("radio", { name: /Goes down/ })).toBeChecked();
+  await page.getByLabel(/Your GitHub username/).fill("someone");
+  await page.getByRole("button", { name: "Simple", exact: true }).click();
+  await expect(page.getByLabel("Which market")).toHaveValue("nasdaq");
+  await page.getByRole("button", { name: "Lab", exact: true }).click();
+  await expect(page.getByLabel(/Your GitHub username/)).toHaveValue("someone");
+  await page.getByText("See the claim file").click();
+  await expect(page.getByTestId("yaml-preview")).toContainText("versions_previewed: 2");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("an idea that is already being tested leads to its claim, and a file can be brought in", async ({ page }) => {
+  await page.goto("/submit");
+  await page.getByRole("textbox", { name: "Your hunch" }).fill("stocks swing more on fed days");
+  await page.getByRole("button", { name: "Check it" }).click();
+  await expect(page.getByTestId("already-tested")).toContainText("Your hunch is the yes side of this claim");
+  await page.getByRole("link", { name: "Follow this" }).click();
+  await expect(page).toHaveURL(/\/claims\/clm_fomc_abs_move_spx_v\d+/);
+
+  await page.goto("/submit?view=lab");
+  await page.getByText("Start from a claim file").click();
+  await page.getByLabel("Paste the file here").fill("nonsense");
+  await page.getByRole("button", { name: "Fill in the form" }).click();
+  await expect(page.getByText("That does not look like a claim file.")).toBeVisible();
+  await page.getByLabel(/or choose a file/).setInputFiles("../claims/clm_fomc_abs_move_spx_v2.yaml");
+  await expect(page.getByLabel("Claim id")).toHaveValue("clm_fomc_abs_move_spx_v2");
+  await expect(page.getByRole("radio", { name: /Bigger swings/ })).toBeChecked();
 });

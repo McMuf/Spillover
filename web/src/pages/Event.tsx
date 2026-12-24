@@ -72,7 +72,7 @@ function Implications({ story, site }: { story: Story; site: SiteData }) {
           every new one.
         </p>
         <Link
-          to={`/submit?eventType=${encodeURIComponent(story.event_type)}`}
+          to={`/submit?eventType=${encodeURIComponent(story.event_type)}&view=lab`}
           className="btn mt-4 inline-block bg-pop px-5 py-2 text-sm font-medium text-on-pop hover:brightness-110"
         >
           Write a claim about events like this

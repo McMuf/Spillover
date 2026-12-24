@@ -153,6 +153,27 @@ shown but not counted. A page says "bigger" or "smaller" only when the whole 95%
 normal day and the p-value, adjusted across every pairing on the site, is below 0.05. The code is
 `engine/spillover/lookup.py`.
 
+## Testing a hunch
+
+The page at `/submit` turns a hunch typed in plain words into one of a fixed list of questions: a kind of
+news, a market, a direction or a size, one of three lengths of time, and what counts as normal. An AI model
+(or, when it is off, fixed rules) only sorts the words into those parts. It sees no results and gives no number.
+Which questions can be tested, what was assumed and what is asked back is decided by fixed rules in
+`web/src/lib/hunch.ts`.
+
+Every answer is worked out while the site is built, by the same backtest as claims
+(`engine/spillover/previews.py`). An answer is called clear only when the whole 95% range is on one side and
+the p-value, adjusted across every question the page can answer, is below 0.05. A question that a lookup page
+also asks keeps that page's label. Over a month, and often over a week, other scheduled reports fall in the
+same days, so little or nothing can be counted; the page says so instead of showing a number.
+
+This is history, not a verdict. The page counts how many different questions a person looked at and saves the
+number with whatever they put forward (`versions_previewed`), because trying many versions makes it easier to
+find one that fits by luck. The number never changes how a claim is graded.
+
+`server/eval/hunches.csv` holds 60 hunches with the answers we expect, and `server/eval/run.ts` scores each
+reader on them.
+
 ## Frozen predictions and what the timestamp proves
 
 When a new qualifying event appears, the engine writes a **prediction** for every registered claim it

@@ -1,0 +1,42 @@
+# The hunch reader: a small free Cloudflare Worker that labels what someone typed. See worker.ts.
+#
+# One-time setup, about five minutes. Until it is done the site reads hunches by fixed rules.
+#   1. Create a free account at dash.cloudflare.com. Stay on the Free plan: it stops at its daily limit
+#      and never bills.
+#   2. In a terminal, in this folder:   npx wrangler@4 login     then     npx wrangler@4 deploy
+#      Say yes if it offers to create the storage or a workers.dev address. It prints the address,
+#      such as https://spillover-hunch.yourname.workers.dev
+#   3. On GitHub, Settings > Secrets and variables > Actions > Variables, add
+#        HUNCH_URL   that address
+#   4. Run the site workflow.
+# After changing the instructions in web/src/lib/hunch.ts, deploy again (step 2, the second command).
+name = "spillover-hunch"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+SITES = "https://mcmuf.github.io"
+# One question costs about 55 of the 10,000 free units a day.
+DAILY_LIMIT = "150"
+
+[ai]
+binding = "AI"
+
+# Labels for hunches already seen, kept 30 days under a one-way code. Created on the first deploy.
+[[kv_namespaces]]
+binding = "SAVED"
+
+# At most this many questions a minute from one address.
+[[ratelimits]]
+name = "VISITORS"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 8
+  period = 60
+
+# No request logs: what people type is not ours to keep.
+[observability]
+enabled = false

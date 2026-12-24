@@ -1,0 +1,42 @@
+name: hunches
+
+# Scores how well hunches are read whenever the instructions, the rules or the server change. The fixed rules
+# are always scored. The AI is scored too once these are set (Settings > Secrets and variables > Actions):
+#   secrets  CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN   (a token that may only read Workers AI)
+# It never runs on pull requests, so nobody else's code can reach the token.
+on:
+  push:
+    branches: [main]
+    paths:
+      - web/src/lib/hunch.ts
+      - server/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  score:
+    if: github.repository == 'McMuf/Spillover'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Score the readers on the 60 hunches
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          MODEL=""
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            MODEL="$(sed -n 's/^MODEL = "\(.*\)"$/\1/p' server/wrangler.toml)"
+          fi
+          node --experimental-strip-types --no-warnings server/eval/run.ts $MODEL | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"

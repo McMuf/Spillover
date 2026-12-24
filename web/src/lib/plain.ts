@@ -1,4 +1,4 @@
-import type { Lookup, SiteData } from "../generated/site";
+import type { Preview, SiteData } from "../generated/site";
 import type { SiteClaim, SiteEvent } from "../generated/site";
 import { instrumentName, NAME_BY_SYMBOL } from "./brands";
 import { intervalText, isClear, pct, rankPct, resultStat, TOO_CLOSE, type Stat } from "./format";
@@ -109,7 +109,7 @@ export function shortHeadline(item: SiteClaim): string {
   const name = shortName(c.instrument.symbol);
   const ev = EVENT_SHORT[c.event_type] ?? c.event_type.replace(/_/g, " ").toLowerCase();
   if (c.event_type === "RANDOM_DATE") return `Placebo: does ${name} move on random days?`;
-  if (c.measure === "abs_excess_return") return `${capitalize(name)} moves more than ${c.baseline === "factor_only" ? "the wider market explains" : "usual"} after ${ev}`;
+  if (c.measure === "abs_excess_return") return `${capitalize(name)} moves ${c.expected_sign === "negative" ? "less" : "more"} than ${c.baseline === "factor_only" ? "the wider market explains" : "usual"} after ${ev}`;
   return c.expected_sign === "positive"
     ? `${capitalize(name)} beats the market after ${ev}`
     : `${capitalize(name)} lags the market after ${ev}`;
@@ -128,7 +128,7 @@ export function whatWeTest(item: SiteClaim): string {
   const name = shortName(c.instrument.symbol);
   const what =
     c.measure === "abs_excess_return"
-      ? `${name} moves by more than it usually does, in either direction`
+      ? `${name} moves by ${c.expected_sign === "negative" ? "less" : "more"} than it usually does, in either direction`
       : c.expected_sign === "positive"
         ? `${name} rises by more than the rest of the market explains`
         : `${name} falls by more than the rest of the market explains`;
@@ -153,36 +153,37 @@ export interface PastAnswer {
 }
 
 /**
- * True when a claim's history looks clear on its own but the lookup page for the same report and market
- * says it is too close to call, because it allows for every pairing that was checked. The stricter reading
- * is shown everywhere, so no two pages disagree. Wording only: grading never uses this.
+ * The question behind this claim, when its history looks clear on its own but stops being clear once every
+ * question we can check is allowed for. The lookup and hunch pages allow for that, so the stricter reading is
+ * shown everywhere and no two pages disagree. Wording only: grading never uses this.
  */
-export function clearOnlyAlone(item: SiteClaim, lookups: Lookup[]): boolean {
+export function clearOnlyAlone(item: SiteClaim, previews: Preview[]): Preview | undefined {
   const c = item.claim;
-  if (!item.backtest || !isClear(item.backtest) || c.measure !== "abs_excess_return" || c.baseline !== "constant_mean") return false;
-  return lookups.some((l) => l.event_type === c.event_type && l.symbol === c.instrument.symbol && l.verdict === "too_close");
+  if (!item.backtest || !isClear(item.backtest) || c.instrument.basket || c.factors || c.factor !== "MKT") return undefined;
+  const days = Number(/^\+(\d+)_/.exec(c.window.end)?.[1]);
+  return previews.find((p) => p.event_type === c.event_type && p.symbol === c.instrument.symbol && p.measure === c.measure && p.baseline === c.baseline && p.end_offset === days && p.verdict === "too_close");
 }
 
 /** The claim's number and its colour, neutral when it is too close to call or clear only on its own. */
-export function pastStat(item: SiteClaim, lookups: Lookup[]): Stat {
+export function pastStat(item: SiteClaim, previews: Preview[]): Stat {
   const s = resultStat(item.claim.measure, item.backtest);
-  return clearOnlyAlone(item, lookups) ? { ...s, short: TOO_CLOSE, cls: "text-muted", dir: "flat" } : s;
+  return clearOnlyAlone(item, previews) ? { ...s, short: TOO_CLOSE, cls: "text-muted", dir: "flat" } : s;
 }
 
 /** What past events show, by fixed rules: neutral unless the whole range is on one side of a normal day. */
-export function pastAnswer(item: SiteClaim, lookups: Lookup[]): PastAnswer | null {
+export function pastAnswer(item: SiteClaim, previews: Preview[]): PastAnswer | null {
   const b = item.backtest;
   if (!b || b.mean === null) return null;
   const c = item.claim;
   const name = shortName(c.instrument.symbol);
   const over = `Across ${b.n_effective} past ${c.event_type === "RANDOM_DATE" ? "random days" : (EVENT_SHORT[c.event_type] ?? "events")}`;
-  const alone = clearOnlyAlone(item, lookups);
+  const alone = clearOnlyAlone(item, previews);
   const clear = isClear(b) && !alone;
   const up = b.mean > 0;
   if (c.measure === "abs_excess_return") {
     return {
       label: clear ? `${up ? "Bigger" : "Smaller"} moves than usual` : capitalize(TOO_CLOSE),
-      sentence: `${over}, ${name}'s move was on average bigger than ${rankPct(b.mean)} of those on normal days. A typical day gives 50%.${alone ? ` It looks ${up ? "bigger" : "smaller"} on its own, but we checked ${lookups.length} pairings like this one, so it could be chance.` : ""}`,
+      sentence: `${over}, ${name}'s move was on average bigger than ${rankPct(b.mean)} of those on normal days. A typical day gives 50%.${alone ? ` It looks ${up ? "bigger" : "smaller"} on its own, but we checked ${alone.checked} questions like this one, so it could be chance.` : ""}`,
       number: rankPct(b.mean),
       about: "of normal days had a smaller move, on average. 50% is typical.",
       clear,
@@ -191,7 +192,7 @@ export function pastAnswer(item: SiteClaim, lookups: Lookup[]): PastAnswer | nul
   const against = c.baseline === "factor_only" ? "what the wider market explains" : "a normal day";
   return {
     label: clear ? `${up ? "Higher" : "Lower"} than usual` : capitalize(TOO_CLOSE),
-    sentence: `${over}, ${name}'s average move was ${pct(b.mean)} compared with ${against}. A typical day gives 0%.`,
+    sentence: `${over}, ${name}'s average move was ${pct(b.mean)} compared with ${against}. A typical day gives 0%.${alone ? ` It looks ${up ? "higher" : "lower"} on its own, but we checked ${alone.checked} questions like this one, so it could be chance.` : ""}`,
     number: pct(b.mean),
     about: `on average, compared with ${against}. 0% is typical.`,
     clear,
@@ -199,16 +200,16 @@ export function pastAnswer(item: SiteClaim, lookups: Lookup[]): PastAnswer | nul
 }
 
 /** What the past data says, plainly. A backtest is practice, so it never reads as a result. */
-export function whatPastDataSays(item: SiteClaim, lookups: Lookup[]): Verdict {
+export function whatPastDataSays(item: SiteClaim, previews: Preview[]): Verdict {
   const b = item.backtest;
-  const past = pastAnswer(item, lookups);
+  const past = pastAnswer(item, previews);
   if (!b || !past) return { headline: "No backtest yet", detail: item.backtest_error ?? "There is not enough history to test this claim yet." };
   const m = item.claim.measure;
   const normal = m === "abs_excess_return" ? "the typical 50%" : "zero";
   const range = `The range of plausible values, ${intervalText(b.ci_lo, b.ci_hi, m)}, ${isClear(b) ? "does not include" : "includes"} ${normal}`;
   return {
     headline: `${past.label}. ${past.sentence.replace(/\.$/, "")}`,
-    detail: clearOnlyAlone(item, lookups) ? `${range}, but one clear range among many checked is not enough.` : past.clear ? `${range}. That is a pattern in history, not proof it will repeat.` : `${range}, so the difference is small enough to be chance.`,
+    detail: clearOnlyAlone(item, previews) ? `${range}, but one clear range among many checked is not enough.` : past.clear ? `${range}. That is a pattern in history, not proof it will repeat.` : `${range}, so the difference is small enough to be chance.`,
   };
 }
 

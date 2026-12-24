@@ -102,6 +102,11 @@ function HomeBody({ site }: { site: SiteData }) {
       <Banner art="home" size="big" title="What usually happens after the news?">
         <p className="mb-8 mt-5 max-w-md text-lg leading-relaxed text-muted">Pick a report and a market. See every past time, next to a normal day.</p>
         <Finder site={site} />
+        <p className="mt-5 text-[15px]">
+          <Link to="/submit" className="font-medium underline decoration-muted/60 underline-offset-4 hover:decoration-fg">
+            Or type your own hunch
+          </Link>
+        </p>
           {recent.length > 0 && (
             <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
               <span className="text-muted">You looked at</span>

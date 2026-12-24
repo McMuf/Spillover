@@ -83,7 +83,7 @@ export function HeadlineActions({ h, children, className = "" }: { h: Headline; 
             ))}
             <li>
               <Link
-                to={`/submit?${new URLSearchParams({ statement: h.title, ...(h.event_type !== "NONE" ? { eventType: h.event_type } : {}) }).toString()}`}
+                to={`/submit?${new URLSearchParams({ view: "lab", statement: h.title, ...(h.event_type !== "NONE" ? { eventType: h.event_type } : {}) }).toString()}`}
                 className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium hover:bg-surface-alt"
               >
                 Start from this headline

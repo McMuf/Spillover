@@ -1,0 +1,45 @@
+{
+ "busted": null,
+ "called_it": null,
+ "ci_hi": null,
+ "ci_lo": null,
+ "claim_id": "clm_acquisition_announced_crwd_up_v1",
+ "claim_version": 1,
+ "commit": "f95be89942d49f37629772aa90746df08f5d0ff8",
+ "counted": 0,
+ "data_as_of": "2026-12-23",
+ "data_synthetic": false,
+ "date": "2026-12-24",
+ "engine_version": "0.1.0a0",
+ "events": [],
+ "history": null,
+ "hits": 0,
+ "luck": null,
+ "mean": null,
+ "needed": 8,
+ "p_value": null,
+ "q_value": null,
+ "registered_at": "2026-11-21T04:17:13Z",
+ "registered_by": "McMuf",
+ "result": null,
+ "rules_version": "0.2",
+ "schema_version": 1,
+ "sha256": "684acf34098b657f78df0a0dda8e43f9f118b88736ac803bcfc42437eb4deb4d",
+ "sources": [
+  {
+   "name": "FRED series SP500",
+   "owner": "S&P Dow Jones Indices LLC",
+   "url": "https://fred.stlouisfed.org/series/SP500",
+   "what": "prices"
+  },
+  {
+   "name": "Spillover's public event record",
+   "owner": "Spillover contributors",
+   "url": "https://github.com/McMuf/Spillover/tree/main/events",
+   "what": "dates"
+  }
+ ],
+ "statement": "When an acquisition is announced, CRWD rises within a week.",
+ "status": "Proposed",
+ "superseded_by": null
+}

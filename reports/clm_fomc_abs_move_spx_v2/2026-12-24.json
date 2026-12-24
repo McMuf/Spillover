@@ -1,0 +1,252 @@
+{
+ "busted": 2,
+ "called_it": 6,
+ "ci_hi": null,
+ "ci_lo": null,
+ "claim_id": "clm_fomc_abs_move_spx_v2",
+ "claim_version": 2,
+ "commit": "f95be89942d49f37629772aa90746df08f5d0ff8",
+ "counted": 0,
+ "data_as_of": "2026-12-23",
+ "data_synthetic": false,
+ "date": "2026-12-24",
+ "engine_version": "0.1.0a0",
+ "events": [
+  {
+   "counted": false,
+   "date": "2026-12-09",
+   "event_id": "fomc_2026-12-09",
+   "hit": true,
+   "left_out": "other_news",
+   "locked_at": "2026-11-21T10:55:00.773215Z",
+   "prediction_sha256": "e3a0422c1d53ea1c53598cdbd7717ddb1bb36c13a3934748ab625580aef3b1eb",
+   "value": 0.445205
+  }
+ ],
+ "history": {
+  "ci_hi": 0.163474,
+  "ci_lo": -0.014932,
+  "events": [
+   [
+    "2021-01-27",
+    0.302326
+   ],
+   [
+    "2021-03-17",
+    0.174699
+   ],
+   [
+    "2021-04-28",
+    -0.346154
+   ],
+   [
+    "2021-06-16",
+    0.045455
+   ],
+   [
+    "2021-07-28",
+    -0.333333
+   ],
+   [
+    "2021-09-22",
+    0.448052
+   ],
+   [
+    "2021-11-03",
+    0.148649
+   ],
+   [
+    "2021-12-15",
+    0.089744
+   ],
+   [
+    "2022-01-26",
+    0.073333
+   ],
+   [
+    "2022-03-16",
+    0.472973
+   ],
+   [
+    "2022-05-04",
+    -0.161972
+   ],
+   [
+    "2022-06-15",
+    0.027027
+   ],
+   [
+    "2022-07-27",
+    0.431507
+   ],
+   [
+    "2022-09-21",
+    0.344156
+   ],
+   [
+    "2022-11-02",
+    0.430556
+   ],
+   [
+    "2022-12-14",
+    0.421053
+   ],
+   [
+    "2023-02-01",
+    0.342105
+   ],
+   [
+    "2023-03-22",
+    0.044304
+   ],
+   [
+    "2023-05-03",
+    0.126667
+   ],
+   [
+    "2023-06-14",
+    0.102564
+   ],
+   [
+    "2023-07-26",
+    -0.032468
+   ],
+   [
+    "2023-09-20",
+    0.5
+   ],
+   [
+    "2023-11-01",
+    0.5
+   ],
+   [
+    "2023-12-13",
+    0.396104
+   ],
+   [
+    "2024-01-31",
+    -0.355263
+   ],
+   [
+    "2024-03-20",
+    0.24359
+   ],
+   [
+    "2024-05-01",
+    -0.148649
+   ],
+   [
+    "2024-07-31",
+    -0.42
+   ],
+   [
+    "2024-09-18",
+    0.348101
+   ],
+   [
+    "2024-11-07",
+    0.214286
+   ],
+   [
+    "2024-12-18",
+    0.487179
+   ],
+   [
+    "2025-01-29",
+    -0.319444
+   ],
+   [
+    "2025-03-19",
+    0.113333
+   ],
+   [
+    "2025-05-07",
+    -0.021127
+   ],
+   [
+    "2025-06-18",
+    -0.27027
+   ],
+   [
+    "2025-07-30",
+    -0.041667
+   ],
+   [
+    "2025-09-17",
+    -0.435065
+   ],
+   [
+    "2025-10-29",
+    0.410256
+   ],
+   [
+    "2025-12-10",
+    0.094937
+   ],
+   [
+    "2026-01-28",
+    -0.292683
+   ],
+   [
+    "2026-03-18",
+    0.416667
+   ],
+   [
+    "2026-04-29",
+    0.040541
+   ],
+   [
+    "2026-06-17",
+    -0.210526
+   ],
+   [
+    "2026-07-29",
+    -0.351351
+   ],
+   [
+    "2026-09-16",
+    -0.201299
+   ],
+   [
+    "2026-10-28",
+    -0.432432
+   ]
+  ],
+  "mean": 0.074271,
+  "n_effective": 46,
+  "n_matched": 48,
+  "n_no_history": 0,
+  "n_overlap_collapsed": 0,
+  "n_scheduled_overlap": 2,
+  "p_value": 0.100486
+ },
+ "hits": 0,
+ "luck": 0.144531,
+ "mean": null,
+ "needed": 8,
+ "p_value": null,
+ "q_value": null,
+ "registered_at": "2026-11-21T01:39:49Z",
+ "registered_by": "McMuf",
+ "result": null,
+ "rules_version": "0.2",
+ "schema_version": 1,
+ "sha256": "08a90018f99ee35859791fb8aa2d8f77f795fa69753f92359448b574194edc57",
+ "sources": [
+  {
+   "name": "FRED series SP500",
+   "owner": "S&P Dow Jones Indices LLC",
+   "url": "https://fred.stlouisfed.org/series/SP500",
+   "what": "prices"
+  },
+  {
+   "name": "Fed meeting calendar",
+   "owner": "Board of Governors of the Federal Reserve System",
+   "url": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+   "what": "dates"
+  }
+ ],
+ "statement": "On FOMC decision days, the S&P 500 makes a larger absolute move over the day and the next trading day than it does on ordinary days (by rank among ordinary windows of the same length).",
+ "status": "Proposed",
+ "superseded_by": null
+}

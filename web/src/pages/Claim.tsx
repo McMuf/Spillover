@@ -13,7 +13,6 @@ import { ClaimSentence } from "../components/ClaimCard";
 import { ForwardLogTable } from "../components/ForwardLogTable";
 import { HonestLine } from "../components/HonestLine";
 import { Histogram } from "../components/Histogram";
-import { Icon } from "../components/Icon";
 import { Logo } from "../components/Logo";
 import { drawn, MiniBars } from "../components/MiniBars";
 import { SpilloverPath } from "../components/SpilloverPath";
@@ -44,7 +43,7 @@ const EventWindowChart = lazy(() =>
 );
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
-const H3 = "mb-3 text-lg font-semibold";
+const H3 = "mb-3 display text-[24px] leading-tight";
 const PANEL = "lift p-5 md:p-6";
 const FOLD = "fold py-4";
 
@@ -61,23 +60,22 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
   const recent = [...(b?.events ?? [])].sort((x, y) => y.event_date.localeCompare(x.event_date)).slice(0, 4);
   const findEvent = (id: string) => site.events.find((e) => e.event_id === id);
 
-  const fact = "border-t border-line pt-5 first:border-t-0 first:pt-0 !rounded-none";
   const more = "cursor-pointer text-[15px] font-medium";
   return (
     <div className="space-y-4">
-      <section className={`${PANEL} space-y-5 text-[15px] leading-relaxed`} aria-label="Situation overview">
-        <div className={fact}>
+      <section className={`${PANEL} space-y-7 text-[15px] leading-relaxed`} aria-label="Situation overview">
+        <div>
           <h2 className="font-semibold">What we test</h2>
           <p className="mt-1 text-muted">{whatWeTest(item)}</p>
         </div>
-        <div className={fact}>
+        <div>
           <h2 className="font-semibold">What the past shows</h2>
           <p className="mt-1 text-muted">
             {verdict.headline}. {verdict.detail}
           </p>
         </div>
         {before && (
-          <div className={fact}>
+          <div>
             <h2 className="font-semibold">Before the news</h2>
             <p className="mt-1 text-muted">
               {before.headline}. {before.detail}
@@ -85,7 +83,7 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
           </div>
         )}
         {b?.clear_chance && c.event_type !== "RANDOM_DATE" && (
-          <div className={fact}>
+          <div>
             <h2 className="font-semibold">Chance of a clear answer</h2>
             <p className="mt-1 text-muted">{chanceText(b.clear_chance)}</p>
             <p className="mt-2 text-[13px] text-muted">
@@ -94,11 +92,11 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
             </p>
           </div>
         )}
-        <div className={fact}>
+        <div>
           <h2 className="font-semibold">What would prove it wrong</h2>
           <p className="mt-1 text-muted">{clean(c.falsifier)}</p>
         </div>
-        <div className={fact}>
+        <div>
           <h2 className="font-semibold">The claim, as registered</h2>
           <p className="mt-1">{clean(c.statement)}</p>
           <p className="mt-2 text-[13px] text-muted">
@@ -123,7 +121,7 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
             {recent.map((e) => {
               const ev = findEvent(e.event_id);
               return (
-                <li key={e.event_id} className="flex flex-wrap justify-between gap-x-6 border-t border-line py-3 text-[15px] first:border-t-0 last:pb-0 !rounded-none">
+                <li key={e.event_id} className="flex flex-wrap justify-between gap-x-6 py-2 text-[15px] last:pb-0">
                   <Link to={`/events/${e.event_id}`} className="hover:underline">
                     {ev ? eventHeadline(ev) : e.event_id}
                   </Link>
@@ -135,7 +133,7 @@ function Situation({ item, site }: { item: SiteClaim; site: SiteData }) {
         </section>
       )}
 
-      <div className="lift divide-y divide-line px-5 md:px-6">
+      <div className="lift px-5 py-2 md:px-6">
       <details className={FOLD}>
         <summary className={more}>How the claim is wired</summary>
         <div className="mt-5">
@@ -271,7 +269,7 @@ function Markets({ item, site, setTab }: { item: SiteClaim; site: SiteData; setT
     <div className="space-y-4">
       {cards.map((m) => (
         <section key={m.symbol} aria-label={`${m.symbol} market`} className={PANEL}>
-          <div className="flex items-start justify-between gap-3 border-b border-line pb-4">
+          <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
               <Logo symbol={m.symbol} size={40} />
               <div>
@@ -290,12 +288,7 @@ function Markets({ item, site, setTab }: { item: SiteClaim; site: SiteData; setT
               </div>
             )}
           </div>
-          <p className="flex items-start gap-2 py-4 text-[15px] leading-relaxed">
-            <span className="mt-0.5 shrink-0 text-muted">
-              <Icon name="bulb" size={16} />
-            </span>
-            {m.idea}
-          </p>
+          <p className="py-4 text-[15px] leading-relaxed">{m.idea}</p>
           {m.main && chart && <AreaChart values={chart.mean} markIndex={chart.days.indexOf(0)} height={170} tone={TONE[pastStat(item, site.previews).dir]} />}
           {m.main && (
             <div className="mt-4 grid grid-cols-2 gap-3">
@@ -327,7 +320,7 @@ function Sides({ item, site }: { item: SiteClaim; site: SiteData }) {
   return (
     <div className="space-y-6">
       <section className={PANEL} aria-label="Opposite sides">
-        <h2 className="text-lg font-semibold">Does the pattern hold up?</h2>
+        <h2 className="display text-[24px] leading-tight">Does the pattern hold up?</h2>
         <div className="mt-5 grid gap-6 text-[15px] leading-relaxed md:grid-cols-2">
           <div>
             <h3 className="mb-1 text-[13px] font-medium text-accent">Supporters</h3>
@@ -451,7 +444,7 @@ function Evidence({ item, site }: { item: SiteClaim; site: SiteData }) {
       {chart && (
         <section aria-labelledby="chart-h">
           <div className="mb-3 flex items-center justify-between">
-            <h2 id="chart-h" className="text-lg font-semibold">Event window</h2>
+            <h2 id="chart-h" className="display text-[24px] leading-tight">Event window</h2>
             <div role="group" aria-label="Chart or table" className="flex gap-2">
               {(["chart", "table"] as const).map((m) => (
                 <PillButton key={m} active={mode === m} onClick={() => setMode(m)}>
@@ -603,7 +596,7 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Tabs.Root value={tab} onValueChange={setTab} className="min-w-0">
-          <Tabs.List aria-label="Claim sections" className="no-scrollbar mb-6 flex gap-7 overflow-x-auto border-b border-line">
+          <Tabs.List aria-label="Claim sections" className="no-scrollbar mb-6 flex gap-7 overflow-x-auto">
             <Tabs.Trigger value="overview" className={TAB_CLASS}>Overview</Tabs.Trigger>
             <Tabs.Trigger value="markets" className={TAB_CLASS}>Markets</Tabs.Trigger>
             <Tabs.Trigger value="sides" className={TAB_CLASS}>Opposite sides ({item.challenges.length + item.replications.length})</Tabs.Trigger>
@@ -651,12 +644,10 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
             )}
             <div className="mt-6 grid gap-2">
               <button type="button" onClick={() => setTab("sides")} className="flex items-center justify-center gap-2 bg-surface-alt py-2.5 text-sm font-medium hover:bg-line">
-                <Icon name="flag" size={16} />
                 Challenge this claim
               </button>
               <div className="grid grid-cols-[1fr_auto] gap-2">
                 <button type="button" onClick={() => void copy("text")} className="flex items-center justify-center gap-2 bg-surface-alt py-2.5 text-sm font-medium hover:bg-line">
-                  <Icon name="copy" size={16} />
                   {copied === "text" ? "Copied" : "Copy citation"}
                 </button>
                 <button type="button" onClick={() => void copy("bibtex")} aria-label="Copy as BibTeX, for LaTeX papers" className="bg-surface-alt px-4 py-2.5 text-sm font-medium hover:bg-line">

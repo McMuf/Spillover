@@ -17,31 +17,21 @@ export function Card({
   stamp?: string;
   children: ReactNode;
   id?: string;
-  /** A small icon and label above the heading, naming what kind of panel this is. */
-  kicker?: { icon: IconName; label: string };
+  /** A few words above the heading, naming what kind of panel this is. */
+  kicker?: string;
 }) {
   const headingId = id ?? `card-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   return (
     <section aria-labelledby={headingId} className="lift p-5 md:p-6">
-      {kicker && <Kicker icon={kicker.icon}>{kicker.label}</Kicker>}
+      {kicker && <p className="mb-1.5 text-[13px] text-muted">{kicker}</p>}
       <div className="mb-4 flex items-start justify-between gap-3">
-        <h2 id={headingId} className="text-lg font-semibold leading-tight">
+        <h2 id={headingId} className="display text-[24px] leading-tight">
           {title}
         </h2>
         {stamp && <Stamp>{stamp}</Stamp>}
       </div>
       {children}
     </section>
-  );
-}
-
-/** "◇ Market implications": a small icon and label that names a section, above its heading. */
-export function Kicker({ icon, children }: { icon: IconName; children: ReactNode }) {
-  return (
-    <p className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-muted">
-      <Icon name={icon} size={14} />
-      {children}
-    </p>
   );
 }
 
@@ -60,10 +50,7 @@ export function SectionHead({ id, title, right }: { id: string; title: string; r
 /** "36 events tested, as of 2026-11-20": short metadata above a headline. */
 export function Stamp({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-muted">
-      <Icon name="bolt" size={12} />
-      {children}
-    </span>
+    <span className="shrink-0 text-[13px] text-muted">{children}</span>
   );
 }
 
@@ -197,7 +184,7 @@ export function BackButton({ to, label = "Back" }: { to: string; label?: string 
 }
 
 export const TAB_CLASS =
-  "-mb-px shrink-0 whitespace-nowrap border-b-2 border-transparent pb-3 text-[15px] font-medium text-muted hover:text-fg data-[state=active]:border-fg data-[state=active]:text-fg";
+  "shrink-0 whitespace-nowrap border-b-2 border-transparent pb-2 text-[15px] font-medium text-muted hover:text-fg data-[state=active]:border-accent data-[state=active]:text-fg";
 
 /** A call to action. Primary is a solid ink pill; secondary is an outlined pill. An icon is opt-in. */
 export function ActionLink({
@@ -223,13 +210,13 @@ export function ActionLink({
   );
 }
 
-/** "7 claims | 53 predictions frozen": a row of headline numbers split by hairlines. */
+/** "7 claims, 53 predictions frozen": a row of headline numbers. */
 export function StatRow({ items, label }: { items: { value: string; label: string }[]; label: string }) {
   return (
     <dl aria-label={label} className="grid max-w-md grid-cols-2 gap-x-6 gap-y-2 text-sm 2xl:flex 2xl:max-w-none 2xl:flex-wrap 2xl:items-center">
-      {items.map((it, i) => (
-        // dt before dd for screen readers; shown number-first. Hairline dividers only on screens wide enough for one row.
-        <div key={it.label} className={`flex flex-row-reverse items-baseline justify-end gap-1.5 ${i > 0 ? "2xl:ml-4 2xl:border-l 2xl:border-line 2xl:pl-4" : ""}`}>
+      {items.map((it) => (
+        // dt before dd for screen readers; shown number-first.
+        <div key={it.label} className="flex flex-row-reverse items-baseline justify-end gap-1.5">
           <dt className="text-muted">{it.label}</dt>
           <dd className="font-bold text-fg">
             <Ticker text={it.value} />
@@ -252,7 +239,7 @@ export function BigNumber({ text, className = "" }: { text: string; className?: 
   );
 }
 
-/** What the numbers add up to, in a pill: oak when it is clear, grey when it is too close to call. */
+/** What the numbers add up to, in a pill: green when it is clear, grey when it is too close to call. */
 export function VerdictPill({ clear, children, testId }: { clear: boolean; children: ReactNode; testId?: string }) {
   return (
     <span data-testid={testId} className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[13px] font-medium ${clear ? "bg-accent-soft text-accent" : "bg-surface-alt text-muted"}`}>

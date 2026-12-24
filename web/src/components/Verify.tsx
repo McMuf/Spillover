@@ -54,7 +54,7 @@ export function Verify({ item, repo }: { item: SiteClaim; repo: string }) {
             </p>
             <ul className="mt-3 max-h-64 overflow-y-auto" tabIndex={0} aria-label="Predictions and their proofs">
               {proofs.map((p) => (
-                <li key={p.eventId} className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line py-2">
+                <li key={p.eventId} className="flex flex-wrap gap-x-4 gap-y-1 py-1.5">
                   <span className="min-w-[8rem] flex-1">For {p.date}</span>
                   <a className={A} href={p.file} target="_blank" rel="noopener noreferrer">
                     Prediction <span className="sr-only">for {p.date}</span>

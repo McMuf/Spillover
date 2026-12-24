@@ -22,7 +22,7 @@ export function Discussion({
   if (!discussionsEnabled(config)) return null;
   return (
     <section aria-labelledby={`discussion-${term}`} className="lift p-5 md:p-6">
-      <h2 id={`discussion-${term}`} className="text-lg font-semibold">
+      <h2 id={`discussion-${term}`} className="display text-[24px] leading-tight">
         Discussion
       </h2>
       <p className="mt-1 text-sm leading-relaxed text-muted">

@@ -19,7 +19,7 @@ export function Ready({ children }: { children: (site: SiteData) => ReactNode })
 
 export function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-t border-line py-2 first:border-t-0">
+    <div className="flex items-baseline justify-between gap-4 py-1.5">
       <dt className="text-sm text-muted">{label}</dt>
       <dd className="text-right text-sm font-medium">{children}</dd>
     </div>

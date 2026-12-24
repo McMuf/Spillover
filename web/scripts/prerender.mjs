@@ -45,7 +45,6 @@ function woffToTtf(woff) {
 
 const template = await readFile(resolve(dist, "index.html"), "utf8");
 const site = JSON.parse(await readFile(resolve(dist, "data", "site.json"), "utf8"));
-const mark = (await readFile(resolve(web, "public", "favicon.svg"), "utf8")).replace(/^[\s\S]*?<svg[^>]*>|<\/svg>\s*$/g, "");
 const fontDir = await mkdtemp(join(tmpdir(), "spillover-fonts-"));
 
 const vite = await createServer({ root: web, server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom", logLevel: "error", optimizeDeps: { noDiscovery: true } });
@@ -61,7 +60,7 @@ try {
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, data);
   };
-  const draw = (page) => png(shareSvg(page, color.dark, mark));
+  const draw = (page) => png(shareSvg(page, color.dark));
 
   const { previewSvg, storySvg } = await vite.ssrLoadModule("/src/lib/cards.ts");
   const { hasEventDays, momentOf, storyPath } = await vite.ssrLoadModule("/src/lib/moments.ts");
@@ -111,7 +110,7 @@ try {
     if (page.image && !images.has(page.image)) {
       images.add(page.image);
       const claim = previews.get(page.image);
-      await put(page.image, claim ? png(previewSvg(claim, color.dark, mark, measure)) : draw(page));
+      await put(page.image, claim ? png(previewSvg(claim, color.dark, measure)) : draw(page));
     }
   }
   await put("share/spillover.png", draw(pages[0]));

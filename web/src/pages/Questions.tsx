@@ -1,6 +1,5 @@
 import { Banner } from "../components/Banner";
 import { useMemo, useState } from "react";
-import { Icon } from "../components/Icon";
 import { QuestionRow } from "../components/QuestionRow";
 import { Ready } from "../components/Ready";
 import { StatRow } from "../components/ui";
@@ -26,7 +25,7 @@ function Ask({ site }: { site: SiteData }) {
   const href = askUrl(site.community, title, body);
   return (
     <section aria-labelledby="ask-h" className="lift p-5">
-      <h2 id="ask-h" className="text-[17px] font-bold">
+      <h2 id="ask-h" className="display text-[24px] leading-tight">
         Ask a question
       </h2>
       <p className="mt-1 text-sm leading-relaxed text-muted">
@@ -65,7 +64,6 @@ function Ask({ site }: { site: SiteData }) {
           className="btn inline-flex items-center gap-2 bg-pop px-4 py-2 text-sm font-medium text-on-pop hover:brightness-110"
         >
           Continue on GitHub
-          <Icon name="external" size={16} />
         </a>
         <span className="text-xs text-muted">Needs a GitHub account. Nothing is posted until you press Start discussion there.</span>
       </div>
@@ -107,7 +105,6 @@ function QuestionsBody({ site }: { site: SiteData }) {
             }}
             className="mt-4 inline-flex items-center gap-2 bg-pop px-4 py-2 text-sm font-medium text-on-pop hover:brightness-110 lg:hidden"
           >
-            <Icon name="pen" size={16} />
             Ask a question
           </button>
           <div className="mt-4">
@@ -122,7 +119,7 @@ function QuestionsBody({ site }: { site: SiteData }) {
         </Banner>
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0">
-        <div className="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto border-b border-line px-4 pb-4 md:mx-0 md:px-0" role="group" aria-label="Show questions">
+        <div className="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0" role="group" aria-label="Show questions">
           {(
             [
               ["open", "Open"],

@@ -62,7 +62,7 @@ function Board({ site }: { site: SiteData }) {
         </div>
       </Banner>
 
-      <Card title="By claim" stamp={stamp} id="claims-h" kicker={{ icon: "scoreboard", label: "Forward results only" }}>
+      <Card title="By claim" stamp={stamp} id="claims-h" kicker="Forward results only">
         {sb.claims.length === 0 ? (
           <p className="border border-dashed border-line p-4 text-sm text-muted">
             No claims are registered yet, so there is no forward evidence to score. Draft claims are on the{" "}
@@ -99,13 +99,13 @@ function Board({ site }: { site: SiteData }) {
         )}
       </Card>
 
-      <Card title="Contributors" stamp={stamp} id="who-h" kicker={{ icon: "people", label: "Track records" }}>
+      <Card title="Contributors" stamp={stamp} id="who-h" kicker="Track records">
         {sb.contributors.length === 0 ? (
           <p className="text-sm text-muted">No contributors have a registered claim yet.</p>
         ) : (
           <ul>
             {sb.contributors.map((c) => (
-              <li key={c.registered_by} className="border-t border-line py-4 first:border-t-0">
+              <li key={c.registered_by} className="py-4">
                 <div className="flex items-center gap-3">
                   <Identicon handle={c.registered_by} />
                   <h3 className="text-lg font-bold">
@@ -132,7 +132,7 @@ function Board({ site }: { site: SiteData }) {
         )}
       </Card>
 
-      <Card title="AI analysts" stamp={stamp} id="ai-h" kicker={{ icon: "bolt", label: "Automated authors, graded the same way" }}>
+      <Card title="AI analysts" stamp={stamp} id="ai-h" kicker="Automated authors, graded the same way">
         <p className="text-sm text-muted">
           An AI analyst writes general claims about kinds of news, a person submits them, and they are frozen and graded by
           exactly the same rules as everyone else&apos;s. Its record is kept here on its own, so its calls can be judged apart.
@@ -142,7 +142,7 @@ function Board({ site }: { site: SiteData }) {
         ) : (
           <ul className="mt-2">
             {sb.analysts.map((a) => (
-              <li key={a.name} className="border-t border-line py-4 first:border-t-0">
+              <li key={a.name} className="py-4">
                 <h3 className="text-lg font-bold">{a.name}</h3>
                 <p className="text-xs text-muted">
                   {a.models.join(", ")} · submitted by {a.operators.map((h, i) => (
@@ -169,11 +169,11 @@ function Board({ site }: { site: SiteData }) {
         )}
       </Card>
 
-      <Card title="Calibration" stamp={stamp} id="cal-h" kicker={{ icon: "scale", label: "Stated confidence against results" }}>
+      <Card title="Calibration" stamp={stamp} id="cal-h" kicker="Stated confidence against results">
         <CalibrationPlot bins={sb.calibration} />
       </Card>
 
-      <Card title="Placebo" stamp="Permanent" id="placebo-h" kicker={{ icon: "shield", label: "The engine checking itself" }}>
+      <Card title="Placebo" stamp="Permanent" id="placebo-h" kicker="The engine checking itself">
         <p className="text-sm text-muted">
           A claim on random dates that should show nothing. If it ever works, the engine has a bug, and this page says so.
         </p>

@@ -1,5 +1,4 @@
 import { luminance } from "../design/tokens";
-import { Icon, type IconName } from "./Icon";
 import { brandFor } from "../lib/brands";
 import { symbolIcon, useIcons } from "../lib/icons";
 
@@ -25,14 +24,8 @@ export function logoFor(symbol: string): string | undefined {
 /** Marks that sit better on a dark tile than on white (the rest get a white tile with a hairline, like an app icon). */
 const TILE: Record<string, string> = { AMZN: "#232f3e" };
 
-/** Symbols that are a concept rather than a company: drawn with an icon, never as initials. */
-const CONCEPT: Record<string, IconName> = {
-  MKT: "trend",
-  NONE: "calendar",
-  USD: "currency",
-  USDJPY: "currency",
-  WTI: "drop",
-};
+/** A currency's own sign, on the same white disc as a company's mark. */
+const CURRENCY: Record<string, string> = { USD: "$", USDJPY: "¥" };
 
 export function Logo({ symbol, size = 40 }: { symbol: string; size?: number }) {
   const icons = useIcons();
@@ -46,11 +39,11 @@ export function Logo({ symbol, size = 40 }: { symbol: string; size?: number }) {
       </span>
     );
   }
-  const concept = CONCEPT[key];
-  if (concept) {
+  const currency = CURRENCY[key];
+  if (currency) {
     return (
-      <span aria-hidden="true" style={box} className="grid shrink-0 place-items-center rounded-full bg-surface-alt text-fg">
-        <Icon name={concept} size={Math.round(size * 0.5)} />
+      <span aria-hidden="true" style={{ ...box, fontSize: size * 0.56 }} className="grid shrink-0 place-items-center rounded-full bg-white font-semibold leading-none text-pop">
+        {currency}
       </span>
     );
   }

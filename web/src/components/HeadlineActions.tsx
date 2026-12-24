@@ -49,11 +49,9 @@ export function HeadlineActions({ h, children, className = "" }: { h: Headline; 
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
-        aria-label="Claim ideas"
-        title="Claim ideas"
-        className="ml-2 inline-grid h-7 w-7 translate-y-[-1px] place-items-center bg-surface-alt align-middle text-muted hover:bg-line hover:text-fg"
+        className="ml-2 inline-block translate-y-[-2px] whitespace-nowrap bg-surface-alt px-2.5 py-1 align-middle font-sans text-xs font-medium leading-none tracking-normal text-muted hover:bg-line hover:text-fg"
       >
-        <Icon name="bulb" size={14} />
+        Claim ideas
       </button>
       {open && (
         <div

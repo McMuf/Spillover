@@ -52,7 +52,7 @@ function Picks({ site }: { site: SiteData }) {
     return item ? [{ pick, item }] : [];
   });
   const list = (some: typeof rows) => (
-    <ul className="lift mt-4 divide-y divide-line">
+    <ul className="lift mt-4 py-1.5">
       {some.map((r) => (
         <Row key={r.pick.id} {...r} site={site} />
       ))}
@@ -119,7 +119,7 @@ function Comments({ site }: { site: SiteData }) {
               : "Public on GitHub. New ones show up here within about an hour."}
       </p>
       {said.length > 0 && (
-        <ul className="lift mt-4 divide-y divide-line">
+        <ul className="lift mt-4 py-1.5">
           {said.map((s) => {
             const { name, to } = about(site, s);
             return (
@@ -169,7 +169,7 @@ function Settings() {
   return (
     <section>
       <h2 className={H2}>Settings</h2>
-      <div className="lift mt-4 divide-y divide-line">
+      <div className="lift mt-4 py-1.5">
         <Setting name="Open results in" note="Simple gives the answer. Lab adds the full numbers.">
           <Segmented
             label="Open results in"

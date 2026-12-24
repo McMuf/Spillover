@@ -26,8 +26,8 @@ export function PastAnswer({ draft: d, preview: p, site, versions, lab = false }
       {lab && <p className="mt-3 text-sm">{sentence(d)}</p>}
       <div aria-live="polite">
         {a.count && (
-          <p className={`display mt-5 leading-none ${lab ? "text-[52px]" : "text-[76px]"}`}>
-            {a.count[0]} <span className={`text-muted ${lab ? "text-[24px]" : "text-[34px]"}`}>of {a.count[1]}</span>
+          <p className={`mt-5 leading-none tracking-[-0.045em] ${lab ? "text-[48px]" : "text-[68px]"}`}>
+            {a.count[0]} <span className={`tracking-[-0.02em] text-muted ${lab ? "text-[22px]" : "text-[30px]"}`}>of {a.count[1]}</span>
           </p>
         )}
         <p className="mt-4 text-[15px] leading-relaxed">{a.words}</p>

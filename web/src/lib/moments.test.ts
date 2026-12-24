@@ -101,7 +101,7 @@ describe("the preview a link shows", () => {
     const colours = { bg: "#000000", fg: "#ffffff", muted: "#999999", accent: "#8888ff", backdrop: "#000000", line: "#333333" };
     for (const wide of [0.45, 0.52, 0.58, 0.64]) {
       for (const c of STAGES) {
-        const svg = previewSvg(c, colours, "", (s, size) => s.length * size * wide);
+        const svg = previewSvg(c, colours, (s, size) => s.length * size * wide);
         const rows = [...svg.matchAll(/<text x="64" y="([\d.]+)"[^>]*font-size="([\d.]+)"/g)].map((m) => ({ y: Number(m[1]), size: Number(m[2]) }));
         expect(rows.length).toBeGreaterThan(3);
         rows.slice(1).forEach((r, i) => expect(r.y - rows[i]!.y).toBeGreaterThanOrEqual(r.size));

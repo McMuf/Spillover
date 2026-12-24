@@ -75,7 +75,7 @@ export function Tracker({ item, site, children }: { item: SiteClaim; site: SiteD
           <p data-testid="score-line" className="text-[26px] font-semibold leading-tight tracking-tight text-accent">
             {scoreLine(item)}
           </p>
-          {!item.score?.result && <span className="[--c-surface-alt:rgb(6_12_9/0.5)]"><StatusBadge status={item.status} /></span>}
+          {!item.score?.result && <span className="[--c-surface-alt:rgb(0_0_0/0.5)]"><StatusBadge status={item.status} /></span>}
         </div>
         {note && <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">{note}</p>}
         {item.score?.result && (
@@ -99,8 +99,8 @@ export function Tracker({ item, site, children }: { item: SiteClaim; site: SiteD
       </div>
 
       <div>
-        <h2 className="mb-3 font-semibold">{perLayer === 1 ? `Each ${layerName(item)} adds a layer` : `Every ${perLayer} results add a layer`}</h2>
-        <ul className="lift divide-y divide-line overflow-hidden">
+        <h2 className="mb-3 display text-[24px] leading-tight">{perLayer === 1 ? `Each ${layerName(item)} adds a layer` : `Every ${perLayer} results add a layer`}</h2>
+        <ul className="lift overflow-hidden py-1.5">
           {rows.map((r) => (
             <li key={r.event_id}>
               <button type="button" aria-pressed={lit === r.event_id} onClick={() => setLit(lit === r.event_id ? null : r.event_id)} className={`${ROW} !rounded-none ${lit === r.event_id ? "bg-surface-alt" : "hover:bg-surface-alt"}`}>

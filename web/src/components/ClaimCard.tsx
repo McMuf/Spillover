@@ -85,7 +85,7 @@ export function ClaimCard({ item, site, level: H = "h3", away, note }: { item: S
         <p className="mt-6 text-sm text-muted">No past events we can measure yet.</p>
       )}
       <div className="mt-auto pt-5">
-        <div className="space-y-3 border-t border-line pt-4 !rounded-none">
+        <div className="space-y-3">
           {stageOf(item, site) === "finished" && <Ending item={item} />}
           <Live item={item} />
           <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-muted">

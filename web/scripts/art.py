@@ -259,8 +259,12 @@ def home(size, tall: bool):
     u, v = mx + dx * np.cos(t) - dy * np.sin(t), my + dx * np.sin(t) + dy * np.cos(t)
     g = map_coordinates(np.asarray(m, float), [v, u], order=1, mode="nearest")
     light = np.clip((g - 25) / 190, 0, 1)[..., None]
-    sky = rgb("#0f211a") * (1 + 0.10 * paper(h, w))
-    rock = rgb("#1b3227") * (1 - light) + rgb("#e6dfc4") * light
+    sky = rgb("#080808") * (1 + 0.10 * paper(h, w))
+    # A green moon in half shadow: words are printed over it, so it only brightens at the seam.
+    rock = rgb("#0b1711") * (1 - light) + rgb("#a9cdb4") * light
+    reach = (0.1, 1.0) if tall else (0.6, 1.0)
+    lit = np.clip((xx / (seam * w) - reach[0]) / (reach[1] - reach[0]), 0, 1)[..., None]
+    rock = rock * (0.34 + 0.66 * lit**1.4)
     one = sky * (1 - disc) + rock * disc
 
     # Flares stand on the sun's edge: the flat plate is bent to the curve.
@@ -288,7 +292,7 @@ def home(size, tall: bool):
     sun = sun * (1 + 0.09 * churn)
     two = two * (1 - disc) + sun * disc
     both = join(one, two, seam * w) + grain(h, w)
-    return tear_across(both, "#0f211a", 0.52) if tall else both
+    return tear_across(both, "#080808", 0.52) if tall else both
 
 
 def side() -> None:
@@ -311,7 +315,7 @@ def dusk(w: int = 2000, h: int = 520) -> None:
     x = np.linspace(-1, 1, w)[None, :]
     y = np.linspace(0, 1, h)[:, None] - 0.3 * (x - 0.2) ** 2
     stops = [0.0, 0.2, 0.44, 0.62, 0.74, 0.86, 1.05]
-    colours = ["#0c110e", "#10221a", "#1f4a38", "#7f7a45", "#d99a52", "#b4532c", "#4a1c12"]
+    colours = ["#080808", "#0b1a13", "#1f4a38", "#7f7a45", "#d99a52", "#b4532c", "#4a1c12"]
     a = np.dstack([np.interp(y, stops, [rgb(c)[i] for c in colours]) for i in range(3)])
     save(a + grain(h, w, 11) * np.clip(y * 3, 0, 1)[..., None], "dusk.webp", (1600, 416), 62)
 

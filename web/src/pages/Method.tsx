@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Banner } from "../components/Banner";
 import { ART } from "../lib/art";
 import { Link } from "react-router-dom";
-import { Icon, type IconName } from "../components/Icon";
+import { Icon } from "../components/Icon";
 import { NodeLegend } from "../components/NodeLegend";
 
 /**
@@ -11,11 +11,10 @@ import { NodeLegend } from "../components/NodeLegend";
  * (engine/tests/test_docs_drift.py).
  */
 
-function Section({ id, n, title, lead, children }: { id: string; n: string; title: string; lead?: ReactNode; children: ReactNode }) {
+function Section({ id, title, lead, children }: { id: string; title: string; lead?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="scroll-mt-28 border-t border-line pt-10">
-      <p className="font-mono text-sm font-semibold text-accent">{n}</p>
-      <h2 id={id} className="display mt-1 text-[32px] leading-tight md:text-[38px]">
+    <section aria-labelledby={id} className="scroll-mt-28">
+      <h2 id={id} className="display text-[32px] leading-tight md:text-[38px]">
         {title}
       </h2>
       {lead && <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-muted">{lead}</p>}
@@ -26,28 +25,21 @@ function Section({ id, n, title, lead, children }: { id: string; n: string; titl
 
 /* --- 01 the life of a claim ------------------------------------------------------------------ */
 
-const LIFE: { icon: IconName; title: string; body: string }[] = [
-  { icon: "pen", title: "Write", body: "One sentence about a kind of news, and what would prove it wrong." },
-  { icon: "trend", title: "Backtest", body: "Past events show whether there is anything worth testing." },
-  { icon: "lock", title: "Freeze", body: "Time-stamped and locked before new events happen." },
-  { icon: "scale", title: "Grade", body: "New events arrive, and the market decides. Hits and misses are public." },
+const LIFE: { title: string; body: string }[] = [
+  { title: "Write", body: "One sentence about a kind of news, and what would prove it wrong." },
+  { title: "Backtest", body: "Past events show whether there is anything worth testing." },
+  { title: "Freeze", body: "Time-stamped and locked before new events happen." },
+  { title: "Grade", body: "New events arrive, and the market decides. Hits and misses are public." },
 ];
 
 function Life() {
   return (
-    <ol className="relative grid gap-6 md:grid-cols-4 md:gap-4">
-      {/* the path joining the stops */}
-      <span aria-hidden="true" className="absolute left-[23px] top-6 bottom-6 border-l-2 border-dashed border-accent/40 md:left-6 md:right-6 md:top-[23px] md:bottom-auto md:border-l-0 md:border-t-2" />
+    <ol className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
       {LIFE.map((s, i) => (
-        <li key={s.title} className="relative flex gap-4 md:block">
-          <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-full bg-pop text-on-pop ring-8 ring-bg">
-            <Icon name={s.icon} size={20} />
-          </span>
-          <div className="md:mt-4">
-            <p className="text-[13px] font-medium text-muted">Step {i + 1}</p>
-            <h3 className="text-lg font-bold">{s.title}</h3>
-            <p className="mt-1 text-[15px] leading-relaxed text-muted">{s.body}</p>
-          </div>
+        <li key={s.title}>
+          <p className="text-[13px] font-medium text-accent">Step {i + 1}</p>
+          <h3 className="mt-1 text-lg font-bold">{s.title}</h3>
+          <p className="mt-1 text-[15px] leading-relaxed text-muted">{s.body}</p>
         </li>
       ))}
     </ol>
@@ -75,7 +67,7 @@ function WindowDiagram() {
         <span className="text-center">Day 0</span>
         <span>What we measure</span>
       </div>
-      <figcaption className="mt-5 border-t border-line pt-4 text-[15px] leading-relaxed">
+      <figcaption className="mt-5 text-[15px] leading-relaxed">
         The baseline is fitted over <strong>120 trading days that end 10 trading days before day 0</strong>. The gap keeps
         run-up and leaked news out of the idea of a normal day, and days of other scheduled news (and of this claim&apos;s own
         kind of event) are left out too; an event needs at least 60 clean days, or it is dropped and counted. Day 0 is the
@@ -100,8 +92,8 @@ function Steps() {
   return (
     <ol className="mt-6 grid gap-x-6 sm:grid-cols-2">
       {STEPS.map((s, i) => (
-        <li key={s.title} className="flex gap-4 border-b border-line py-4">
-          <span className="w-7 shrink-0 font-mono text-[15px] font-bold text-accent">{String(i + 1).padStart(2, "0")}</span>
+        <li key={s.title} className="flex gap-4 py-3.5">
+          <span className="w-5 shrink-0 text-[15px] font-medium text-accent">{i + 1}</span>
           <div>
             <h3 className="font-bold">{s.title}</h3>
             <p className="mt-0.5 text-[15px] leading-relaxed text-muted">{s.body}</p>
@@ -172,7 +164,7 @@ function Collecting({ have, need }: { have: number; need: number }) {
 
 function StatusRow({ picture, meaning, children }: { picture: ReactNode; meaning: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid items-center gap-3 border-b border-line py-4 md:grid-cols-[160px_220px_minmax(0,1fr)] md:gap-6">
+    <div className="grid items-center gap-3 py-4 md:grid-cols-[160px_220px_minmax(0,1fr)] md:gap-6">
       {children}
       {/* The picture belongs to the meaning; on wide screens both sit in the row's grid. */}
       <dd className="grid gap-3 md:contents">
@@ -262,18 +254,15 @@ const LIMITS: { title: string; body: string }[] = [
 function Limits() {
   return (
     <>
-      <ul className="grid gap-px overflow-hidden bg-line sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
         {LIMITS.map((l) => (
-          <li key={l.title} className="bg-bg p-5">
-            <span aria-hidden="true" className="grid h-8 w-8 place-items-center bg-notice-bg text-notice-fg">
-              <Icon name="close" size={14} />
-            </span>
-            <h3 className="mt-3 font-bold">{l.title}</h3>
+          <li key={l.title}>
+            <h3 className="font-bold">{l.title}</h3>
             <p className="mt-0.5 text-[15px] leading-relaxed text-muted">{l.body}</p>
           </li>
         ))}
       </ul>
-      <p className="mt-4 bg-notice-bg px-5 py-4 text-[15px] leading-relaxed text-notice-fg">
+      <p className="mt-8 bg-notice-bg px-5 py-4 text-[15px] leading-relaxed text-notice-fg">
         <strong>Nothing on this site is investment advice.</strong> Costs, slippage, risk and regime change are not modeled,
         and a claim that held in a sample says nothing about what to buy or sell.
       </p>
@@ -312,8 +301,8 @@ const REFERENCES = [
 
 function Fold({ summary, children }: { summary: ReactNode; children: ReactNode }) {
   return (
-    <details className="group border-b border-line">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold [&::-webkit-details-marker]:hidden">
+    <details className="group">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
         {summary}
         <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-180">
           <Icon name="chevronDown" size={18} />
@@ -335,7 +324,7 @@ const JUMP = [
 
 export default function Method() {
   return (
-    <div className="space-y-12">
+    <div className="space-y-16 md:space-y-20">
       <header>
         <Banner title="How it works" art="method">
           <p className="mt-4 text-[16px] leading-relaxed">
@@ -370,43 +359,41 @@ export default function Method() {
         </div>
       </header>
 
-      <Section id="life" n="01" title="The life of a claim" lead="Four stops, the same for everyone.">
+      <Section id="life" title="The life of a claim" lead="Four stops, the same for everyone.">
         <Life />
       </Section>
 
-      <Section id="steps" n="02" title="One claim, step by step" lead="What the engine does with every event, in order.">
+      <Section id="steps" title="One claim, step by step" lead="What the engine does with every event, in order.">
         <WindowDiagram />
         <Steps />
       </Section>
 
-      <Section id="measures" n="03" title="What is being tested">
+      <Section id="measures" title="What is being tested">
         <Measures />
       </Section>
 
-      <Section id="status" n="04" title="What the statuses mean" lead="A verdict is a picture of the evidence: an average and how sure we are of it.">
+      <Section id="status" title="What the statuses mean" lead="A verdict is a picture of the evidence: an average and how sure we are of it.">
         <Statuses />
       </Section>
 
-      <Section id="limits" n="05" title="What this cannot tell you">
+      <Section id="limits" title="What this cannot tell you">
         <Limits />
       </Section>
 
       <Section
         id="shapes"
-        n="06"
         title="How a claim is drawn"
         lead="Every claim page draws the claim as a chain: who triggers it, what happens, which market should move. Each step has one of six shapes, and its label always names it."
       >
         <NodeLegend compact />
       </Section>
 
-      <section aria-labelledby="glossary" className="scroll-mt-28 grid gap-10 border-t border-line pt-10 lg:grid-cols-2">
+      <section aria-labelledby="glossary" className="scroll-mt-28 grid gap-10 lg:grid-cols-2">
         <div>
-          <p className="font-mono text-sm font-semibold text-accent">07</p>
-          <h2 id="glossary" className="display mt-1 text-[32px] leading-tight md:text-[38px]">
+          <h2 id="glossary" className="display text-[32px] leading-tight md:text-[38px]">
             Glossary
           </h2>
-          <div className="mt-4 border-t border-line">
+          <div className="mt-3">
             {GLOSSARY.map(([term, meaning]) => (
               <Fold key={term} summary={term}>
                 {meaning}
@@ -415,14 +402,13 @@ export default function Method() {
           </div>
         </div>
         <div>
-          <p className="font-mono text-sm font-semibold text-accent">08</p>
-          <h2 id="reading" className="display mt-1 text-[32px] leading-tight md:text-[38px]">
+          <h2 id="reading" className="display text-[32px] leading-tight md:text-[38px]">
             Reading list
           </h2>
           <p className="mt-2 text-[15px] text-muted">Standard references for these methods. Check details against the originals before citing them.</p>
           <ul className="mt-4 space-y-3 text-[14px] leading-relaxed">
             {REFERENCES.map((r) => (
-              <li key={r} className="border-t border-line pt-3 !rounded-none">
+              <li key={r} className="text-muted">
                 {r}
               </li>
             ))}

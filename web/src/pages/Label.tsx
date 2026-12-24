@@ -53,7 +53,7 @@ function LabelBody({ site }: { site: SiteData }) {
       </Banner>
 
       <section aria-labelledby="acc-h" className={PANEL}>
-        <h2 id="acc-h" className="text-lg font-bold">
+        <h2 id="acc-h" className="display text-[24px] leading-tight">
           Accuracy so far
         </h2>
         {lab.accuracy && !lab.accuracy.measurable ? (
@@ -176,7 +176,7 @@ function LabelBody({ site }: { site: SiteData }) {
       )}
 
       <section aria-labelledby="send-h" className={PANEL}>
-        <h2 id="send-h" className="text-lg font-bold">
+        <h2 id="send-h" className="display text-[24px] leading-tight">
           Add your labels to the project
         </h2>
         <p className="mt-1 text-sm text-muted" role="status">

@@ -3,9 +3,9 @@
  * so there are no frames inside frames. No switcher.
  *
  * Components use semantic names (bg, fg, accent...) through CSS variables, never raw colors.
- * Two woods on a night-green ground: oak carries the data, links and focus; pine is the main button. The
- * strong colours belong to the banners (see lib/art.ts). The bright green and the red mean up and down
- * (or a hit and a miss) and nothing else.
+ * Black, white and one green: sage carries the data, links and focus, and pine is the main button. Every
+ * other colour belongs to the banners and the light at the foot of the page (see lib/art.ts). The bright
+ * green and the red mean up and down (or a hit and a miss) and nothing else.
  */
 
 export type ThemeName = "dark";
@@ -15,7 +15,7 @@ export interface ColorTokens {
   backdrop: string;
   /** Text set directly on the backdrop. */
   onBackdrop: string;
-  /** Page background: near-black, with some pine in it. */
+  /** Page background: black, softened just enough for text to sit on. */
   bg: string;
   /** Cards. */
   surface: string;
@@ -26,10 +26,10 @@ export interface ColorTokens {
   /** Text. */
   fg: string;
   muted: string;
-  /** Oak, for links, focus, chart marks and the Proposed status (readable as text). */
+  /** Sage green, for links, focus, chart marks and the Proposed status (readable as text). */
   accent: string;
   onAccent: string;
-  /** A dark oak fill for active items, with `fg` or `accent` text on it. */
+  /** A dark green fill for active items, with `fg` or `accent` text on it. */
   accentSoft: string;
   /** Pine, as a fill behind pale text: the main button. */
   pop: string;
@@ -47,25 +47,25 @@ export interface ColorTokens {
 
 export const color: Record<ThemeName, ColorTokens> = {
   dark: {
-    backdrop: "#0c110e",
-    onBackdrop: "#d3d1c4",
-    bg: "#0c110e",
-    surface: "#141a16",
-    surfaceAlt: "#1f2721",
-    line: "#2b342d",
-    fg: "#f4f0e4",
-    muted: "#a7aa9c",
-    accent: "#dcab69",
-    onAccent: "#1c1307",
-    accentSoft: "#33261a",
+    backdrop: "#080808",
+    onBackdrop: "#d4d4d4",
+    bg: "#080808",
+    surface: "#121212",
+    surfaceAlt: "#1f1f1f",
+    line: "#2a2a2a",
+    fg: "#fafafa",
+    muted: "#a3a3a3",
+    accent: "#8fc4a3",
+    onAccent: "#08130c",
+    accentSoft: "#17281e",
     pop: "#2f6a50",
-    onPop: "#f7f3e7",
-    primary: "#f0eadb",
-    onPrimary: "#141a16",
-    positive: "#5fd09a",
+    onPop: "#ffffff",
+    primary: "#f5f5f5",
+    onPrimary: "#121212",
+    positive: "#4ade80",
     negative: "#f58a80",
-    noticeBg: "#1f2721",
-    noticeFg: "#d3d1c4",
+    noticeBg: "#1f1f1f",
+    noticeFg: "#d4d4d4",
   },
 };
 

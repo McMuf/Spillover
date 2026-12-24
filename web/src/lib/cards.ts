@@ -14,17 +14,17 @@ import { face, type ShareColors } from "./prerender";
 export type Measure = (text: string, size: number, weight: number) => number;
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const INK = "#101a15";
-const OAK = "#e2b06c";
-const BONE = "#f0eadb";
+const INK = "#0a0a0a";
+const SAGE = "#8fc4a3";
+const BONE = "#f5f5f5";
 
 /** Background, headline and basin, and small text, for each moment. */
 export const LOOK: Record<MomentKind, { bg: string; main: string; text: string }> = {
-  locked: { bg: INK, main: OAK, text: BONE },
-  day: { bg: OAK, main: INK, text: INK },
-  result: { bg: "#b7cba8", main: INK, text: INK },
-  running: { bg: "#16352a", main: OAK, text: BONE },
-  called_it: { bg: OAK, main: INK, text: INK },
+  locked: { bg: INK, main: SAGE, text: BONE },
+  day: { bg: SAGE, main: INK, text: INK },
+  result: { bg: "#d5e6da", main: INK, text: INK },
+  running: { bg: "#16352a", main: SAGE, text: BONE },
+  called_it: { bg: SAGE, main: INK, text: INK },
   busted: { bg: "#e8836b", main: INK, text: INK },
   too_close: { bg: BONE, main: INK, text: INK },
 };
@@ -94,7 +94,7 @@ export function storySvg(m: Moment, site: string, measure: Measure): string {
 }
 
 /** 1200 by 630: what a link to the claim shows, in the site's own colours. */
-export function previewSvg(item: SiteClaim, c: ShareColors, mark: string, measure: Measure): string {
+export function previewSvg(item: SiteClaim, c: ShareColors, measure: Measure): string {
   const width = 640;
   const note = fit(item.backtest?.data_synthetic ? "Demo data, not real markets." : (scoreNote(item).match(/^[^.]*\./)?.[0] ?? ""), 28, 400, width, measure).slice(0, 2);
   // The largest question that still leaves a clear gap between the last note line and the disclaimer.
@@ -107,8 +107,7 @@ export function previewSvg(item: SiteClaim, c: ShareColors, mark: string, measur
   const { size, ask, top, below } = [68, 60, 52, 46].map(layout).find(fits) ?? layout(40);
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="${c.bg}"/>`,
-    `<g transform="translate(64 60) scale(1.5)">${mark}</g>`,
-    words(126, 95, 32, 600, c.fg, "Spillover"),
+    words(64, 95, 32, 600, c.fg, "Spillover"),
     ...ask.map((s, i) => words(64, top + i * size * 1.08, size, 800, c.fg, s, ` letter-spacing="${size * -0.03}"`)),
     words(64, below, 36, 600, c.accent, `${scoreLine(item)}.`),
     ...note.map((s, i) => words(64, below + 44 + i * 36, 28, 400, c.muted, s)),

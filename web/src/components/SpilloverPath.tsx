@@ -93,7 +93,7 @@ export function SpilloverPath({ item, site }: { item: SiteClaim; site: SiteData 
             </div>
           )}
           {p.effect ? (
-            <div className="mt-3 border-t border-muted/30 pt-3 !rounded-none">
+            <div className="mt-5">
               <p className={`text-2xl font-semibold tabular-nums ${stat.cls}`}>
                 {stat.value}
               </p>
@@ -106,12 +106,12 @@ export function SpilloverPath({ item, site }: { item: SiteClaim; site: SiteData 
               </p>
             </div>
           ) : (
-            <p className="mt-3 border-t border-line pt-3 text-sm text-muted">No backtest yet.</p>
+            <p className="mt-5 text-sm text-muted">No backtest yet.</p>
           )}
         </Step>
       </ol>
 
-      <dl className="mt-4 divide-y divide-line">
+      <dl className="mt-4">
         <div className="grid gap-1 py-3 sm:grid-cols-[13rem_1fr]">
           <dt className="flex items-center gap-1.5 text-[13px] font-medium text-muted">
             <NodeShape type="factor" size={14} /> Measured against

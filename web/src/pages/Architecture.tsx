@@ -137,7 +137,7 @@ export default function Architecture() {
         <h2 id="why-h" className={H2}>
           Why this shape
         </h2>
-        <dl className="lift mt-5 divide-y divide-line bg-bg">
+        <dl className="lift mt-5 py-2">
           {WHY.map(([k, v]) => (
             <div key={k} className="grid gap-1 px-5 py-4 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-6">
               <dt className="font-bold">{k}</dt>
@@ -156,7 +156,7 @@ export default function Architecture() {
             <article key={p.name} className="lift p-5">
               <h3 className="text-[17px] font-extrabold">{p.name}</h3>
               <p className="mt-2 text-[15px] leading-relaxed">{p.does}</p>
-              <p className="mt-3 border-t border-line pt-3 text-sm leading-relaxed text-muted">{p.why}</p>
+              <p className="mt-3 text-sm leading-relaxed text-muted">{p.why}</p>
             </article>
           ))}
         </div>
@@ -167,7 +167,7 @@ export default function Architecture() {
           Scheduled jobs
         </h2>
         <p className="mt-1 text-muted">GitHub Actions workflows, each with the smallest permissions it needs.</p>
-        <div tabIndex={0} role="region" aria-label="Scheduled jobs (scrollable)" className="lift mt-5 overflow-x-auto bg-bg">
+        <div tabIndex={0} role="region" aria-label="Scheduled jobs (scrollable)" className="lift mt-5 overflow-x-auto">
           <table className="w-full min-w-[40rem] text-left text-[15px]">
             <thead>
               <tr className="border-b border-line">
@@ -196,7 +196,7 @@ export default function Architecture() {
           </h2>
           <ul className="mt-4 space-y-2 text-[15px] leading-relaxed">
             {SECURITY.map((s) => (
-              <li key={s} className="border-t border-line pt-3 !rounded-none">
+              <li key={s} className="pt-1">
                 {s}
               </li>
             ))}

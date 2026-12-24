@@ -6,7 +6,6 @@ import { COUNTER, countView, countVisit } from "../lib/count";
 import { useSiteState } from "../lib/data";
 import { titleFor } from "../lib/pages";
 import { useView } from "../lib/view";
-import { BrandMark } from "./BrandMark";
 import { DelayedNotice } from "./DelayedNotice";
 import { Avatar } from "./Avatar";
 import { Icon, type IconName } from "./Icon";
@@ -28,7 +27,7 @@ function Menu({ pathname, bar = false }: { pathname: string; bar?: boolean }) {
   return (
     <nav
       aria-label="Main"
-      className={bar ? "fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" : "hidden shrink-0 items-center gap-1 md:flex"}
+      className={bar ? "fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" : "hidden shrink-0 items-center gap-1 md:flex"}
     >
       {NAV.map((n) => {
         const on = (n.to === "/" ? pathname === "/" : within(pathname, n.to)) || (n.under !== undefined && within(pathname, n.under));
@@ -105,13 +104,10 @@ export function Shell() {
         Skip to content
       </a>
 
-      <div aria-hidden="true" className="ambient pointer-events-none fixed inset-0 -z-10" />
-
-      <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 bg-bg/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 md:px-6 lg:gap-6">
-          <Link to="/" className="flex shrink-0 items-center gap-2.5 display text-[25px]">
-            <BrandMark size={30} />
-            <span className={hasLab ? "max-[359px]:sr-only" : ""}>Spillover</span>
+          <Link to="/" className="shrink-0 text-[19px] font-semibold tracking-[-0.03em]">
+            Spillover
           </Link>
           <Menu pathname={pathname} />
           <div className="ml-auto flex shrink-0 items-center gap-2.5">

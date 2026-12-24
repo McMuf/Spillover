@@ -13,7 +13,7 @@ export function CheckIns({ item }: { item: SiteClaim }) {
   return (
     <section aria-labelledby="checkins-h" className="space-y-3">
       <div>
-        <h2 id="checkins-h" className="text-lg font-bold">
+        <h2 id="checkins-h" className="display text-[24px] leading-tight">
           Check-ins over time
         </h2>
         <p className="mt-1 text-sm leading-relaxed text-muted">

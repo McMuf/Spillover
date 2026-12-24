@@ -21,13 +21,13 @@ export function profile(l: Lookup, cols = COLS): number[] {
   });
 }
 
-/** Low to high: slate, teal, moss, ochre, straw. The map's own colours, each lighter than the last. */
+/** Low to high: one green, from nearly black to nearly white. */
 const STOPS: [number, [number, number, number]][] = [
-  [0.5, [28, 48, 62]],
-  [0.8, [42, 88, 94]],
-  [1.1, [104, 128, 84]],
-  [1.55, [214, 158, 78]],
-  [2, [246, 222, 164]],
+  [0.5, [24, 42, 33]],
+  [0.8, [38, 78, 59]],
+  [1.1, [72, 128, 97]],
+  [1.55, [143, 196, 163]],
+  [2, [232, 244, 236]],
 ];
 export function heat(v: number): string {
   const k = Math.min(STOPS.at(-1)![0], Math.max(STOPS[0]![0], v));

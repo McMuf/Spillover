@@ -39,8 +39,8 @@ html {
 
 body {
   margin: 0;
-  background-color: var(--c-bg, #0c110e);
-  color: var(--c-fg, #f4f0e4);
+  background-color: var(--c-bg, #080808);
+  color: var(--c-fg, #fafafa);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   line-height: 1.45;
@@ -65,7 +65,7 @@ h3 {
  * layer at zero specificity, so any rounded-* utility on an element still wins.
  */
 @layer components {
-  /* Headlines: a newspaper serif at its large cut, never bold. */
+  /* Titles only, never numbers or running text: a newspaper serif at its large cut, never bold. */
   .display {
     font-family: var(--font-display);
     font-weight: 400;
@@ -86,39 +86,31 @@ h3 {
   /* Words printed on a banner: paler greys and clear glass, whatever the sheet's colour. */
   .sheet {
     background: var(--sheet);
-    --c-muted: #e2ddcd;
-    --c-accent: #f3cf97;
-    --c-surface: rgb(6 12 9 / 0.42);
+    --c-muted: #e4e4e4;
+    --c-accent: #ffffff;
+    --c-surface: rgb(0 0 0 / 0.42);
     --c-surface-alt: rgb(255 255 255 / 0.12);
-    --c-accent-soft: rgb(6 12 9 / 0.42);
+    --c-accent-soft: rgb(0 0 0 / 0.42);
     --c-line: rgb(255 255 255 / 0.2);
-    --c-pop: #f4f0e4;
-    --c-on-pop: #141a16;
+    --c-pop: #ffffff;
+    --c-on-pop: #121212;
   }
-  /* A banner's two colours, let down into the page like ink into water. */
+  /* A little of a banner's two colours, let down into the black just under it. */
   .wash {
-    mask-image: linear-gradient(#000 30%, transparent);
+    mask-image: linear-gradient(#000, transparent);
     background-color: var(--c-bg);
     background-blend-mode: overlay, normal, normal;
     background-image:
       url("./assets/art/grain.webp"),
-      radial-gradient(62% 100% at 6% -8%, color-mix(in srgb, var(--sheet) 78%, transparent), transparent),
-      radial-gradient(48% 78% at 100% -12%, color-mix(in srgb, var(--glow) 24%, transparent), transparent);
-  }
-  /* Behind everything, so a long page is never flat black: pine on one side, oak on the other. */
-  .ambient {
-    background-color: var(--c-bg);
-    background-blend-mode: overlay, normal, normal;
-    background-image:
-      url("./assets/art/grain.webp"),
-      radial-gradient(46% 62% at -6% 72%, rgb(38 92 69 / 0.42), transparent),
-      radial-gradient(40% 56% at 106% 34%, rgb(150 98 44 / 0.2), transparent);
+      radial-gradient(58% 100% at 12% -6%, color-mix(in srgb, var(--sheet) 60%, transparent), transparent),
+      radial-gradient(46% 90% at 92% -10%, color-mix(in srgb, var(--glow) 20%, transparent), transparent);
   }
   /* A fern in an otherwise empty margin. */
   .margin-fern {
     background: url("./assets/art/side.webp") right top / 300px repeat-y;
-    opacity: 0.42;
-    mask-image: linear-gradient(#000 calc(100% - 420px), transparent);
+    opacity: 0.75;
+    mask-image: linear-gradient(90deg, transparent 6%, #000 60%), linear-gradient(#000 calc(100% - 420px), transparent);
+    mask-composite: intersect;
   }
   :where(.bg-surface) {
     border-radius: var(--radius-card);
@@ -132,7 +124,7 @@ h3 {
   }
   .lift {
     background: var(--c-surface);
-    border: 1px solid var(--c-line);
+    border: 1px solid transparent;
     border-radius: var(--radius-card);
   }
   /* A card you can open: it brightens, it does not jump. */
@@ -184,7 +176,7 @@ h3 {
   appearance: none;
   border-radius: 9999px;
   background-color: var(--c-surface);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a7aa9c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 10l6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 10l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
   padding-right: 38px;

@@ -86,7 +86,7 @@ function Matched({ h, site }: { h: Headline; site: SiteData }) {
 /** What each market did after past news of this kind, always next to what ordinary days give. */
 function Past({ past, level: H = "h3" }: { past: PastTimes; level?: "h3" | "h4" }) {
   return (
-    <div className="mt-6 border-t border-line pt-5 !rounded-none" data-testid="past-times">
+    <div className="mt-7" data-testid="past-times">
       <H className="text-[15px] font-semibold">What happened the last {past.n} times</H>
       <p className="mt-1 text-[13px] leading-snug text-muted">{past.note}</p>
       <ul className="-mx-2 mt-3">
@@ -217,7 +217,7 @@ function Headlines({ live, site }: { live: LiveNews; site: SiteData }) {
             <h2 className="mb-2 display text-[28px] leading-tight">More headlines</h2>
             <ul>
               {slim.slice(0, all ? undefined : SLIM).map((h) => (
-                <li key={h.headline_id} className={`border-b border-line py-3.5 !rounded-none ${live.fresh.has(h.headline_id) ? "arrive" : ""}`}>
+                <li key={h.headline_id} className={`py-3 ${live.fresh.has(h.headline_id) ? "arrive" : ""}`}>
                   <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" className="text-[15px] leading-snug hover:underline">
                     {h.title}
                   </a>
@@ -255,7 +255,7 @@ function StoryItem({ story, site }: { story: Story; site: SiteData }) {
   const entity = story.entities[0];
   const claims = claimsFor(site, story).filter((c) => !c.superseded_by);
   return (
-    <li className="border-b border-line py-5">
+    <li className="py-5">
       <div className="flex gap-4">
         <div className="min-w-0 flex-1">
           <p className="mb-1 flex flex-wrap items-center gap-2 text-xs text-muted">
@@ -322,7 +322,7 @@ function OnRecord({ site }: { site: SiteData }) {
       </div>
       <aside aria-label="About the record" className="min-w-0 lg:sticky lg:top-24 lg:self-start">
         <section aria-labelledby="record-about-h" className="lift p-5">
-          <h2 id="record-about-h" className="text-[17px] font-semibold">
+          <h2 id="record-about-h" className="display text-[24px] leading-tight">
             Where these come from
           </h2>
           <ul className="mt-3 space-y-2 text-sm leading-relaxed text-muted">

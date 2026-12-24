@@ -49,7 +49,7 @@ function CompareBody({ site }: { site: SiteData }) {
         {rows.map((l) => {
           const v = verdict(l, n);
           return (
-            <li key={lookupPath(l)} className="border-t border-line">
+            <li key={lookupPath(l)}>
               <Link
                 to={`/${lookupPath(l)}`}
                 className="grid items-center gap-x-6 gap-y-1 py-4 hover:brightness-125 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,0.9fr)]"

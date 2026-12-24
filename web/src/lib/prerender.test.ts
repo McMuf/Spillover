@@ -41,7 +41,7 @@ describe("page files", () => {
 
   it("draws a share image that is valid SVG", () => {
     const colors = { backdrop: "#000", bg: "#111", line: "#222", fg: "#fff", muted: "#aaa", accent: "#cf4" };
-    const doc = new DOMParser().parseFromString(shareSvg(page, colors, ""), "image/svg+xml");
+    const doc = new DOMParser().parseFromString(shareSvg(page, colors), "image/svg+xml");
     expect(doc.querySelector("parsererror")).toBeNull();
     expect(doc.documentElement.textContent).toContain("Answer <script>");
   });

@@ -158,7 +158,7 @@ function LookupBody({ site, lookup: l }: { site: SiteData; lookup: Lookup }) {
 
       <div className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
         <section aria-labelledby="strip-h" className="lift min-w-0 p-5 md:p-7">
-          <h2 id="strip-h" className="mb-2 text-lg font-semibold">
+          <h2 id="strip-h" className="mb-2 display text-[24px] leading-tight">
             Every past {reportName(l.report).one}
           </h2>
           <ReportStrip lookup={l} />

@@ -106,7 +106,7 @@ export function PickSide({ item }: { item: SiteClaim }) {
             Counts from the next {next} after today. No money, no prizes, for curiosity only.
           </p>
           {asked && phase === "out" && (
-            <div ref={signInRef} className="mt-5 border-t border-line pt-5">
+            <div ref={signInRef} className="mt-7">
               <p className="mb-3 text-[15px] font-medium">Sign in to lock in {asked === "yes" ? "yes" : "no"}</p>
               <SignIn wanted={{ claim: id, side: asked }} />
             </div>

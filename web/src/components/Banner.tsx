@@ -23,14 +23,14 @@ const ROOM = {
 
 /**
  * The top of a page. The title is printed on the picture, not beside it: two sheets meet at a torn seam,
- * with the words on the quiet one. The sheet's colour then washes down into the page. On a phone the sheet
+ * with the words on the quiet one. The sheet's colour then washes a little way into the black below. On a phone the sheet
  * is torn across instead, with the picture above.
  */
 export function Banner({ art, title, children, above, size = "normal" }: Props) {
   const a: Art = ART[art];
   return (
     <header className="bleed relative -mt-8 mb-10 md:-mt-12 md:mb-14" style={{ "--sheet": a.sheet, "--glow": a.glow } as CSSProperties}>
-      <div aria-hidden="true" className="wash pointer-events-none absolute inset-x-0 top-full -z-10 h-[900px]" />
+      <div aria-hidden="true" className="wash pointer-events-none absolute inset-x-0 top-full -z-10 h-[340px]" />
       <div className="sheet relative overflow-hidden">
         <picture>
           <source media="(min-width: 768px)" srcSet={a.src} />

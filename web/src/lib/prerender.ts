@@ -61,8 +61,8 @@ export interface ShareColors {
   accent: string;
 }
 
-/** The 1200 by 630 share image, as SVG. `mark` is the inner drawing of the 32 by 32 brand mark. */
-export function shareSvg(page: Pick<PageMeta, "heading" | "answer">, c: ShareColors, mark: string): string {
+/** The 1200 by 630 share image, as SVG. */
+export function shareSvg(page: Pick<PageMeta, "heading" | "answer">, c: ShareColors): string {
   const heading = wrap(page.heading, 42, 3);
   const answer = wrap(page.answer, 66, 4);
   const top = 236;
@@ -72,8 +72,7 @@ export function shareSvg(page: Pick<PageMeta, "heading" | "answer">, c: ShareCol
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">`,
     `<rect width="1200" height="630" fill="${c.backdrop}"/><rect x="28" y="28" width="1144" height="574" fill="${c.bg}" stroke="${c.line}"/>`,
-    `<g transform="translate(80 78) scale(1.75)">${mark}</g>`,
-    text(154, 118, 34, 600, c.fg, "Spillover"),
+    text(80, 118, 34, 600, c.fg, "Spillover"),
     ...heading.map((s, i) => text(80, top + i * 66, 52, 600, c.fg, s)),
     ...answer.map((s, i) => text(80, below + i * 42, 30, 400, c.muted, s)),
     text(80, 562, 24, 400, c.accent, "Research, not investment advice"),

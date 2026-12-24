@@ -75,7 +75,7 @@ export interface PastBars {
 /**
  * One bar per past event, oldest first. For "bigger move" claims the height is the move's rank among
  * ordinary days, so half of them would pass the middle by chance. For up and down claims it is the move
- * itself, on the side the claim says when it points up. Oak: went the way the claim says.
+ * itself, on the side the claim says when it points up. Green: went the way the claim says.
  */
 export function pastBars(item: SiteClaim): PastBars {
   const c = item.claim;

@@ -45,7 +45,7 @@ export const ART = {
   home: {
     src: home,
     tall: homeTall,
-    sheet: "#0f211a",
+    sheet: "#080808",
     glow: "#e0702c",
     credits: [
       { by: "John Russell, The moon, viewed in oblique sunlight. Stipple engraving, 1806. Wellcome Collection", source: "https://wellcomecollection.org/works/vzwdqcpe" },

@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Banner } from "../components/Banner";
 import { HonestLine } from "../components/HonestLine";
-import { Icon } from "../components/Icon";
 import { Logo } from "../components/Logo";
 import { LookupCard, lookupBars } from "../components/LookupCard";
 import { drawn, MiniBars } from "../components/MiniBars";
@@ -29,7 +28,7 @@ function Finder({ site }: { site: SiteData }) {
   const select = "pick mt-1 block w-full py-0 !bg-transparent pl-0 text-[17px] font-medium text-fg !rounded-md";
   const field = "min-w-0 flex-1 px-5 py-3 text-[13px] text-muted";
   return (
-    <form onSubmit={go} aria-label="Look up a report and a market" className="lift flex max-w-xl flex-col !bg-[#0f1713]/92 divide-y divide-line sm:flex-row sm:items-center sm:divide-x sm:divide-y-0 sm:!rounded-full sm:pr-2.5">
+    <form onSubmit={go} aria-label="Look up a report and a market" className="lift flex max-w-xl flex-col !bg-[#0c0c0c]/92 sm:flex-row sm:items-center sm:divide-x sm:divide-line sm:!rounded-full sm:pr-2.5">
       <label className={field}>
         After
         <select value={report} onChange={(e) => setReport(e.target.value)} className={select}>
@@ -73,8 +72,8 @@ function Answer({ lookup: l, checked }: { lookup: Lookup; checked: number }) {
             </Link>
           </h2>
         </div>
-        <p className="display mt-7 text-[76px] leading-none">
-          {l.n_bigger} <span className="text-[34px] text-muted">of {l.n_counted}</span>
+        <p className="mt-7 text-[68px] leading-none tracking-[-0.045em]">
+          {l.n_bigger} <span className="text-[30px] tracking-[-0.02em] text-muted">of {l.n_counted}</span>
         </p>
         <p className="mt-4 text-[15px] leading-relaxed text-muted">{answer(l)}</p>
       </div>

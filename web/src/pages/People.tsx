@@ -3,7 +3,6 @@ import { Link, useParams } from "react-router-dom";
 import { ClaimCards } from "../components/ClaimCard";
 import { Identicon } from "../components/Identicon";
 import { Ready } from "../components/Ready";
-import { Icon } from "../components/Icon";
 import { BackButton, Card, StatRow, Tag } from "../components/ui";
 import type { SiteData } from "../generated/site";
 import { HIT_RATE_NOTE, plainPct } from "../lib/format";
@@ -76,12 +75,11 @@ function Person({ p, site }: { p: Profile; site: SiteData }) {
             rel="noopener noreferrer"
           >
             GitHub profile
-            <Icon name="external" size={14} />
           </a>
         )}
       </Banner>
 
-      <Card title="Track record" id="record" kicker={{ icon: "scale", label: "Graded by the market" }}>
+      <Card title="Track record" id="record" kicker="Graded by the market">
         <TrackRecord p={p} />
       </Card>
 
@@ -144,7 +142,7 @@ function Everyone({ site }: { site: SiteData }) {
       </Banner>
       <ul>
         {list.map((p) => (
-          <li key={p.handle} className="border-t border-line py-3 first:border-t-0">
+          <li key={p.handle} className="py-3">
             <Link to={`/people/${p.handle}`} className="flex items-center gap-3 hover:underline">
               <Identicon handle={p.handle} size={36} />
               <span className="font-semibold">{p.handle}</span>

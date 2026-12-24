@@ -6,7 +6,7 @@ const MIN = 3; // so a tiny move still shows which way it went
 
 /**
  * Every past report as one mark: up or down from the line, taller for a bigger move, newest on the
- * right. Direction is the side of the line; oak means bigger than on a normal day, the one question the
+ * right. Direction is the side of the line; sage means bigger than on a normal day, the one question the
  * page asks. Pointing at or tapping a mark says what happened in words above; with a keyboard, the arrow keys walk along the marks.
  */
 export function ReportStrip({ lookup }: { lookup: Lookup }) {

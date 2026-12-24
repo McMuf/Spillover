@@ -43,7 +43,7 @@ function Sentence({ draft: d, stated, onChange }: { draft: Draft; stated: Part[]
   const guess = (p: Part) => !stated.includes(p);
   const versus = versusWords(d.side);
   return (
-    <p className="display text-[25px] leading-[1.65] md:text-[34px] md:leading-[1.6]" data-testid="hunch-sentence">
+    <p className="text-[23px] leading-[1.7] tracking-[-0.025em] md:text-[30px] md:leading-[1.65]" data-testid="hunch-sentence">
       When{" "}
       <Choice label="Which news" value={d.news} guessed={guess("news")} options={NEWS.map((n) => ({ value: n, text: NEWS_WORDS[n].when }))} onChange={(news) => onChange({ ...d, news }, "news")} after="," />{" "}
       <Choice label="Which market" value={d.market} guessed={guess("market")} options={MARKETS.map((m) => ({ value: m, text: MARKET_WORDS[m].name }))} onChange={(market) => onChange({ ...d, market, versus: d.versus && market === "nasdaq" }, "market")} />{" "}
@@ -266,7 +266,7 @@ export function Hunch({ site, work, start, openLab }: { site: SiteData; work: Cl
     <>
       <Banner title="Test a hunch" art="submit">
         <p className="mb-6 mt-4 max-w-md text-[17px] leading-relaxed text-muted">Say it in your own words. See what happened every past time, next to normal days.</p>
-        <form onSubmit={submit} aria-label="Your hunch" className="lift max-w-xl !bg-[#0f1713]/92 p-2.5">
+        <form onSubmit={submit} aria-label="Your hunch" className="lift max-w-xl !bg-[#0c0c0c]/92 p-2.5">
           <textarea
             aria-label="Your hunch"
             rows={2}
@@ -353,7 +353,9 @@ export function Hunch({ site, work, start, openLab }: { site: SiteData; work: Cl
           </section>
         )}
         {!draft && !asking && !work.f.eventType && (
-          <section aria-labelledby="can-h">
+          <section aria-labelledby="can-h" className="relative md:min-h-[560px]">
+            {/* The only picture down here: a fern, on black, while the page is waiting for a hunch. */}
+            <div aria-hidden="true" className="margin-fern pointer-events-none absolute -right-10 -top-14 bottom-0 -z-10 hidden w-[300px] lg:block" />
             <h2 id="can-h" className="display text-[28px] leading-tight">
               What we can check today
             </h2>

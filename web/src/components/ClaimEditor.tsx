@@ -94,7 +94,7 @@ const STEPS: { n: number; title: string; body: string; example: string }[] = [
 function Guide() {
   return (
     <section aria-labelledby="guide-h" className="bg-surface p-5">
-      <h2 id="guide-h" className="text-lg font-extrabold">From a news story to a claim</h2>
+      <h2 id="guide-h" className="display text-[24px] leading-tight">From a news story to a claim</h2>
       <ol className="mt-3 grid gap-3 sm:grid-cols-2">
         {STEPS.map((s) => (
           <li key={s.n} className="bg-surface-alt p-4">
@@ -537,7 +537,7 @@ export function ClaimEditor({ site, work }: { site: SiteData; work: ClaimWork })
               </section>
 
               <section aria-labelledby="valid-h" className="lift p-5">
-                <h2 id="valid-h" className="mb-2 text-lg font-extrabold">{all.length === 0 ? "Ready to send" : "Still to do"}</h2>
+                <h2 id="valid-h" className="mb-2 display text-[24px] leading-tight">{all.length === 0 ? "Ready to send" : "Still to do"}</h2>
                 <div role="status" aria-live="polite" data-testid="problems">
                   {all.length === 0 ? (
                     <p className="text-sm">Every part of the claim file is filled in properly.</p>

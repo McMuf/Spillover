@@ -22,6 +22,7 @@ export function pageHtml(template: string, page: PageMeta, siteUrl: string): str
     `<meta property="og:image" content="${esc(image)}" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="${esc(`${page.heading} ${page.answer}`)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
   ].join("\n    ");
   const body = `<main class="mx-auto max-w-3xl px-4 py-10"><h1 class="text-2xl font-bold">${esc(page.heading)}</h1><p class="mt-3 text-muted">${esc(page.answer)}</p></main>`;
@@ -49,8 +50,9 @@ export function wrap(text: string, max: number, lines: number): string[] {
 }
 
 /** The font files the pictures use. Each weight is a family of its own; asking for "Geist" at 800 gives regular. */
-export const FACES: Record<number, string> = { 400: "Geist", 500: "Geist Medium", 600: "Geist SemiBold", 800: "Geist ExtraBold" };
-export const face = (weight: keyof typeof FACES) => `font-family="${FACES[weight]}" font-weight="${weight}"`;
+export const FACES = { 400: "Geist", 500: "Geist Medium", 600: "Geist SemiBold", 800: "Geist ExtraBold", serif: "Newsreader" };
+export type Face = keyof typeof FACES;
+export const face = (f: Face) => `font-family="${FACES[f]}" font-weight="${f === "serif" ? 400 : f}"`;
 
 export interface ShareColors {
   backdrop: string;
@@ -67,7 +69,7 @@ export function shareSvg(page: Pick<PageMeta, "heading" | "answer">, c: ShareCol
   const answer = wrap(page.answer, 66, 4);
   const top = 236;
   const below = top + heading.length * 66 + 20;
-  const text = (x: number, y: number, size: number, weight: number, fill: string, s: string) =>
+  const text = (x: number, y: number, size: number, weight: Face, fill: string, s: string) =>
     `<text x="${x}" y="${y}" ${face(weight)} font-size="${size}" fill="${fill}">${esc(s)}</text>`;
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">`,

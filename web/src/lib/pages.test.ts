@@ -19,6 +19,15 @@ describe("page titles and descriptions", () => {
     expect(meta.description).toContain("no result yet");
   });
 
+  it("gives each of a claim's cards an address with its own picture", () => {
+    const pages = sitePages(makeSite());
+    const image = (path: string) => pages.find((p) => p.path === path)?.image;
+    expect(image("claims/clm_demo_v1")).toBe("share/clm_demo_v1-past.jpg");
+    expect(image("claims/clm_demo_v1/past")).toBe("share/clm_demo_v1-past.jpg");
+    expect(image("claims/clm_demo_v1/score")).toBe("share/clm_demo_v1-score.jpg");
+    expect(pages.find((p) => p.path === "claims/clm_demo_v1/score")?.hidden).toBe(true);
+  });
+
   it("finds a page's title with or without a trailing slash", () => {
     const site = makeSite();
     expect(titleFor(site, "/method")).toBe("How it works | Spillover");

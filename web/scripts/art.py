@@ -320,6 +320,14 @@ def dusk(w: int = 2000, h: int = 520) -> None:
     save(a + grain(h, w, 11) * np.clip(y * 3, 0, 1)[..., None], "dusk.webp", (1600, 416), 62)
 
 
+def cards() -> None:
+    """The bright sheet of four finished banners, square, for the cards people share."""
+    (OUT / "card").mkdir(exist_ok=True)
+    for name, x in {"fed": 1048, "cpi": 1260, "jobs": 1276, "news": 1040}.items():
+        im = Image.open(OUT / f"{name}.webp").convert("RGB").crop((x, 0, x + 640, 640))
+        im.save(OUT / "card" / f"{name}.jpg", quality=84, optimize=True)
+
+
 OUT.mkdir(parents=True, exist_ok=True)
 for one_name in ["home", *BANNERS]:
     if ONLY and one_name not in ONLY:
@@ -337,3 +345,5 @@ if not ONLY or "rest" in ONLY:
     dusk()
     g = np.clip(128 + 26 * (rng.normal(0, 1, (220, 220)) + rng.normal(0, 0.6, (220, 220))), 0, 255)
     save(g, "grain.webp", (220, 220), 60)
+if not ONLY or "cards" in ONLY:
+    cards()

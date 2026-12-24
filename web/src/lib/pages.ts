@@ -1,6 +1,8 @@
 import type { Lookup, Preview, SiteClaim, SiteData } from "../generated/site";
+import { cardImage, cardsOf, type CardKind } from "./cards";
 import { answer, compareAnswer, compared, lookupPath, question, verdict } from "./lookup";
 import { eventHeadline, shortHeadline, whatPastDataSays } from "./plain";
+import { scoreLine } from "./moments";
 import { claimProgress, progressText, reportPath, savedText } from "./report";
 
 /**
@@ -67,7 +69,16 @@ export function claimMeta(item: SiteClaim, previews: Preview[]): PageMeta {
   const demo = item.backtest?.data_synthetic ? " Demo data, not real markets." : "";
   const answer = `${whatPastDataSays(item, previews).headline}. ${STATUS[item.status]}${demo}`;
   const id = item.claim.id;
-  return { path: `claims/${id}`, title: `${heading} | ${NAME}`, description: answer, heading, answer, image: `share/${id}.png` };
+  return { path: `claims/${id}`, title: `${heading} | ${NAME}`, description: answer, heading, answer, image: cardImage(id, cardsOf(item, previews)[0]!) };
+}
+
+/** Both cards keep an address that never goes away, whichever one the claim's own address shows today. */
+export const cardPath = (id: string, kind: CardKind) => `claims/${id}/${kind}`;
+export function cardMetas(item: SiteClaim, claim: PageMeta, previews: Preview[]): PageMeta[] {
+  return cardsOf(item, previews).map((kind) => {
+    const said = kind === "score" ? `${scoreLine(item)}. ${claim.answer}` : claim.answer;
+    return { ...claim, path: cardPath(item.claim.id, kind), answer: said, description: said, image: cardImage(item.claim.id, kind), hidden: true };
+  });
 }
 
 /** A claim's report and every saved one. Only the newest is for search engines; the others are for citations. */
@@ -100,7 +111,7 @@ export function sitePages(site: SiteData): PageMeta[] {
     compareMeta(site),
     ...site.lookups.map((l) => lookupMeta(l, site.lookups.length, site.meta.data_synthetic)),
     ...claims,
-    ...site.claims.flatMap((c, i) => reportMetas(c, claims[i]!)),
+    ...site.claims.flatMap((c, i) => [...cardMetas(c, claims[i]!, site.previews), ...reportMetas(c, claims[i]!)]),
     ...claims.map((c) => ({ ...c, path: `embed/${c.path}`, hidden: true })),
     ...site.events.map((e) => plain(`events/${e.event_id}`, `${eventHeadline(e)}, ${e.date}`, `What each claim about this kind of news shows for ${e.date}.`)),
   ];

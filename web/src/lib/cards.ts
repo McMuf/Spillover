@@ -1,17 +1,19 @@
-import type { SiteClaim } from "../generated/site";
+import type { Preview, SiteClaim } from "../generated/site";
+import type { Art } from "./art";
 import { basinShapes, HEX } from "./basin";
-import { layersOf, liveSlots, type Slot } from "./card";
+import { countedRows, liveSlots, pastBars, type Slot } from "./card";
 import { questionOf, scoreLine, scoreNote, type Moment, type MomentKind } from "./moments";
-import { face, type ShareColors } from "./prerender";
+import { pastAnswer } from "./plain";
+import { face, type Face } from "./prerender";
 
 /**
  * The pictures people share, as SVG: a tall story card for each moment in a claim's life, and the wide
- * preview a link shows. Drawn at build time from the engine's record. A picture never changes after it is
+ * cards a link shows. Drawn at build time from the engine's record. A picture never changes after it is
  * saved, so each one is a snapshot and its link leads to the live page.
  */
 
-/** Width of a piece of text in Geist, in pixels. The build measures with the real font. */
-export type Measure = (text: string, size: number, weight: number) => number;
+/** Width of a piece of text, in pixels. The build measures with the real font. */
+export type Measure = (text: string, size: number, weight: Face) => number;
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const INK = "#0a0a0a";
@@ -30,7 +32,7 @@ export const LOOK: Record<MomentKind, { bg: string; main: string; text: string }
 };
 
 /** Break text into lines no wider than `width`. */
-export function fit(text: string, size: number, weight: number, width: number, measure: Measure): string[] {
+export function fit(text: string, size: number, weight: Face, width: number, measure: Measure): string[] {
   const lines: string[] = [];
   let line = "";
   for (const w of text.split(/\s+/)) {
@@ -41,6 +43,18 @@ export function fit(text: string, size: number, weight: number, width: number, m
     } else line = longer;
   }
   return line ? [...lines, line] : lines;
+}
+
+/** The same number of lines, with their ends as even as they go, so no word is left alone on the last. */
+export function even(text: string, size: number, weight: Face, width: number, measure: Measure): string[] {
+  const lines = fit(text, size, weight, width, measure);
+  let best = lines;
+  for (let w = width * 0.97; w > width / 2; w *= 0.97) {
+    const next = fit(text, size, weight, w, measure);
+    if (next.length > lines.length) break;
+    best = next;
+  }
+  return best;
 }
 
 function basinSvg(layers: Slot[], color: string): string {
@@ -55,7 +69,7 @@ function basinSvg(layers: Slot[], color: string): string {
   ].join("");
 }
 
-const words = (x: number, y: number, size: number, weight: number, fill: string, s: string, extra = "") =>
+const words = (x: number, y: number, size: number, weight: Face, fill: string, s: string, extra = "") =>
   `<text x="${x}" y="${y}" ${face(weight)} font-size="${size}" fill="${fill}"${extra}>${esc(s)}</text>`;
 
 const TIGHT = -0.055;
@@ -93,26 +107,110 @@ export function storySvg(m: Moment, site: string, measure: Measure): string {
   ].join("");
 }
 
-/** 1200 by 630: what a link to the claim shows, in the site's own colours. */
-export function previewSvg(item: SiteClaim, c: ShareColors, measure: Measure): string {
-  const width = 640;
-  const note = fit(item.backtest?.data_synthetic ? "Demo data, not real markets." : (scoreNote(item).match(/^[^.]*\./)?.[0] ?? ""), 28, 400, width, measure).slice(0, 2);
-  // The largest question that still leaves a clear gap between the last note line and the disclaimer.
-  const layout = (size: number) => {
-    const ask = fit(questionOf(item), size, 800, width, measure);
-    const top = 190 + size * 0.5;
-    return { size, ask, top, below: top + (ask.length - 1) * size * 1.08 + 72 };
+/** The two wide cards: how the live test is going, and what happened every past time. */
+export type CardKind = "score" | "past";
+export const cardImage = (id: string, kind: CardKind) => `share/${id}-${kind}.jpg`;
+
+/** The cards a claim has. The first is the one its own address shows: the score, once there is one. */
+export function cardsOf(item: SiteClaim, previews: Preview[]): CardKind[] {
+  if (!pastAnswer(item, previews)) return ["score"];
+  return countedRows(item).length ? ["score", "past"] : ["past", "score"];
+}
+
+/** Where a card's words sit. Phones show a card about 350 wide, so even its small print is set large. */
+const COL = { x: 524, w: 628, right: 1152 };
+const PALE = "#e4e4e4";
+
+interface Stat {
+  value: string;
+  words: string;
+  corner: string;
+  pill: { text: string; clear: boolean } | null;
+  /** Draws the chart in a band this tall, with its top at `y`. */
+  tall: number;
+  chart: (y: number) => string;
+}
+
+/** One block per result the test needs: filled went as claimed, outlined did not, faint is still to come. */
+function blocks(slots: Slot[], color: string, y: number, h: number): string {
+  const gap = 8;
+  const w = (COL.w + gap) / slots.length - gap;
+  return slots
+    .map((s, i) => {
+      const at = `x="${COL.x + i * (w + gap) + (s === "miss" ? 1.5 : 0)}" y="${y + (s === "miss" ? 1.5 : 0)}" width="${w - (s === "miss" ? 3 : 0)}" height="${h - (s === "miss" ? 3 : 0)}" rx="${Math.min(7, w / 3)}"`;
+      return s === "hit" ? `<rect ${at} fill="${color}"/>` : s === "miss" ? `<rect ${at} fill="none" stroke="${color}" stroke-width="3"/>` : `<rect ${at} fill="#ffffff" fill-opacity="0.16"/>`;
+    })
+    .join("");
+}
+
+/** Every past event, oldest first; the dashed line is a normal day. */
+function bars(item: SiteClaim, color: string, y: number, h: number): string {
+  const past = pastBars(item);
+  const step = Math.min(24, COL.w / past.bars.length);
+  const w = Math.max(1, step - Math.min(3, step * 0.35));
+  const drawn = past.bars.map((b, i) => {
+    const from = past.centered ? Math.min(b.level, 0.5) : 0;
+    const tall = Math.max(0.03, past.centered ? Math.abs(b.level - 0.5) : b.level);
+    return `<rect x="${(COL.x + i * step).toFixed(1)}" y="${(y + h * (1 - from - tall)).toFixed(1)}" width="${w.toFixed(1)}" height="${(h * tall).toFixed(1)}" rx="1" fill="${b.over ? color : "#ffffff"}"${b.over ? "" : ` fill-opacity="0.3"`}/>`;
+  });
+  return `${drawn.join("")}<path d="M${COL.x} ${y + h / 2} H${COL.right}" stroke="#ffffff" stroke-opacity="0.7" stroke-width="2" stroke-dasharray="6 7"/>`;
+}
+
+function statOf(item: SiteClaim, kind: CardKind, previews: Preview[], color: string): Stat {
+  const past = kind === "past" ? pastAnswer(item, previews) : null;
+  if (past) {
+    const n = item.backtest!.n_effective;
+    return { value: past.number, words: past.about, corner: `${n} past ${n === 1 ? "event" : "events"}`, pill: { text: past.label, clear: past.clear }, tall: 88, chart: (y) => bars(item, color, y, 88) };
+  }
+  const { slots } = liveSlots(item);
+  const n = countedRows(item).length;
+  const draft = item.status === "Draft";
+  return {
+    value: draft ? "Not registered yet" : scoreLine(item),
+    words: draft ? "Still a draft, so it can change." : item.superseded_by ? "A newer version replaced this claim." : scoreNote(item),
+    corner: `${n} of ${slots.length} results in`,
+    pill: null,
+    tall: 30,
+    chart: (y) => blocks(slots, color, y, 30),
   };
-  const fits = (l: ReturnType<typeof layout>) => l.below + 44 + (note.length - 1) * 36 <= 536;
-  const { size, ask, top, below } = [68, 60, 52, 46].map(layout).find(fits) ?? layout(40);
+}
+
+/**
+ * 1200 by 630: the card a link to the claim shows on X and in messages. The claim's print in a frame, its
+ * question, one number with what a normal day gives, and a small chart. `picture` is the print's address.
+ */
+export function cardSvg(item: SiteClaim, kind: CardKind, previews: Preview[], art: Pick<Art, "sheet" | "glow">, picture: string, measure: Measure): string {
+  const s = statOf(item, kind, previews, art.glow);
+  const words_ = item.backtest?.data_synthetic ? `Demo data, not real markets. ${s.words}` : s.words;
+  const note = even(words_, 29, 400, COL.w, measure);
+  // The largest title that leaves room for the number, its words, the chart and the foot of the card.
+  const layout = (size: number) => {
+    const ask = even(questionOf(item), size, "serif", COL.w, measure);
+    const top = 48 + size * 0.76;
+    const value = top + (ask.length - 1) * size * 1.06 + 112;
+    const said = value + 46;
+    const chart = said + (note.length - 1) * 37 + 26;
+    return { size, ask, top, value, said, chart, end: chart + s.tall };
+  };
+  const at = [68, 64, 60, 56, 52, 48, 44, 40].map(layout).find((l) => l.end <= 508) ?? layout(36);
+  // Anything left over goes above the number, so the card is filled from top to bottom.
+  const drop = Math.max(0, 508 - at.end);
+  const valueSize = Math.min(78, Math.floor(((COL.w - (s.pill ? measure(s.pill.text, 25, 500) + 68 : 0)) / measure(s.value, 100, 600)) * 100));
+  const pill = s.pill && measure(s.pill.text, 25, 500) + 42;
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="${c.bg}"/>`,
-    words(64, 95, 32, 600, c.fg, "Spillover"),
-    ...ask.map((s, i) => words(64, top + i * size * 1.08, size, 800, c.fg, s, ` letter-spacing="${size * -0.03}"`)),
-    words(64, below, 36, 600, c.accent, `${scoreLine(item)}.`),
-    ...note.map((s, i) => words(64, below + 44 + i * 36, 28, 400, c.muted, s)),
-    words(64, 580, 22, 400, c.muted, "Research, not investment advice"),
-    `<g transform="translate(742 72) scale(0.534) translate(-140 -825)">${basinSvg(layersOf(liveSlots(item).slots).layers, c.accent)}</g>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="${art.sheet}"/>`,
+    `<defs><clipPath id="frame"><rect x="48" y="48" width="432" height="534" rx="22"/></clipPath></defs>`,
+    `<g clip-path="url(#frame)"><image x="-3" y="48" width="534" height="534" href="${picture}"/></g>`,
+    ...at.ask.map((l, i) => words(COL.x, at.top + i * at.size * 1.06, at.size, "serif", "#ffffff", l, ` letter-spacing="${at.size * -0.02}"`)),
+    words(COL.x, at.value + drop, valueSize, 600, art.glow, s.value, ` letter-spacing="${valueSize * -0.035}"`),
+    s.pill && pill
+      ? `<rect x="${COL.right - pill}" y="${at.value + drop - 44}" width="${pill}" height="50" rx="25" fill="${s.pill.clear ? art.glow : "#000000"}"${s.pill.clear ? "" : ` fill-opacity="0.35"`}/>${words(COL.right - pill / 2, at.value + drop - 10, 25, 500, s.pill.clear ? INK : "#ffffff", s.pill.text, ` text-anchor="middle"`)}`
+      : "",
+    ...note.map((l, i) => words(COL.x, at.said + drop + i * 37, 29, 400, PALE, l)),
+    s.chart(at.chart + drop),
+    words(COL.x, 582, 32, 600, "#ffffff", "Spillover"),
+    words(COL.right, 556, 22, 400, PALE, s.corner, ` text-anchor="end"`),
+    words(COL.right, 582, 22, 400, PALE, "Research, not investment advice", ` text-anchor="end"`),
     `</svg>`,
   ].join("");
 }

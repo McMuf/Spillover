@@ -45,32 +45,52 @@ describe("the tracker", () => {
     show();
     expect(screen.getByText(/Not counted: its days overlapped/)).toBeInTheDocument();
   });
-  it("offers no story image for a claim with no score", () => {
-    show({ score: null });
-    expect(screen.queryByRole("button", { name: "Save story image" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Post to X" })).toBeInTheDocument();
-  });
 });
 
-describe("saving a story image", () => {
-  const png = () => vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, headers: new Headers({ "content-type": "image/png" }), blob: async () => new Blob(["x"], { type: "image/png" }) })));
-  const phone = (share: (d: ShareData) => Promise<void>) => {
+const openShare = () => fireEvent.click(screen.getByRole("button", { name: "Share" }));
+const post = () => new URL(screen.getByRole("link", { name: "Post to X" }).getAttribute("href")!).searchParams;
+
+describe("sharing a claim", () => {
+  const picture = (type: string) => vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, headers: new Headers({ "content-type": type }), blob: async () => new Blob(["x"], { type }) })));
+  it("shows the very card a post will carry, and links to it", () => {
+    show();
+    openShare();
+    expect(screen.getByRole("img", { name: /^The card:/ })).toHaveAttribute("src", "/share/clm_fed_v1-score.jpg");
+    expect(post().get("url")).toMatch(/\/claims\/clm_fed_v1\/\?r=2$/);
+    fireEvent.click(screen.getByRole("button", { name: "Past record" }));
+    expect(screen.getByRole("img", { name: /^The card:/ })).toHaveAttribute("src", "/share/clm_fed_v1-past.jpg");
+    expect(post().get("url")).toMatch(/\/claims\/clm_fed_v1\/past\/\?r=2$/);
+    expect(post().get("text")).toContain("across 36 past events.");
+  });
+  it("offers the tall picture for stories, which X cannot carry", () => {
+    show();
+    openShare();
+    fireEvent.click(screen.getByRole("button", { name: "Story" }));
+    expect(screen.getByRole("img", { name: /^The card:/ })).toHaveAttribute("src", "/story/clm_fed_v1.png");
+    expect(screen.queryByRole("link", { name: "Post to X" })).toBeNull();
+  });
+  it("offers no story for a claim with no score, but still has a card", () => {
+    show({ score: null });
+    openShare();
+    expect(screen.queryByRole("button", { name: "Story" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Post to X" })).toBeInTheDocument();
+  });
+  it("uses the phone's share sheet where there is one", async () => {
+    picture("image/jpeg");
+    const share = vi.fn(async (_: ShareData) => {});
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
     vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { canShare: () => true, share }));
-  };
-  it("uses the phone's share sheet where there is one", async () => {
-    png();
-    const share = vi.fn(async (_: ShareData) => {});
-    phone(share);
     show();
-    fireEvent.click(screen.getByRole("button", { name: "Save story image" }));
+    openShare();
+    fireEvent.click(screen.getByRole("button", { name: "Save image" }));
     await waitFor(() => expect(share).toHaveBeenCalled());
-    expect(share.mock.calls[0]![0].files![0]!.name).toBe("spillover-clm_fed_v1.png");
+    expect(share.mock.calls[0]![0].files![0]!.name).toBe("spillover-clm_fed_v1-score.jpg");
   });
   it("says so when the image cannot be loaded, and never saves a web page as a picture", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>", { headers: { "content-type": "text/html" } })));
+    picture("text/html");
     show();
-    fireEvent.click(screen.getByRole("button", { name: "Save story image" }));
+    openShare();
+    fireEvent.click(screen.getByRole("button", { name: "Save image" }));
     expect(await screen.findByText(/could not be loaded/)).toBeInTheDocument();
   });
 });

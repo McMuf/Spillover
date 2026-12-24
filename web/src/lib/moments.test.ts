@@ -1,7 +1,9 @@
+import type { SiteClaim } from "../generated/site";
 import { describe, expect, it } from "vitest";
 import { liveClaim as fed, makeClaim } from "../test-utils";
 import { basinShapes, basinText } from "./basin";
-import { fit, LOOK, previewSvg, storySvg } from "./cards";
+import { ART } from "./art";
+import { cardsOf, cardSvg, even, fit, LOOK, storySvg } from "./cards";
 import { contrast } from "../design/tokens";
 import { isEventDay, momentOf, ordinaryScore, questionOf, scoreLine, scoreNote, sizeText } from "./moments";
 
@@ -96,18 +98,52 @@ describe("story cards", () => {
   });
 });
 
-describe("the preview a link shows", () => {
-  it("keeps every line clear of the one below, at any width of letter and any stage", () => {
-    const colours = { bg: "#000000", fg: "#ffffff", muted: "#999999", accent: "#8888ff", backdrop: "#000000", line: "#333333" };
-    for (const wide of [0.45, 0.52, 0.58, 0.64]) {
-      for (const c of STAGES) {
-        const svg = previewSvg(c, colours, (s, size) => s.length * size * wide);
-        const rows = [...svg.matchAll(/<text x="64" y="([\d.]+)"[^>]*font-size="([\d.]+)"/g)].map((m) => ({ y: Number(m[1]), size: Number(m[2]) }));
-        expect(rows.length).toBeGreaterThan(3);
-        rows.slice(1).forEach((r, i) => expect(r.y - rows[i]!.y).toBeGreaterThanOrEqual(r.size));
-        expect(rows.at(-1)!.y).toBe(580);
-      }
+describe("the cards a link shows", () => {
+  const draw = (c: SiteClaim, kind: "score" | "past", wide = 0.52) => {
+    const doc = new DOMParser().parseFromString(cardSvg(c, kind, [], ART.jobs, "data:,", (s, size) => s.length * size * wide), "image/svg+xml");
+    expect(doc.querySelector("parsererror")).toBeNull();
+    return doc;
+  };
+  const said = (c: SiteClaim, kind: "score" | "past") => [...draw(c, kind).querySelectorAll("text")].map((t) => t.textContent).join(" ");
+
+  it("keep every line clear of the one below and inside the card, at any width of letter and any stage", () => {
+    for (const wide of [0.42, 0.5, 0.56])
+      for (const c of STAGES)
+        for (const kind of ["score", "past"] as const) {
+          const rows = [...draw(c, kind, wide).querySelectorAll('text[x="524"]')].map((t) => ({ y: Number(t.getAttribute("y")), size: Number(t.getAttribute("font-size")) }));
+          expect(rows.length).toBeGreaterThan(3);
+          rows.slice(1).forEach((r, i) => expect(r.y - rows[i]!.y).toBeGreaterThanOrEqual(r.size));
+          expect(rows.at(-1)!.y).toBe(582);
+        }
+  });
+  it("name the claim and set its number beside what a normal day gives", () => {
+    const c = STAGES[3]!;
+    expect(said(c, "score")).toContain("3 of 4 so far");
+    expect(said(c, "score")).toMatch(/ordinary days would score about 2/i);
+    expect(said(c, "past")).toMatch(/50% is typical|0% is typical/);
+    for (const kind of ["score", "past"] as const) {
+      expect(said(c, kind).replace(/\s+/g, " ")).toContain(questionOf(c));
+      expect(said(c, kind)).toContain("Research, not investment advice");
+      expect(said(c, kind)).not.toMatch(/because|caused|drove|proof|\bbuy\b|\bsell\b/i);
     }
+  });
+  it("draw one block per result needed: filled, outlined, or still to come", () => {
+    const at = [...draw(STAGES[3]!, "score").querySelectorAll("rect[rx='7']")];
+    expect(at).toHaveLength(8);
+    expect(at.filter((r) => r.getAttribute("fill") === ART.jobs.glow)).toHaveLength(3);
+    expect(at.filter((r) => r.getAttribute("stroke"))).toHaveLength(1);
+  });
+  it("lead with the score once there is one, and with the past until then", () => {
+    expect(cardsOf(STAGES[0]!, [])).toEqual(["past", "score"]);
+    expect(cardsOf(STAGES[3]!, [])).toEqual(["score", "past"]);
+    expect(cardsOf({ ...STAGES[0]!, backtest: null }, [])).toEqual(["score"]);
+  });
+  it("have words that stand out from every sheet", () => {
+    for (const art of [ART.fed, ART.cpi, ART.jobs, ART.news])
+      for (const ink of [art.glow, "#e4e4e4"]) expect(contrast(art.sheet, ink)).toBeGreaterThan(4.5);
+  });
+  it("leave no word alone on the last line when it can be helped", () => {
+    expect(even("aaa bbb ccc ddd e", 10, 400, 150, (s) => s.length * 10)).toEqual(["aaa bbb", "ccc ddd e"]);
   });
 });
 

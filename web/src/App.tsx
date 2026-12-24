@@ -45,6 +45,9 @@ export default function App({ initial }: { initial?: SiteData }) {
               <Route path="claims" element={<Moved to="/browse" />} />
               <Route path="community" element={<CommunityPage />} />
               <Route path="claims/:id" element={<ClaimPage />} />
+              {/* The addresses of a claim's two cards: the same page, with a different picture in the link. */}
+              <Route path="claims/:id/score" element={<ClaimPage />} />
+              <Route path="claims/:id/past" element={<ClaimPage />} />
               <Route path="claims/:id/report" element={<ReportPage />} />
               <Route path="claims/:id/report/:name" element={<ReportPage />} />
               <Route path="after" element={<ComparePage />} />

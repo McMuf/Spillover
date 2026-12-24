@@ -110,10 +110,12 @@ describe("taking a side", () => {
     const get = vi.fn(async () => ({ ok: false }));
     await show(CLAIM, fake([makePick({ side: "no" })]));
     vi.stubGlobal("fetch", get);
+    fireEvent.click(button("Share"));
     const post = decodeURIComponent(screen.getByRole("link", { name: "Post to X" }).getAttribute("href")!.replace(/\+/g, " "));
     expect(post).toContain("This side says no.");
     expect(post).toContain("/claims/clm_fed_v1/?from=no");
-    fireEvent.click(button("Save story image"));
+    fireEvent.click(button("Story"));
+    fireEvent.click(button("Save image"));
     await waitFor(() => expect(get).toHaveBeenCalledWith("/story/clm_fed_v1-no.png"));
   });
   it("shows how many are on each side, when the build knew", async () => {

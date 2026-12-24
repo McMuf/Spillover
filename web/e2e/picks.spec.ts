@@ -83,6 +83,7 @@ test("a friend can tap a shared link and take the other side", async ({ browser 
   await expect(a.getByRole("heading", { name: "You said yes" })).toBeVisible();
   expect(new URL(a.url()).pathname).toBe(CLAIM);
   await axe(a);
+  await a.getByRole("button", { name: "Share", exact: true }).click();
   const post = new URL((await a.getByRole("link", { name: "Post to X" }).getAttribute("href"))!);
   const shared = post.searchParams.get("url")!;
 

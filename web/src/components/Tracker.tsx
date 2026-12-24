@@ -88,7 +88,7 @@ export function Tracker({ item, site, children }: { item: SiteClaim; site: SiteD
       <div>
         {(picking || mine.length > 0) && <PickSide item={item} />}
         <div className="mt-6 flex flex-wrap items-center gap-2">
-          <Share item={item} side={side} quiet={picking && !side} />
+          <Share item={item} previews={site.previews} side={side} quiet={picking && !side} />
           {canRemind && <Remind report={report} />}
         </div>
         {children}

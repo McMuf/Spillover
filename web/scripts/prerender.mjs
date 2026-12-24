@@ -1,11 +1,13 @@
 // Runs after `vite build`: writes one HTML file per page, so every address works on a static host and
 // has its own title, description and share image. The words come from src/lib/pages.ts.
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
 import { Resvg } from "@resvg/resvg-js";
+import jpeg from "jpeg-js";
 import { createServer } from "vite";
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -62,22 +64,29 @@ try {
   };
   const draw = (page) => png(shareSvg(page, color.dark));
 
-  const { previewSvg, storySvg } = await vite.ssrLoadModule("/src/lib/cards.ts");
+  const { cardImage, cardsOf, cardSvg, storySvg } = await vite.ssrLoadModule("/src/lib/cards.ts");
+  const { ART, eventArt } = await vite.ssrLoadModule("/src/lib/art.ts");
   const { hasEventDays, momentOf, storyPath } = await vite.ssrLoadModule("/src/lib/moments.ts");
   const fontFiles = await Promise.all(
-    Object.keys(FACES).map(async (w) => {
-      const file = join(fontDir, `geist-${w}.ttf`);
-      await writeFile(file, woffToTtf(await readFile(resolve(web, `node_modules/@fontsource/geist/files/geist-latin-${w}-normal.woff`))));
+    Object.keys(FACES).map(async (f) => {
+      const from = f === "serif" ? "newsreader/files/newsreader-latin-400-normal.woff" : `geist/files/geist-latin-${f}-normal.woff`;
+      const file = join(fontDir, `${f}.ttf`);
+      await writeFile(file, woffToTtf(await readFile(resolve(web, "node_modules/@fontsource", from))));
       return file;
     }),
   );
-  // One font at a time, so a weight that did not load cannot be stood in for by another.
-  for (const [i, w] of Object.keys(FACES).entries()) {
-    const probe = `<svg xmlns="http://www.w3.org/2000/svg" width="99" height="99"><text y="50" ${face(w)}>Aa</text></svg>`;
-    if (!new Resvg(probe, { font: { fontFiles: [fontFiles[i]], loadSystemFonts: false, defaultFontFamily: "none" } }).getBBox()) throw new Error(`the share-image font did not load at weight ${w}`);
+  // One font at a time, so one that did not load cannot be stood in for by another.
+  for (const [i, f] of Object.keys(FACES).entries()) {
+    const probe = `<svg xmlns="http://www.w3.org/2000/svg" width="99" height="99"><text y="50" ${face(f)}>Aa</text></svg>`;
+    if (!new Resvg(probe, { font: { fontFiles: [fontFiles[i]], loadSystemFonts: false, defaultFontFamily: "none" } }).getBBox()) throw new Error(`the font ${f} for the share images did not load`);
   }
   const font = { fontFiles, loadSystemFonts: false, defaultFontFamily: "Geist" };
   const png = (svg) => new Resvg(svg, { font }).render().asPng();
+  // Cards carry a print, and messaging apps skip pictures much over half a megabyte, so they are JPEG.
+  const jpg = (svg) => {
+    const { width, height, pixels } = new Resvg(svg, { font }).render();
+    return jpeg.encode({ width, height, data: pixels }, 88).data;
+  };
   const widths = new Map();
   /** Measured once at 100 px with the font the picture uses. */
   const measure = (text, size, weight) => {
@@ -90,8 +99,6 @@ try {
     return (widths.get(key) * size) / 100;
   };
 
-  // A claim's link shows its own basin; every other page gets the plain preview.
-  const previews = new Map(site.claims.map((c) => [`share/${c.claim.id}.png`, c]));
   const address = siteUrl.replace(/^https?:\/\/|\/$/g, "");
   let stories = 0;
   for (const c of site.claims)
@@ -104,14 +111,27 @@ try {
       }
 
   const pages = sitePages(site);
-  const images = new Set();
-  for (const page of pages) {
-    await put(page.path ? `${page.path}/index.html` : "index.html", pageHtml(template, page, siteUrl));
-    if (page.image && !images.has(page.image)) {
-      images.add(page.image);
-      const claim = previews.get(page.image);
-      await put(page.image, claim ? png(previewSvg(claim, color.dark, measure)) : draw(page));
+  // Each picture's address ends with a mark of what is in it, so apps that keep a copy fetch a changed one.
+  const images = new Map();
+  const mark = (data) => createHash("sha256").update(data).digest("hex").slice(0, 10);
+  const prints = new Map();
+  for (const c of site.claims) {
+    const art = eventArt(c.claim.event_type);
+    if (!prints.has(art)) prints.set(art, `data:image/jpeg;base64,${(await readFile(resolve(web, `src/assets/art/card/${art}.jpg`))).toString("base64")}`);
+    for (const kind of cardsOf(c, site.previews)) {
+      const image = jpg(cardSvg(c, kind, site.previews, ART[art], prints.get(art), measure));
+      await put(cardImage(c.claim.id, kind), image);
+      images.set(cardImage(c.claim.id, kind), mark(image));
     }
+  }
+  for (const page of pages) {
+    if (page.image && !images.has(page.image)) {
+      const image = draw(page);
+      await put(page.image, image);
+      images.set(page.image, mark(image));
+    }
+    const image = page.image && `${page.image}?v=${images.get(page.image)}`;
+    await put(page.path ? `${page.path}/index.html` : "index.html", pageHtml(template, { ...page, image }, siteUrl));
   }
   await put("share/spillover.png", draw(pages[0]));
   for (const f of reminderFiles(site, siteUrl)) await put(f.path, f.body);

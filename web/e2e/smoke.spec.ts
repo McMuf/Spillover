@@ -273,9 +273,9 @@ test("a claim's address has its own title, description and share image before an
   expect(html).toMatch(/<title>Testing: The S&amp;P 500 moves more than usual after Fed rate decisions \| Spillover<\/title>/);
   expect(html).toMatch(/<meta property="og:description" content="[^"]*Across \d+ past Fed rate decisions/);
   const image = /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1] ?? "";
-  const png = await page.request.get(new URL(image).pathname);
-  expect(png.headers()["content-type"]).toBe("image/png");
-  expect((await png.body()).length).toBeGreaterThan(5_000);
+  const card = await page.request.get(new URL(image).pathname);
+  expect(card.headers()["content-type"]).toBe("image/jpeg");
+  expect((await card.body()).length).toBeGreaterThan(5_000);
 });
 
 test("links from before the site had real addresses still open the right page", async ({ page }) => {
@@ -399,16 +399,40 @@ test("the form says how likely a clear answer is, and asking for more events imp
   await expect(chance).toContainText("The check on your pull request will estimate this");
 });
 
-test("a claim's page saves a real story card and links to its own live page", async ({ page }) => {
+test("sharing a claim shows its real cards, and each link carries the card that was picked", async ({ page }) => {
   await page.goto("/claims/clm_fomc_abs_move_spx_v2");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Does the S&P 500 move more than usual on Fed days?");
   await expect(page.getByTestId("score-line")).toBeVisible();
-  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save story image" }).click()]);
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Share this claim" });
+  const card = sheet.getByRole("img", { name: /^The card:/ });
+  for (const [name, kind] of [["Score", "score"], ["Past record", "past"]] as const) {
+    await sheet.getByRole("button", { name }).click();
+    await expect.poll(() => card.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1200);
+    const shown = (await card.getAttribute("src"))!;
+    expect(shown).toContain(`-${kind}.jpg`);
+    // What X reads from the posted link is the same picture, at an address of its own.
+    const url = new URL(new URL((await sheet.getByRole("link", { name: "Post to X" }).getAttribute("href"))!).searchParams.get("url")!);
+    expect(url.searchParams.get("r")).toMatch(/^\d+$/);
+    const html = await (await page.request.get(url.pathname)).text();
+    const image = new URL(/<meta property="og:image" content="([^"]+)"/.exec(html)![1]!);
+    expect(image.pathname).toBe(shown);
+    expect(image.search).toMatch(/^\?v=[0-9a-f]{10}$/);
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
+    // Messaging apps skip pictures much over half a megabyte.
+    expect((await (await page.request.get(shown)).body()).length).toBeLessThan(500_000);
+  }
+  const axe = await new AxeBuilder({ page }).include("[role=dialog]").analyze();
+  expect(axe.violations).toEqual([]);
+  await sheet.getByRole("button", { name: "Story" }).click();
+  const [file] = await Promise.all([page.waitForEvent("download"), sheet.getByRole("button", { name: "Save image" }).click()]);
   expect(file.suggestedFilename()).toBe("spillover-clm_fomc_abs_move_spx_v2.png");
   const png = readFileSync(await file.path());
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1920]);
-  const post = new URL((await page.getByRole("link", { name: "Post to X" }).getAttribute("href")) ?? "");
-  expect(post.searchParams.get("url")).toMatch(/\/claims\/clm_fomc_abs_move_spx_v2\/$/);
+});
+
+test("a card's address opens the claim", async ({ page }) => {
+  await page.goto("/claims/clm_fomc_abs_move_spx_v2/past/?r=0");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Does the S&P 500 move more than usual on Fed days?");
 });
 
 test("a hunch in plain words becomes a sentence you can change, with an answer", async ({ page }) => {

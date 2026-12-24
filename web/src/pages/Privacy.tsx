@@ -1,3 +1,4 @@
+import { Banner } from "../components/Banner";
 import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useAccount } from "../lib/account";
@@ -20,8 +21,9 @@ export default function PrivacyPage() {
   const names = providers.map((p) => PROVIDER_NAME[p]).join(" or ");
   return (
     <>
-      <h1 className="display text-[42px] leading-[1.04] md:text-[60px]">Privacy</h1>
-      <p className="mt-4 text-lg leading-relaxed">No ads, no tracking, and nothing is sold or shared for marketing. You can read everything here without an account.</p>
+      <Banner title="Privacy" art="privacy">
+        <p className="mt-4 text-lg leading-relaxed">No ads, no tracking, and nothing is sold or shared for marketing. You can read everything here without an account.</p>
+      </Banner>
 
       <Part title="When you read the site">
         <p>

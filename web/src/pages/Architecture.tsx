@@ -1,3 +1,4 @@
+import { Banner } from "../components/Banner";
 import { useAccount } from "../lib/account";
 import { Link } from "react-router-dom";
 import { ArchitectureMap } from "../components/ArchitectureMap";
@@ -101,9 +102,8 @@ export default function Architecture() {
   const { phase } = useAccount();
   return (
     <div className="space-y-12">
-      <header className="mb-4">
-        <h1 className="display text-[42px] leading-[1.04] md:text-[60px]">Architecture</h1>
-        <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted">
+      <Banner title="Architecture" art="method">
+        <p className="mt-4 text-[17px] leading-relaxed text-muted">
           Git is the database, Python is the engine, and the website is a static build that reads the engine&apos;s output.
           {phase === "off"
             ? "There is no server to run, no database to administer and no secret in the browser. "
@@ -114,7 +114,7 @@ export default function Architecture() {
           </a>
           .
         </p>
-      </header>
+      </Banner>
 
       <section aria-labelledby="flow-h">
         <h2 id="flow-h" className={H2}>

@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ClaimCards } from "../components/ClaimCard";
 import { HonestLine } from "../components/HonestLine";
-import { PageHead } from "../components/Plate";
+import { Banner } from "../components/Banner";
 import { Ready } from "../components/Ready";
 import { SearchField } from "../components/SearchField";
 import { PillButton } from "../components/ui";
@@ -29,11 +29,11 @@ function BrowseBody({ site }: { site: SiteData }) {
 
   return (
     <>
-      <PageHead title="Browse claims" art="river">
+      <Banner title="Browse claims" art="browse">
         <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-muted">
           What markets should do after a kind of news. Each claim was locked before the events that test it, so nobody can change it afterwards.
         </p>
-      </PageHead>
+      </Banner>
 
       <div className="mt-8 lg:hidden">
         <SearchField />

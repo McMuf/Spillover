@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Avatar } from "../components/Avatar";
 import { Logo } from "../components/Logo";
-import { PageHead } from "../components/Plate";
+import { Banner } from "../components/Banner";
 import { Ready } from "../components/Ready";
 import { SignIn } from "../components/SignIn";
 import { Segmented } from "../components/ui";
@@ -334,7 +334,7 @@ export default function YouPage() {
   const signedIn = phase === "in" && !waiting;
   return (
     <>
-      <PageHead title="Your account" art="account">
+      <Banner title="Your account" art="account">
         <p role="status" className="mt-4 text-[15px] text-muted empty:hidden">
           {said}
         </p>
@@ -352,7 +352,7 @@ export default function YouPage() {
             <SignIn />
           </div>
         )}
-      </PageHead>
+      </Banner>
       <div className={signedIn ? "grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_340px]" : "max-w-lg"}>
         {signedIn && (
           <div className="min-w-0 space-y-12">

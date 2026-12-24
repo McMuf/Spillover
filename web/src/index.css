@@ -39,8 +39,8 @@ html {
 
 body {
   margin: 0;
-  background-color: var(--c-bg, #0b0b0a);
-  color: var(--c-fg, #f4f1e9);
+  background-color: var(--c-bg, #0c110e);
+  color: var(--c-fg, #f4f0e4);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   line-height: 1.45;
@@ -73,19 +73,52 @@ h3 {
     letter-spacing: -0.028em;
     text-wrap: balance;
   }
-  /* Edge to edge, out of the page's column. The shell clips the scrollbar's width. */
+  /* Edge to edge, out of the page's column, which starts where the shell's does however narrow it is. */
   .bleed {
-    margin-inline: calc(50% - 50vw);
+    width: 100vw;
+    margin-left: calc(-1 * max(16px, 50vw - 576px));
   }
-  /* The tooth of paper over a smooth picture. Pictures cut from scans have their own. */
-  .grain::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: url("./assets/art/grain.webp") 0 0 / 180px;
-    mix-blend-mode: overlay;
+  @media (min-width: 768px) {
+    .bleed {
+      margin-left: calc(-1 * max(24px, 50vw - 576px));
+    }
+  }
+  /* Words printed on a banner: paler greys and clear glass, whatever the sheet's colour. */
+  .sheet {
+    background: var(--sheet);
+    --c-muted: #e2ddcd;
+    --c-accent: #f3cf97;
+    --c-surface: rgb(6 12 9 / 0.42);
+    --c-surface-alt: rgb(255 255 255 / 0.12);
+    --c-accent-soft: rgb(6 12 9 / 0.42);
+    --c-line: rgb(255 255 255 / 0.2);
+    --c-pop: #f4f0e4;
+    --c-on-pop: #141a16;
+  }
+  /* A banner's two colours, let down into the page like ink into water. */
+  .wash {
+    mask-image: linear-gradient(#000 30%, transparent);
+    background-color: var(--c-bg);
+    background-blend-mode: overlay, normal, normal;
+    background-image:
+      url("./assets/art/grain.webp"),
+      radial-gradient(62% 100% at 6% -8%, color-mix(in srgb, var(--sheet) 78%, transparent), transparent),
+      radial-gradient(48% 78% at 100% -12%, color-mix(in srgb, var(--glow) 24%, transparent), transparent);
+  }
+  /* Behind everything, so a long page is never flat black: pine on one side, oak on the other. */
+  .ambient {
+    background-color: var(--c-bg);
+    background-blend-mode: overlay, normal, normal;
+    background-image:
+      url("./assets/art/grain.webp"),
+      radial-gradient(46% 62% at -6% 72%, rgb(38 92 69 / 0.42), transparent),
+      radial-gradient(40% 56% at 106% 34%, rgb(150 98 44 / 0.2), transparent);
+  }
+  /* A fern in an otherwise empty margin. */
+  .margin-fern {
+    background: url("./assets/art/side.webp") right top / 300px repeat-y;
     opacity: 0.42;
+    mask-image: linear-gradient(#000 calc(100% - 420px), transparent);
   }
   :where(.bg-surface) {
     border-radius: var(--radius-card);
@@ -122,19 +155,6 @@ h3 {
   }
 }
 
-/* The river on the home page moves about as fast as a real one looks from the air. */
-@keyframes drift {
-  from {
-    transform: scale(1.05) translateX(1.6%);
-  }
-  to {
-    transform: scale(1.05) translateX(-1.6%);
-  }
-}
-.drift {
-  animation: drift 48s ease-in-out infinite alternate;
-}
-
 /* Rows that open: a chevron on the right instead of the browser's triangle. */
 .fold > summary {
   display: flex;
@@ -164,7 +184,7 @@ h3 {
   appearance: none;
   border-radius: 9999px;
   background-color: var(--c-surface);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a5a196' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 10l6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a7aa9c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 10l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
   padding-right: 38px;

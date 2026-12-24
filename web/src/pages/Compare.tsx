@@ -1,3 +1,4 @@
+import { Banner } from "../components/Banner";
 import { Link } from "react-router-dom";
 import { HonestLine } from "../components/HonestLine";
 import { Logo } from "../components/Logo";
@@ -26,13 +27,14 @@ function CompareBody({ site }: { site: SiteData }) {
   );
   return (
     <article>
-      <h1 className="max-w-3xl display text-[34px] leading-[1.06] md:text-[52px]">Which reports are followed by bigger moves than on a normal day?</h1>
-      <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted" data-testid="answer">
+      <Banner title="Which reports are followed by bigger moves than on a normal day?" art="compare" size="long">
+      <p className="mt-4 text-[17px] leading-relaxed text-muted" data-testid="answer">
         {compareAnswer(rows)}
       </p>
-      <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted" data-testid="luck">
+      <p className="mt-3 text-[15px] leading-relaxed text-muted" data-testid="luck">
         Read the ranges, not the order. Ranking {n} noisy numbers puts some on top by luck, and the order can change with the next few reports.
       </p>
+      </Banner>
 
       <div className="mt-10">
         <Terrain rows={rows} />

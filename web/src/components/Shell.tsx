@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation, useSearchParams } from "react-router-dom";
 import { useEffect, useRef } from "react";
-import smear from "../assets/art/river-smear.webp";
+import dusk from "../assets/art/dusk.webp";
 import { useAccount } from "../lib/account";
 import { COUNTER, countView, countVisit } from "../lib/count";
 import { useSiteState } from "../lib/data";
@@ -88,7 +88,7 @@ export function Shell() {
     }
   }, [site, pathname]);
   const repo = site?.meta.repo ?? "McMuf/Spillover";
-  // Listing and claim pages use the full width; reading pages stay at a readable measure.
+  // Listing and claim pages use the full width; reading pages stay at a readable measure, with a fern beside them.
   const wide = ["/", "/browse", "/news", "/questions", "/scoreboard", "/method", "/architecture", "/you"].includes(pathname) || pathname.startsWith("/claims/") || pathname.startsWith("/after");
   // Only pages that have a Lab view offer the switch.
   const hasLab = pathname.startsWith("/after");
@@ -105,10 +105,12 @@ export function Shell() {
         Skip to content
       </a>
 
+      <div aria-hidden="true" className="ambient pointer-events-none fixed inset-0 -z-10" />
+
       <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 md:px-6 lg:gap-6">
-          <Link to="/" className="flex shrink-0 items-center gap-2.5 text-lg font-semibold tracking-tight">
-            <BrandMark size={28} />
+          <Link to="/" className="flex shrink-0 items-center gap-2.5 display text-[25px]">
+            <BrandMark size={30} />
             <span className={hasLab ? "max-[359px]:sr-only" : ""}>Spillover</span>
           </Link>
           <Menu pathname={pathname} />
@@ -122,12 +124,12 @@ export function Shell() {
                 ))}
               </div>
             )}
-            <div className="hidden w-52 lg:block"><SearchField inputRef={searchRef} /></div>
-            <Link to="/submit" aria-label="Submit a claim" className="btn inline-flex h-9 items-center gap-1.5 whitespace-nowrap bg-pop px-2.5 text-sm font-medium text-on-pop hover:brightness-110 sm:px-4">
-              <span className="sm:hidden">
+            <div className={`hidden w-52 ${hasLab ? "xl:block" : "lg:block"}`}><SearchField inputRef={searchRef} /></div>
+            <Link to="/submit" aria-label="Submit a claim" className={`btn inline-flex h-9 items-center gap-1.5 whitespace-nowrap bg-pop px-2.5 text-sm font-medium text-on-pop hover:brightness-110 ${hasLab ? "lg:px-4" : "sm:px-4"}`}>
+              <span className={hasLab ? "lg:hidden" : "sm:hidden"}>
                 <Icon name="submit" size={16} />
               </span>
-              <span className="hidden sm:inline">Submit a claim</span>
+              <span className={hasLab ? "hidden lg:inline" : "hidden sm:inline"}>Submit a claim</span>
             </Link>
             {phase !== "off" && (
               <Link
@@ -152,16 +154,17 @@ export function Shell() {
         </p>
       )}
 
-      <main id="main" className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-16 pt-8 md:px-6 md:pt-12">
-        <div className={wide ? "" : "mx-auto max-w-3xl"}>
+      <main id="main" className="relative z-0 mx-auto w-full max-w-[1200px] flex-1 px-4 pb-16 pt-8 md:px-6 md:pt-12">
+        {!wide && <div aria-hidden="true" className="margin-fern pointer-events-none absolute -right-10 bottom-0 top-[470px] -z-10 hidden w-[300px] lg:block" />}
+        <div className={wide ? "" : "max-w-3xl"}>
           <Outlet />
         </div>
       </main>
 
-      <div aria-hidden="true" className="grain relative mt-10 h-28 overflow-hidden [mask-image:linear-gradient(transparent,black_75%)] md:h-44">
-        <img src={smear} alt="" loading="lazy" className="h-full w-full object-cover" />
+      <div aria-hidden="true" className="relative z-10 mt-10 h-36 [mask-image:linear-gradient(transparent,black_45%)] md:h-72">
+        <img src={dusk} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
       </div>
-      <footer className="pb-28 pt-10 text-xs leading-relaxed text-muted md:pb-10">
+      <footer className="relative z-10 bg-bg pb-28 pt-10 text-xs leading-relaxed text-muted md:pb-10">
         <div className="mx-auto grid max-w-[1200px] gap-8 px-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-12 md:px-6">
           <div className="space-y-3">
             <p className="text-[13px]">

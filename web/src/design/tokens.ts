@@ -3,9 +3,9 @@
  * so there are no frames inside frames. No switcher.
  *
  * Components use semantic names (bg, fg, accent...) through CSS variables, never raw colors.
- * One blue, the water in the mark, carries the data. Buttons are paper, the colour of the old prints that
- * are the only other colour on the site (see lib/art.ts). Green and red mean up and down
- * (or a hit and a miss) and nothing else, so they never compete with it.
+ * Two woods on a night-green ground: oak carries the data, links and focus; pine is the main button. The
+ * strong colours belong to the banners (see lib/art.ts). The bright green and the red mean up and down
+ * (or a hit and a miss) and nothing else.
  */
 
 export type ThemeName = "dark";
@@ -15,7 +15,7 @@ export interface ColorTokens {
   backdrop: string;
   /** Text set directly on the backdrop. */
   onBackdrop: string;
-  /** Page background: near-black. */
+  /** Page background: near-black, with some pine in it. */
   bg: string;
   /** Cards. */
   surface: string;
@@ -26,12 +26,12 @@ export interface ColorTokens {
   /** Text. */
   fg: string;
   muted: string;
-  /** Light blue for links, focus, chart marks and the Proposed status (readable as text). */
+  /** Oak, for links, focus, chart marks and the Proposed status (readable as text). */
   accent: string;
   onAccent: string;
-  /** A deep blue fill for active items, with `fg` or `accent` text on it. */
+  /** A dark oak fill for active items, with `fg` or `accent` text on it. */
   accentSoft: string;
-  /** Paper, as a fill behind ink: the main button. */
+  /** Pine, as a fill behind pale text: the main button. */
   pop: string;
   onPop: string;
   /** Secondary call-to-action buttons: ink pills. */
@@ -47,25 +47,25 @@ export interface ColorTokens {
 
 export const color: Record<ThemeName, ColorTokens> = {
   dark: {
-    backdrop: "#0b0b0a",
-    onBackdrop: "#cfcbc0",
-    bg: "#0b0b0a",
-    surface: "#141413",
-    surfaceAlt: "#201f1c",
-    line: "#2b2a26",
-    fg: "#f4f1e9",
-    muted: "#a5a196",
-    accent: "#8dbbea",
-    onAccent: "#0a1520",
-    accentSoft: "#17283a",
-    pop: "#efe9db",
-    onPop: "#141413",
-    primary: "#efe9db",
-    onPrimary: "#141413",
-    positive: "#46d39a",
-    negative: "#f77d85",
-    noticeBg: "#201f1c",
-    noticeFg: "#cfcbc0",
+    backdrop: "#0c110e",
+    onBackdrop: "#d3d1c4",
+    bg: "#0c110e",
+    surface: "#141a16",
+    surfaceAlt: "#1f2721",
+    line: "#2b342d",
+    fg: "#f4f0e4",
+    muted: "#a7aa9c",
+    accent: "#dcab69",
+    onAccent: "#1c1307",
+    accentSoft: "#33261a",
+    pop: "#2f6a50",
+    onPop: "#f7f3e7",
+    primary: "#f0eadb",
+    onPrimary: "#141a16",
+    positive: "#5fd09a",
+    negative: "#f58a80",
+    noticeBg: "#1f2721",
+    noticeFg: "#d3d1c4",
   },
 };
 

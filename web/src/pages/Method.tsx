@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { PageHead } from "../components/Plate";
+import { Banner } from "../components/Banner";
 import { ART } from "../lib/art";
 import { Link } from "react-router-dom";
 import { Icon, type IconName } from "../components/Icon";
@@ -337,14 +337,14 @@ export default function Method() {
   return (
     <div className="space-y-12">
       <header>
-        <PageHead title="How it works" art="method">
-          <p className="mt-4 max-w-xl text-[17px] leading-relaxed">
+        <Banner title="How it works" art="method">
+          <p className="mt-4 text-[16px] leading-relaxed">
             Spillover is a public notebook for testing what news does to markets, for hobbyists, students and anyone curious.
             You write down a claim like &ldquo;the S&amp;P 500 moves more than usual after Fed decisions&rdquo;. It is
             timestamped before new events happen, and real market data later decides whether you were right. Nothing here is
             traded, and no claim can be edited after the fact.
           </p>
-        </PageHead>
+        </Banner>
         <div className="max-w-3xl">
           <h2 className="display text-[28px] leading-tight">How the numbers are made</h2>
           <p className="mt-2 max-w-lg text-[16px] leading-relaxed text-muted">
@@ -443,14 +443,14 @@ export default function Method() {
           The pictures
         </h2>
         <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
-          Old prints about money, prices, work, signals and water. All are out of copyright. We recoloured them and cut each one with the wave from our basin. They are
+          Each banner is two sheets joined at a torn edge, with old prints carried across: the news, and what came after. All are out of copyright, and we recoloured them. They are
           decoration and carry no results.
         </p>
         <ul className="mt-5 grid gap-x-8 gap-y-3 text-sm leading-relaxed text-muted md:grid-cols-2">
-          {Object.values(ART).map((a) => (
+          {Object.values(ART).flatMap((a) => a.credits).map((a) => (
             <li key={a.source}>
               <a className="hover:text-fg hover:underline" href={a.source} rel="noopener noreferrer" target="_blank">
-                {a.credit}
+                {a.by}
               </a>
             </li>
           ))}

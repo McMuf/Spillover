@@ -156,3 +156,13 @@ test("the privacy page is linked from every page and readable by everyone", asyn
   await expect(page.getByRole("heading", { name: "When you sign in" })).toBeVisible();
   await axe(page);
 });
+
+test("the account icon stays on screen at every width", async ({ page }) => {
+  await page.route(/^https:/, (r) => r.abort());
+  await page.goto(`${HOME}/after/fed/sp500`);
+  for (const width of [320, 390, 640, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const box = await page.getByRole("banner").getByRole("link", { name: "Your account" }).boundingBox();
+    expect(box!.x + box!.width, `at ${width}px`).toBeLessThanOrEqual(width);
+  }
+});

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { HonestLine } from "../components/HonestLine";
 import { Logo } from "../components/Logo";
-import { PageHead } from "../components/Plate";
+import { Banner } from "../components/Banner";
 import { Ready } from "../components/Ready";
 import { NewsImage } from "../components/NewsImage";
 import { Remind } from "../components/Remind";
@@ -355,7 +355,7 @@ function News({ site }: { site: SiteData }) {
   const [view, setView] = useState<View>("headlines");
   return (
     <div>
-      <PageHead title="News" art="news">
+      <Banner title="News" art="news">
         <p className="mb-7 mt-5 max-w-lg text-balance text-[17px] leading-relaxed text-muted">Today&apos;s headlines, next to what markets did after news like it.</p>
         <Segmented
           label="Which news"
@@ -366,7 +366,7 @@ function News({ site }: { site: SiteData }) {
             { value: "record", label: `On the record` },
           ]}
         />
-      </PageHead>
+      </Banner>
       {view === "headlines" ? (
         live.headlines.length > 0 ? (
           <Headlines live={live} site={site} />

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import type { SiteClaim, SiteData } from "../generated/site";
 import { countedRows, layersOf, liveSlots, nextDate, shortDate } from "../lib/card";
 import { STATUS_LABEL } from "../lib/format";
@@ -6,7 +7,10 @@ import { isSize, layerName, questionOf, scoreLine, scoreNote, sizeText } from ".
 import { useAccount } from "../lib/account";
 import { canPick } from "../lib/picks";
 import { whyBoth } from "../lib/score";
+import { eventArt } from "../lib/art";
+import { Banner } from "./Banner";
 import { Basin } from "./Basin";
+import { Icon } from "./Icon";
 import { Logo } from "./Logo";
 import { PickSide } from "./PickSide";
 import { Remind } from "./Remind";
@@ -52,17 +56,26 @@ export function Tracker({ item, site, children }: { item: SiteClaim; site: SiteD
   const picking = account.phase !== "off" && canPick(item);
 
   return (
-    <section aria-label="Live test" className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div>
-        <div className="flex items-start gap-4">
-          <Logo symbol={item.claim.instrument.symbol} size={48} />
-          <h1 className="min-w-0 display text-[34px] leading-[1.06] md:text-[52px]">{questionOf(item)}</h1>
-        </div>
-        <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2">
+    <section aria-label="Live test">
+      <Banner
+        title={questionOf(item)}
+        art={eventArt(item.claim.event_type)}
+        size="long"
+        above={
+          <div className="flex items-center justify-between gap-4">
+            <Link to="/browse" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-fg">
+              <Icon name="back" size={16} />
+              All claims
+            </Link>
+            <Logo symbol={item.claim.instrument.symbol} size={40} />
+          </div>
+        }
+      >
+        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
           <p data-testid="score-line" className="text-[26px] font-semibold leading-tight tracking-tight text-accent">
             {scoreLine(item)}
           </p>
-          {!item.score?.result && <StatusBadge status={item.status} />}
+          {!item.score?.result && <span className="[--c-surface-alt:rgb(6_12_9/0.5)]"><StatusBadge status={item.status} /></span>}
         </div>
         {note && <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">{note}</p>}
         {item.score?.result && (
@@ -70,6 +83,9 @@ export function Tracker({ item, site, children }: { item: SiteClaim; site: SiteD
             Strict test: <span className="font-medium text-fg">{STATUS_LABEL[item.status]}</span>. {whyBoth(item.score, item.status)}
           </p>
         )}
+      </Banner>
+      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div>
         {(picking || mine.length > 0) && <PickSide item={item} />}
         <div className="mt-6 flex flex-wrap items-center gap-2">
           <Share item={item} side={side} quiet={picking && !side} />
@@ -106,6 +122,7 @@ export function Tracker({ item, site, children }: { item: SiteClaim; site: SiteD
           )}
         </ul>
         <CutOffs item={item} />
+      </div>
       </div>
     </section>
   );

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { contrast } from "../design/tokens";
 import type { Lookup } from "../generated/site";
 import { ART } from "./art";
 import { COLS, heat, profile } from "./terrain";
@@ -27,11 +28,15 @@ describe("the surface of past moves", () => {
 });
 
 describe("the pictures", () => {
-  it("each say what they are, who made them and where the scan is", () => {
+  it("each say who made them and where the scan is, and leave their words readable", () => {
     for (const a of Object.values(ART)) {
-      expect(a.caption.length).toBeGreaterThan(10);
-      expect(a.credit).toMatch(/Wellcome Collection|Wikimedia Commons|US Army Corps of Engineers/);
-      expect(a.source).toMatch(/^https:\/\/(wellcomecollection\.org\/works|commons\.wikimedia\.org\/wiki)\//);
+      expect(a.credits.length).toBeGreaterThan(0);
+      for (const c of a.credits) {
+        expect(c.by.length).toBeGreaterThan(30);
+        expect(c.source).toMatch(/^https:\/\/(wellcomecollection\.org\/works|commons\.wikimedia\.org\/wiki|clevelandart\.org\/art)\//);
+      }
+      // Pale words are printed straight onto the sheet (see .sheet in index.css).
+      for (const ink of ["#f4f0e4", "#e2ddcd", "#f3cf97"]) expect(contrast(ink, a.sheet)).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

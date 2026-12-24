@@ -1,3 +1,4 @@
+import { Banner } from "../components/Banner";
 import { useMemo, useState } from "react";
 import { Icon } from "../components/Icon";
 import { QuestionRow } from "../components/QuestionRow";
@@ -92,11 +93,9 @@ function QuestionsBody({ site }: { site: SiteData }) {
   );
   const all = `https://github.com/${GISCUS.repo}/discussions`;
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="min-w-0">
-        <header>
-          <h1 className="display text-[42px] leading-[1.04] md:text-[60px]">Questions</h1>
-          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
+    <>
+        <Banner title="Questions" art="questions">
+          <p className="mt-4 text-[17px] leading-relaxed text-muted">
             Most claims start as a question. Ask what you wonder about the news and markets, answer others, and turn the good ones into
             claims. Questions and answers never change a result: only the market grades claims.
           </p>
@@ -120,7 +119,9 @@ function QuestionsBody({ site }: { site: SiteData }) {
               ]}
             />
           </div>
-        </header>
+        </Banner>
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="min-w-0">
         <div className="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto border-b border-line px-4 pb-4 md:mx-0 md:px-0" role="group" aria-label="Show questions">
           {(
             [
@@ -165,6 +166,7 @@ function QuestionsBody({ site }: { site: SiteData }) {
         <Ask site={site} />
       </aside>
     </div>
+    </>
   );
 }
 

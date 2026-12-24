@@ -252,7 +252,7 @@ export function BigNumber({ text, className = "" }: { text: string; className?: 
   );
 }
 
-/** What the numbers add up to, in a pill: blue when it is clear, grey when it is too close to call. */
+/** What the numbers add up to, in a pill: oak when it is clear, grey when it is too close to call. */
 export function VerdictPill({ clear, children, testId }: { clear: boolean; children: ReactNode; testId?: string }) {
   return (
     <span data-testid={testId} className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[13px] font-medium ${clear ? "bg-accent-soft text-accent" : "bg-surface-alt text-muted"}`}>

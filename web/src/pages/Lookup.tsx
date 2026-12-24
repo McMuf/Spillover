@@ -6,7 +6,7 @@ import { Ready, Row } from "../components/Ready";
 import { Remind } from "../components/Remind";
 import { ReportStrip } from "../components/ReportStrip";
 import { Logo } from "../components/Logo";
-import { Plate } from "../components/Plate";
+import { Banner } from "../components/Banner";
 import { SectionHead, VerdictPill } from "../components/ui";
 import type { Lookup, SiteData } from "../generated/site";
 import { reportArt } from "../lib/art";
@@ -146,20 +146,15 @@ function LookupBody({ site, lookup: l }: { site: SiteData; lookup: Lookup }) {
   }, [l]);
   const v = verdict(l, site.lookups.length);
   const dir = upAndDown(l);
-  const art = reportArt(l.report);
   const claims = l.claim_ids.map((id) => findClaim(site, id)).filter((c) => c !== undefined);
   return (
     <article>
+      <Banner title={question(l)} art={reportArt(l.report)} size="long">
+        <p className="mt-4 text-[17px] leading-relaxed text-muted" data-testid="answer">
+          {answer(l)}
+        </p>
+      </Banner>
       <Choices site={site} current={l} />
-      <header className="grid items-center gap-x-14 gap-y-7 md:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
-        <div>
-      <h1 className="max-w-3xl display text-[34px] leading-[1.06] md:text-[52px]">{question(l)}</h1>
-      <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted" data-testid="answer">
-        {answer(l)}
-      </p>
-        </div>
-        {art && <Plate name={art} caption className="aspect-[2/1] md:aspect-[4/3]" />}
-      </header>
 
       <div className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
         <section aria-labelledby="strip-h" className="lift min-w-0 p-5 md:p-7">

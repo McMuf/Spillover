@@ -33,7 +33,7 @@ export function AreaChart({
   values: number[];
   markIndex?: number;
   height?: number;
-  /** Green when the effect is up, red when it is down; blue when direction does not apply. */
+  /** Green when the effect is up, red when it is down; oak when direction does not apply. */
   tone?: ChartTone;
   /** Show the dot on the latest point. */
   live?: boolean;

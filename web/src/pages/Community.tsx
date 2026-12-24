@@ -1,3 +1,4 @@
+import { Banner } from "../components/Banner";
 import { Link } from "react-router-dom";
 
 const PAGES = [
@@ -12,9 +13,10 @@ const PAGES = [
 export default function CommunityPage() {
   return (
     <>
-      <h1 className="display text-[42px] leading-[1.04] md:text-[60px]">Community</h1>
-      <p className="mt-2 text-muted">For people who want to write, check or challenge claims.</p>
-      <ul className="mt-8 space-y-3">
+      <Banner title="Community" art="community">
+        <p className="mt-4 text-[17px] text-muted">For people who want to write, check or challenge claims.</p>
+      </Banner>
+      <ul className="space-y-3">
         {PAGES.map((p) => (
           <li key={p.to}>
             <Link to={p.to} className="lift tap block p-5">

@@ -585,10 +585,6 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
   return (
     <div>
       <header className="mb-12">
-        <Link to="/browse" className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-fg">
-          <Icon name="back" size={16} />
-          All claims
-        </Link>
         <Tracker item={item} site={site}>
         <div className="mt-5 text-[13px] text-muted">
           <span>

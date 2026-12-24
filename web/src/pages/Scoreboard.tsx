@@ -1,3 +1,4 @@
+import { Banner } from "../components/Banner";
 import { PersonLink } from "../components/PersonLink";
 import { Link } from "react-router-dom";
 import { CalibrationPlot } from "../components/CalibrationPlot";
@@ -44,9 +45,8 @@ function Board({ site }: { site: SiteData }) {
   const placeboClaim = site.claims.find((c) => c.claim.event_type === "RANDOM_DATE");
   return (
     <div className="space-y-5">
-      <header>
-        <h1 className="display text-[42px] leading-[1.04] md:text-[60px]">Scoreboard</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted">
+      <Banner title="Scoreboard" art="compare">
+        <p className="mt-4 text-[17px] leading-relaxed text-muted">
           Built automatically from the outcome records, using only the strict test. Every number shows its sample size and interval. Small
           samples are flagged.
         </p>
@@ -60,7 +60,7 @@ function Board({ site }: { site: SiteData }) {
             ]}
           />
         </div>
-      </header>
+      </Banner>
 
       <Card title="By claim" stamp={stamp} id="claims-h" kicker={{ icon: "scoreboard", label: "Forward results only" }}>
         {sb.claims.length === 0 ? (

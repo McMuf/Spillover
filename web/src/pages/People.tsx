@@ -1,3 +1,4 @@
+import { Banner } from "../components/Banner";
 import { Link, useParams } from "react-router-dom";
 import { ClaimCards } from "../components/ClaimCard";
 import { Identicon } from "../components/Identicon";
@@ -45,40 +46,40 @@ function TrackRecord({ p }: { p: Profile }) {
 
 function Person({ p, site }: { p: Profile; site: SiteData }) {
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <BackButton to="/people" label="Back to people" />
-      <header className="lift overflow-hidden">
-        <div className="h-16 bg-surface-alt !rounded-none" aria-hidden="true" />
-        <div className="px-5 pb-5">
-          <div className="-mt-8 flex flex-wrap items-end justify-between gap-3">
-            <span className="bg-surface p-1">
+    <div className="space-y-6">
+      <Banner
+        title={<span className="[overflow-wrap:anywhere]">{p.handle}</span>}
+        art="community"
+        above={
+          <div className="flex items-center gap-4">
+            <BackButton to="/people" label="Back to people" />
+            <span className="overflow-hidden rounded-full">
               <Identicon handle={p.handle} size={64} />
             </span>
-            {isHandle(p.handle) && (
-              <a
-                href={`https://github.com/${p.handle}`}
-                className="btn inline-flex items-center gap-1.5 border border-line px-4 py-1.5 text-sm font-semibold hover:bg-surface-alt"
-                rel="noopener noreferrer"
-              >
-                GitHub profile
-                <Icon name="external" size={14} />
-              </a>
-            )}
           </div>
-          <h1 className="mt-3 truncate text-[26px] font-extrabold leading-tight">{p.handle}</h1>
-          <p className="text-sm text-muted">@{p.handle}, contributor</p>
-          <div className="mt-4">
-            <StatRow
-              label={`${p.handle} on the record`}
-              items={[
-                { value: String(p.claims.length), label: p.claims.length === 1 ? "claim" : "claims" },
-                { value: String(p.challenges.length), label: p.challenges.length === 1 ? "challenge" : "challenges" },
-                { value: String(p.replications.length), label: p.replications.length === 1 ? "replication" : "replications" },
-              ]}
-            />
-          </div>
+        }
+      >
+        <div className="mt-6">
+          <StatRow
+            label={`${p.handle} on the record`}
+            items={[
+              { value: String(p.claims.length), label: p.claims.length === 1 ? "claim" : "claims" },
+              { value: String(p.challenges.length), label: p.challenges.length === 1 ? "challenge" : "challenges" },
+              { value: String(p.replications.length), label: p.replications.length === 1 ? "replication" : "replications" },
+            ]}
+          />
         </div>
-      </header>
+        {isHandle(p.handle) && (
+          <a
+            href={`https://github.com/${p.handle}`}
+            className="btn mt-6 inline-flex items-center gap-1.5 bg-surface-alt px-4 py-2 text-sm font-medium hover:bg-line"
+            rel="noopener noreferrer"
+          >
+            GitHub profile
+            <Icon name="external" size={14} />
+          </a>
+        )}
+      </Banner>
 
       <Card title="Track record" id="record" kicker={{ icon: "scale", label: "Graded by the market" }}>
         <TrackRecord p={p} />
@@ -134,12 +135,13 @@ function Person({ p, site }: { p: Profile; site: SiteData }) {
 function Everyone({ site }: { site: SiteData }) {
   const list = people(site);
   return (
-    <div className="mx-auto max-w-3xl">
-      <h1 className="mb-1 display text-[42px] leading-[1.04] md:text-[60px]">People</h1>
-      <p className="mb-6 text-[15px] leading-relaxed text-muted">
+    <div>
+      <Banner title="People" art="community">
+        <p className="mt-4 text-[17px] leading-relaxed text-muted">
         Everyone with a claim, challenge or replication on the record. Each profile shows what they registered, what they
         challenged, and their track record once their claims are graded.
-      </p>
+        </p>
+      </Banner>
       <ul>
         {list.map((p) => (
           <li key={p.handle} className="border-t border-line py-3 first:border-t-0">

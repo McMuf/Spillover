@@ -14,18 +14,18 @@ import { face, type ShareColors } from "./prerender";
 export type Measure = (text: string, size: number, weight: number) => number;
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const INK = "#141413";
-const LIME = "#c5ef4a";
-const BONE = "#ededea";
+const INK = "#101a15";
+const OAK = "#e2b06c";
+const BONE = "#f0eadb";
 
 /** Background, headline and basin, and small text, for each moment. */
 export const LOOK: Record<MomentKind, { bg: string; main: string; text: string }> = {
-  locked: { bg: INK, main: LIME, text: BONE },
-  day: { bg: LIME, main: INK, text: INK },
-  result: { bg: "#8fb8ff", main: INK, text: INK },
-  running: { bg: "#2b3313", main: LIME, text: BONE },
-  called_it: { bg: LIME, main: INK, text: INK },
-  busted: { bg: "#ff7a7a", main: INK, text: INK },
+  locked: { bg: INK, main: OAK, text: BONE },
+  day: { bg: OAK, main: INK, text: INK },
+  result: { bg: "#b7cba8", main: INK, text: INK },
+  running: { bg: "#16352a", main: OAK, text: BONE },
+  called_it: { bg: OAK, main: INK, text: INK },
+  busted: { bg: "#e8836b", main: INK, text: INK },
   too_close: { bg: BONE, main: INK, text: INK },
 };
 

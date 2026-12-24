@@ -1,3 +1,4 @@
+import { Banner } from "../components/Banner";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ClaimCard } from "../components/ClaimCard";
@@ -300,13 +301,12 @@ function Form({ site }: { site: SiteData }) {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="display text-[42px] leading-[1.04] md:text-[60px]">Submit a claim</h1>
-        <p className="mt-1 max-w-2xl text-[15px] text-muted">
+      <Banner title="Submit a claim" art="submit">
+        <p className="mt-4 text-[17px] leading-relaxed text-muted">
           Seven short steps. No finance background needed: each step says what it means, and the form writes the claim file
           for you. Review checks only that a claim can be tested, never whether the idea is good.
         </p>
-      </header>
+      </Banner>
 
       {start.from && derived.respondsTo && !twin && (
         <p role="note" className="border border-line bg-accent-soft p-4 text-[15px]">

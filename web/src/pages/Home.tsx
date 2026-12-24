@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
-import riverTall from "../assets/art/river-tall.webp";
-import riverWide from "../assets/art/river-wide.webp";
 import { Link, useNavigate } from "react-router-dom";
+import { Banner } from "../components/Banner";
 import { HonestLine } from "../components/HonestLine";
 import { Icon } from "../components/Icon";
 import { Logo } from "../components/Logo";
@@ -11,7 +10,7 @@ import { Ready } from "../components/Ready";
 import { Remind } from "../components/Remind";
 import { VerdictPill } from "../components/ui";
 import type { Lookup, SiteData } from "../generated/site";
-import { ART, reportArt, type Art } from "../lib/art";
+import { ART, reportArt } from "../lib/art";
 import { answer, findLookup, longDate, lookupPath, marketName, question, reportName, verdict } from "../lib/lookup";
 import { forgetRecent, recentLookups } from "../lib/recent";
 import { nextReports } from "../lib/remind";
@@ -30,7 +29,7 @@ function Finder({ site }: { site: SiteData }) {
   const select = "pick mt-1 block w-full py-0 !bg-transparent pl-0 text-[17px] font-medium text-fg !rounded-md";
   const field = "min-w-0 flex-1 px-5 py-3 text-[13px] text-muted";
   return (
-    <form onSubmit={go} aria-label="Look up a report and a market" className="lift flex max-w-xl flex-col divide-y divide-line sm:flex-row sm:items-center sm:divide-x sm:divide-y-0 sm:!rounded-full sm:pr-2.5">
+    <form onSubmit={go} aria-label="Look up a report and a market" className="lift flex max-w-xl flex-col !bg-[#0f1713]/92 divide-y divide-line sm:flex-row sm:items-center sm:divide-x sm:divide-y-0 sm:!rounded-full sm:pr-2.5">
       <label className={field}>
         After
         <select value={report} onChange={(e) => setReport(e.target.value)} className={select}>
@@ -60,42 +59,31 @@ function Finder({ site }: { site: SiteData }) {
   );
 }
 
-/** A small print beside a date, or a calendar where a report has no picture. */
-function Thumb({ report }: { report: string }) {
-  const art = reportArt(report);
-  const small = art && (ART[art] as Art).small;
-  if (small) return <img src={small} alt="" width={240} height={180} loading="lazy" className="h-14 w-[74px] rounded-lg object-cover" />;
-  return (
-    <span className="grid h-10 w-10 place-items-center rounded-full bg-surface-alt text-accent">
-      <Icon name="calendar" size={19} />
-    </span>
-  );
-}
-
 /** One finished answer, chosen by the calendar and never by how good its result looks. */
 function Answer({ lookup: l, checked }: { lookup: Lookup; checked: number }) {
   const v = verdict(l, checked);
   return (
-    <section aria-labelledby="lead-h" className="lift tap relative p-6 md:p-7">
-      <div className="flex items-start gap-3">
-        <Logo symbol={l.symbol} size={40} />
-        <h2 id="lead-h" className="min-w-0 flex-1 text-[17px] font-semibold leading-snug">
-          <Link to={`/${lookupPath(l)}`} className="after:absolute after:inset-0 after:content-['']">
-            {question(l)}
-          </Link>
-        </h2>
+    <section aria-labelledby="lead-h" className="lift tap relative grid gap-x-14 gap-y-8 p-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:p-9">
+      <div>
+        <div className="flex items-start gap-3">
+          <Logo symbol={l.symbol} size={40} />
+          <h2 id="lead-h" className="min-w-0 flex-1 text-[17px] font-semibold leading-snug">
+            <Link to={`/${lookupPath(l)}`} className="after:absolute after:inset-0 after:content-['']">
+              {question(l)}
+            </Link>
+          </h2>
+        </div>
+        <p className="display mt-7 text-[76px] leading-none">
+          {l.n_bigger} <span className="text-[34px] text-muted">of {l.n_counted}</span>
+        </p>
+        <p className="mt-4 text-[15px] leading-relaxed text-muted">{answer(l)}</p>
       </div>
-      <p className="mt-6 text-[52px] font-normal leading-none tracking-[-0.04em]">
-        {l.n_bigger}{" "}
-        <span className="text-2xl tracking-tight text-muted">of {l.n_counted}</span>
-      </p>
-      <p className="mt-3 text-[15px] leading-relaxed text-muted">{answer(l)}</p>
-      <div className="mt-7">
-        <MiniBars bars={lookupBars(l)} height={84} />
-      </div>
-      <p className="mt-2 text-xs text-muted">{drawn(l.n_counted)}. Dashed line: a normal day</p>
-      <div className="mt-5">
-        <VerdictPill clear={v.clear}>{v.label}</VerdictPill>
+      <div className="flex flex-col justify-end">
+        <MiniBars bars={lookupBars(l)} height={150} />
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-muted">{drawn(l.n_counted)}. Dashed line: a normal day</p>
+          <VerdictPill clear={v.clear}>{v.label}</VerdictPill>
+        </div>
       </div>
     </section>
   );
@@ -111,16 +99,9 @@ function HomeBody({ site }: { site: SiteData }) {
   const soon = next.filter((n) => n.date);
   return (
     <>
-      <section className="bleed grain relative -mt-8 overflow-hidden md:-mt-12">
-        <picture>
-          <source media="(max-width: 1023px)" srcSet={riverTall} />
-          <img src={riverWide} alt="" fetchPriority="high" className="drift absolute inset-x-0 top-0 h-[560px] w-full object-cover object-top lg:h-full lg:object-right" />
-        </picture>
-        <div className="relative z-10 mx-auto grid max-w-[1200px] items-center gap-12 px-4 pb-12 pt-[230px] md:px-6 lg:min-h-[760px] lg:grid-cols-[minmax(0,1fr)_404px] lg:gap-24 lg:py-16">
-        <div>
-          <h1 className="display text-[50px] leading-[0.96] md:text-[84px]">What usually happens after the news?</h1>
-          <p className="mb-9 mt-6 max-w-md text-lg leading-relaxed text-on-backdrop">Pick a report and a market. See every past time, next to a normal day.</p>
-          <Finder site={site} />
+      <Banner art="home" size="big" title="What usually happens after the news?">
+        <p className="mb-8 mt-5 max-w-md text-lg leading-relaxed text-muted">Pick a report and a market. See every past time, next to a normal day.</p>
+        <Finder site={site} />
           {recent.length > 0 && (
             <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
               <span className="text-muted">You looked at</span>
@@ -141,10 +122,8 @@ function HomeBody({ site }: { site: SiteData }) {
               </button>
             </p>
           )}
-        </div>
-        <Answer lookup={lead} checked={site.lookups.length} />
-        </div>
-      </section>
+      </Banner>
+      <Answer lookup={lead} checked={site.lookups.length} />
 
       <section aria-labelledby="all-h" className="mt-16 md:mt-24">
         <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
@@ -155,21 +134,19 @@ function HomeBody({ site }: { site: SiteData }) {
             Compare all {site.lookups.length}
           </Link>
         </div>
-        <div role="group" aria-label="Report" className="mb-6 grid grid-cols-3 gap-2.5 md:gap-5">
+        <div role="group" aria-label="Report" className="bleed mb-8 grid md:grid-cols-3">
           {reports.map((r) => {
-            const art = reportArt(r);
+            const art = ART[reportArt(r)];
             const date = next.find((n) => n.report === r)?.date;
+            const on = tab === r;
             return (
-              <button key={r} type="button" aria-pressed={tab === r} onClick={() => setTab(r)} className="square group text-left">
-                {art && (
-                  <span className="block overflow-hidden rounded-xl md:rounded-2xl">
-                    <img src={ART[art].src} alt="" width={960} height={720} loading="lazy" decoding="async" className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] md:aspect-[4/3]" />
-                  </span>
-                )}
-                <span className={`mt-3 block border-t-2 pt-2.5 text-[13px] font-medium leading-snug md:text-[17px] ${tab === r ? "border-fg" : "border-line text-muted"}`}>
-                  {reportName(r).tab}
-                  <span className="hidden text-sm font-normal text-muted md:block">{date ? `Next on ${longDate(date)}` : "Next date not set yet"}</span>
+              <button key={r} type="button" aria-pressed={on} onClick={() => setTab(r)} className="square group relative h-28 overflow-hidden text-left md:h-[max(200px,15vw)]" style={{ background: art.sheet }}>
+                <img src={art.src} alt="" loading="lazy" decoding="async" className={`absolute inset-0 h-full w-full object-cover transition-[filter] duration-300 ${on ? "" : "brightness-[0.55] group-hover:brightness-75"}`} />
+                <span className="relative flex h-full w-[52%] flex-col justify-end p-4 md:p-6">
+                  <span className="display text-[22px] leading-[1.05] md:text-[clamp(22px,2.1vw,32px)]">{reportName(r).tab}</span>
+                  <span className="mt-1.5 text-[13px] leading-snug text-on-backdrop">{date ? `Next on ${longDate(date)}` : "Next date not set yet"}</span>
                 </span>
+                {on && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 bg-accent" />}
               </button>
             );
           })}
@@ -193,9 +170,9 @@ function HomeBody({ site }: { site: SiteData }) {
           </h2>
           <ul className="space-y-3">
             {soon.map(({ report, date }) => (
-              <li key={report} className="lift flex flex-wrap items-center gap-4 p-4 md:px-5">
-                <Thumb report={report} />
-                <div className="min-w-0 flex-1">
+              <li key={report} className="lift relative flex flex-wrap items-center gap-4 overflow-hidden p-5 md:py-7 md:pl-[250px] md:pr-7">
+                <img src={ART[reportArt(report)].tall} alt="" loading="lazy" className="absolute inset-y-0 left-0 hidden h-full w-[240px] object-cover object-[50%_16%] [mask-image:linear-gradient(90deg,black_35%,transparent)] md:block" />
+                <div className="relative min-w-0 flex-1">
                   <p className="font-medium first-letter:uppercase">{reportName(report).one}</p>
                   <p className="text-sm text-muted">{longDate(date!)}</p>
                 </div>

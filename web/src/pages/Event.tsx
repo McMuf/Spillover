@@ -1,3 +1,5 @@
+import { Banner } from "../components/Banner";
+import { eventArt } from "../lib/art";
 import * as Tabs from "@radix-ui/react-tabs";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -214,15 +216,19 @@ function Data({ story, site }: { story: Story; site: SiteData }) {
 function StoryPage({ story, site }: { story: Story; site: SiteData }) {
   const [tab, setTab] = useState("about");
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <BackButton to="/news" label="Back to the news" />
-      <header>
-        <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted">
-          <Tag>{ORIGIN_TAG[story.origin]}</Tag>
-          <time dateTime={story.date}>{story.date}</time>
-        </div>
-        <h1 className="display text-[34px] leading-[1.06] md:text-[52px]">{storyTitle(story)}</h1>
-      </header>
+    <div>
+      <Banner
+        title={storyTitle(story)}
+        art={eventArt(story.event_type)}
+        size="long"
+        above={
+          <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+            <BackButton to="/news" label="Back to the news" />
+            <Tag>{ORIGIN_TAG[story.origin]}</Tag>
+            <time dateTime={story.date}>{story.date}</time>
+          </div>
+        }
+      />
       <Tabs.Root value={tab} onValueChange={setTab} className="min-w-0">
         <Tabs.List aria-label="Story sections" className="no-scrollbar mb-6 flex gap-7 overflow-x-auto border-b border-line">
           <Tabs.Trigger value="about" className={TAB_CLASS}>About</Tabs.Trigger>

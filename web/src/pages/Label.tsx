@@ -1,3 +1,4 @@
+import { Banner } from "../components/Banner";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Ready } from "../components/Ready";
@@ -43,14 +44,13 @@ function LabelBody({ site }: { site: SiteData }) {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="display text-[42px] leading-[1.04] md:text-[60px]">Help measure the labeler</h1>
-        <p className="mt-3 text-[17px] leading-relaxed text-muted">
+      <Banner title="Help measure the labeler" art="submit">
+        <p className="mt-4 text-[17px] leading-relaxed text-muted">
           Spillover reads news headlines and labels each one automatically: what kind of event it is, and which company
           it is about. To know how often that is right, people label the same headlines by hand. Your labels are compared
           with the labeler&apos;s and the accuracy is published. You never see its answers here, so they cannot sway yours.
         </p>
-      </header>
+      </Banner>
 
       <section aria-labelledby="acc-h" className={PANEL}>
         <h2 id="acc-h" className="text-lg font-bold">

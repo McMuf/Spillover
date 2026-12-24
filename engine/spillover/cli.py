@@ -33,7 +33,7 @@ from spillover.gold import (
 )
 from spillover.health import JOBS, PICKS_JOB, check_jobs, github_get, issue_body
 from spillover.ideas import same_idea
-from spillover.ingest.config import ConfigError, load_config
+from spillover.ingest.config import Config, ConfigError, load_config
 from spillover.ingest.discussions import DiscussionsError, fetch_discussions
 from spillover.ingest.filings import ITEMS as FILING_ITEMS
 from spillover.ingest.filings import FilingsError, run_filings
@@ -94,6 +94,7 @@ from spillover.register import register_claims, stamp_challenges, stamp_replicat
 from spillover.relations import RelationError, load_relations, supporting
 from spillover.replicate import RESULTS_DIR, run_pending
 from spillover.report import format_report
+from spillover.reports import REPORTS_DIR, ReportError, save_report, verify_reports
 from spillover.rules_extractor import COMPANIES_FILE, RulesExtractor
 from spillover.scoreboard import build_scoreboard
 from spillover.scoring import ScoreError, grade_all, verify_outcomes
@@ -103,6 +104,7 @@ from spillover.site_export import (
     LiveHeadline,
     SiteData,
     build_labeling,
+    build_reports,
     build_site_data,
     community_from,
     headline_candidates,
@@ -112,6 +114,7 @@ from spillover.site_export import (
     site_people,
     site_symbols,
     with_icons,
+    with_reports,
 )
 from spillover.stamp import StampError, ots_binary, stamp_new, upgrade_pending
 
@@ -136,6 +139,7 @@ PredictionsOpt = Annotated[
 OutcomesOpt = Annotated[
     Path, typer.Option("--outcomes", help="Directory holding graded outcome records.")
 ]
+ReportsOpt = Annotated[Path, typer.Option("--reports", help="Directory holding saved reports.")]
 NowOpt = Annotated[
     str | None, typer.Option("--now", help="Override the current time (ISO 8601, for tests).")
 ]
@@ -181,6 +185,12 @@ def github_error_line(message: str) -> str | None:
         return None
     text = redact(message).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
     return f"::error title=spillover::{text}"
+
+
+def _sources() -> Config | None:
+    """Where the published numbers come from, for naming in reports."""
+    path = Path("data/sources.ci.toml")
+    return load_config(path) if path.exists() else None
 
 
 def _inspect(path: Path, claims: dict[str, Claim]) -> tuple[str, str | None]:
@@ -341,6 +351,7 @@ def export_site(
         bool,
         typer.Option("--health", help="Record when grading and ingestion last succeeded."),
     ] = False,
+    reports: ReportsOpt = REPORTS_DIR,
 ) -> None:
     """Write the single typed JSON file the static website reads (generated, never committed)."""
     jobs: list[JobStatus] = []
@@ -424,11 +435,58 @@ def export_site(
     if icons:
         site = attach_icons(site, out.parent / "icons")
     out.mkdir(parents=True, exist_ok=True)
+    try:
+        site = with_reports(site, reports, _sources(), datetime.now(UTC).date(), "")
+    except ReportError as exc:
+        raise _fail(str(exc)) from exc
+    # The saved files go along as they are, so a report's address shows exactly what was saved.
+    shutil.rmtree(out / "reports", ignore_errors=True)
+    if reports.exists():
+        shutil.copytree(reports, out / "reports")
     (out / "site.json").write_text(site.model_dump_json(indent=2) + "\n", encoding="utf-8")
     typer.echo(
         f"wrote {out / 'site.json'}: {len(site.claims)} claim(s), {len(site.events)} event(s)"
         + (" (SYNTHETIC data)" if site.meta.data_synthetic else "")
     )
+
+
+@app.command("save-reports")
+def save_reports_cmd(
+    commit: Annotated[str, typer.Option(help="The commit these numbers are made from.")],
+    claims_dir: Annotated[Path, typer.Option(help="Directory of claim files.")] = DEFAULT_CLAIMS,
+    data: DataOpt = DEFAULT_DATA,
+    predictions: PredictionsOpt = DEFAULT_PREDICTIONS,
+    outcomes: OutcomesOpt = DEFAULT_OUTCOMES,
+    reports: ReportsOpt = REPORTS_DIR,
+    now: NowOpt = None,
+) -> None:
+    """Save each claim's numbers for citing, wherever they changed since its last saved report."""
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise _fail("--commit must be a full 40-character commit id")
+    try:
+        claims = [(load_claim(p), p.read_text(encoding="utf-8")) for p in claim_files(claims_dir)]
+        market = load_market_data(data)
+        if market.synthetic:
+            raise _fail(f"{data} holds SYNTHETIC data; a report made from it must never be saved")
+        site = build_site_data(claims, market, predictions, outcomes)
+        made = build_reports(site, _sources(), _now(now).date(), commit)
+        saved = [p for r in made if (p := save_report(reports, r)) is not None]
+    except (ClaimError, DataError, ScoreError, LedgerError, ReportError) as exc:
+        raise _fail(str(exc)) from exc
+    for path in saved:
+        typer.echo(f"saved {path}")
+    typer.echo(f"{len(saved)} report(s) saved, {len(made) - len(saved)} unchanged")
+
+
+@app.command("verify-reports")
+def verify_reports_cmd(reports: ReportsOpt = REPORTS_DIR) -> None:
+    """Check that no saved report was edited."""
+    n, problems = verify_reports(reports)
+    for problem in problems:
+        typer.echo(problem, err=True)
+    typer.echo(f"{n} report(s) checked")
+    if problems:
+        raise _fail(f"{len(problems)} problem(s) in saved reports")
 
 
 @app.command("health")

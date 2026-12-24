@@ -27,7 +27,7 @@ function Menu({ pathname, bar = false }: { pathname: string; bar?: boolean }) {
   return (
     <nav
       aria-label="Main"
-      className={bar ? "fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" : "hidden shrink-0 items-center gap-1 md:flex"}
+      className={bar ? "fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 bg-bg/90 print:hidden pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" : "hidden shrink-0 items-center gap-1 md:flex"}
     >
       {NAV.map((n) => {
         const on = (n.to === "/" ? pathname === "/" : within(pathname, n.to)) || (n.under !== undefined && within(pathname, n.under));
@@ -88,7 +88,7 @@ export function Shell() {
   }, [site, pathname]);
   const repo = site?.meta.repo ?? "McMuf/Spillover";
   // Listing and claim pages use the full width; reading pages stay at a readable measure, with a fern beside them.
-  const wide = ["/", "/browse", "/news", "/questions", "/scoreboard", "/method", "/architecture", "/you", "/submit"].includes(pathname) || pathname.startsWith("/claims/") || pathname.startsWith("/after");
+  const wide = ["/", "/browse", "/news", "/questions", "/scoreboard", "/method", "/architecture", "/you", "/submit"].includes(pathname) || (pathname.startsWith("/claims/") && !pathname.includes("/report")) || pathname.startsWith("/after");
   // Only pages that have a Lab view offer the switch.
   const hasLab = pathname.startsWith("/after") || pathname === "/submit";
 
@@ -104,7 +104,7 @@ export function Shell() {
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-40 bg-bg/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 bg-bg/85 print:hidden backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 md:px-6 lg:gap-6">
           <Link to="/" className="shrink-0 text-[19px] font-semibold tracking-[-0.03em]">
             Spillover
@@ -142,7 +142,7 @@ export function Shell() {
         </div>
       </header>
 
-      {site && <DelayedNotice jobs={site.meta.jobs} />}
+      {site && <div className="print:hidden"><DelayedNotice jobs={site.meta.jobs} /></div>}
 
       {site?.meta.data_synthetic && (
         <p role="note" className="mx-auto mt-4 w-[calc(100%-2rem)] max-w-[1152px] rounded-xl bg-notice-bg px-4 py-2 text-center text-[13px] text-notice-fg" data-testid="synthetic-banner">
@@ -151,16 +151,16 @@ export function Shell() {
       )}
 
       <main id="main" className="relative z-0 mx-auto w-full max-w-[1200px] flex-1 px-4 pb-16 pt-8 md:px-6 md:pt-12">
-        {!wide && <div aria-hidden="true" className="margin-fern pointer-events-none absolute -right-10 bottom-0 top-[470px] -z-10 hidden w-[300px] lg:block" />}
+        {!wide && <div aria-hidden="true" className="margin-fern pointer-events-none print:hidden absolute -right-10 bottom-0 top-[470px] -z-10 hidden w-[300px] lg:block" />}
         <div className={wide ? "" : "max-w-3xl"}>
           <Outlet />
         </div>
       </main>
 
-      <div aria-hidden="true" className="relative z-10 mt-10 h-36 [mask-image:linear-gradient(transparent,black_45%)] md:h-72">
+      <div aria-hidden="true" className="relative z-10 mt-10 h-36 print:hidden [mask-image:linear-gradient(transparent,black_45%)] md:h-72">
         <img src={dusk} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
       </div>
-      <footer className="relative z-10 bg-bg pb-28 pt-10 text-xs leading-relaxed text-muted md:pb-10">
+      <footer className="relative z-10 bg-bg print:hidden pb-28 pt-10 text-xs leading-relaxed text-muted md:pb-10">
         <div className="mx-auto grid max-w-[1200px] gap-8 px-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-12 md:px-6">
           <div className="space-y-3">
             <p className="text-[13px]">

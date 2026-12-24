@@ -1,5 +1,5 @@
 import { CheckIns } from "../components/CheckIns";
-import { citeBibtex, citeText } from "../lib/cite";
+import { Cite } from "../components/Cite";
 import { Discussion } from "../components/Discussion";
 import { PersonLink } from "../components/PersonLink";
 import { Ticker } from "../components/Ticker";
@@ -31,6 +31,7 @@ import { Verify } from "../components/Verify";
 import { entryNumbers } from "../lib/ledger";
 import { factorNames } from "../lib/paths";
 import { beforeTheNews, eventHeadline, outletsText, pastAnswer, pastStat, relationText, shortHeadline, whatPastDataSays, whatWeTest } from "../lib/plain";
+import { reportPath } from "../lib/report";
 import { chanceText } from "../lib/score";
 import { pageUrl } from "../lib/site";
 
@@ -548,32 +549,9 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
   const c = item.claim;
   const b = item.backtest;
   const [tab, setTab] = useState("overview");
-  const [copied, setCopied] = useState<"text" | "bibtex" | null>(null);
-  const cite = {
-    id: c.id,
-    title: shortHeadline(item),
-    author: c.registered_by,
-    registeredAt: /^\d{4}-/.test(c.registered_at) ? c.registered_at : null,
-    url: pageUrl(`claims/${c.id}`),
-    repo: site.meta.repo,
-    commit: __COMMIT__,
-    rulesVersion: site.meta.rules_version,
-    engineVersion: site.meta.engine_version,
-  };
   const past = pastAnswer(item, site.previews);
   const marks = pastBars(item);
   const entryNo = entryNumbers(site).get(c.id);
-
-  const copy = async (kind: "text" | "bibtex") => {
-    const text = kind === "text" ? citeText(cite) : citeBibtex(cite);
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(kind);
-      setTimeout(() => setCopied(null), 2000);
-    } catch {
-      window.prompt("Copy this citation:", text);
-    }
-  };
 
   return (
     <div>
@@ -646,13 +624,13 @@ function ClaimBody({ item, site }: { item: SiteClaim; site: SiteData }) {
               <button type="button" onClick={() => setTab("sides")} className="flex items-center justify-center gap-2 bg-surface-alt py-2.5 text-sm font-medium hover:bg-line">
                 Challenge this claim
               </button>
-              <div className="grid grid-cols-[1fr_auto] gap-2">
-                <button type="button" onClick={() => void copy("text")} className="flex items-center justify-center gap-2 bg-surface-alt py-2.5 text-sm font-medium hover:bg-line">
-                  {copied === "text" ? "Copied" : "Copy citation"}
-                </button>
-                <button type="button" onClick={() => void copy("bibtex")} aria-label="Copy as BibTeX, for LaTeX papers" className="bg-surface-alt px-4 py-2.5 text-sm font-medium hover:bg-line">
-                  {copied === "bibtex" ? "Copied" : "BibTeX"}
-                </button>
+              <div className="grid grid-cols-2 gap-2">
+                <Cite item={item} repo={site.meta.repo} className="bg-surface-alt py-2.5 text-sm font-medium hover:bg-line" />
+                {item.status !== "Draft" && (
+                  <Link to={`/${reportPath(c.id)}`} className="btn bg-surface-alt py-2.5 text-center text-sm font-medium hover:bg-line">
+                    Full report
+                  </Link>
+                )}
               </div>
             </div>
           </div>

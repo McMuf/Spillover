@@ -36,6 +36,7 @@ jobs:
         run: |
           uv run spillover verify-ledger
           uv run spillover verify-outcomes
+          uv run spillover verify-reports
 
       - name: Fetch prices (derived returns only, not committed)
         env:
@@ -74,6 +75,23 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -s -m "chore: grade closed windows, run replications, update the scoreboard"
+          git pull --rebase --autostash origin main
+          git push
+
+      # What each claim shows today, kept for citing. Only claims whose numbers changed get a new file.
+      # After the push above on purpose: the commit a report names then holds the outcomes in it.
+      - name: Save reports
+        run: |
+          uv run spillover save-reports --data data/cache --commit "$(git rev-parse HEAD)"
+          uv run spillover verify-reports
+          git add reports
+          if git diff --cached --quiet; then
+            echo "nothing new"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -s -m "chore: save reports for citing"
           git pull --rebase --autostash origin main
           git push
 

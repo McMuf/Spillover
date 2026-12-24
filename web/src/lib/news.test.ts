@@ -34,7 +34,7 @@ const filing: Story = {
 function site(): SiteData {
   const claim = makeClaim("clm_demo_v1", {
     forward_log: [
-      { event_id: "ev2", event_date: "2025-03-03", created_at: "2025-03-01T00:00:00Z", sha256: "x", status: "graded", hit: true, value: -0.012, counted: true, proof: "present", checkins: [] },
+      { event_id: "ev2", event_date: "2025-03-03", created_at: "2025-03-01T00:00:00Z", sha256: "x", status: "graded", hit: true, value: -0.012, counted: true, left_out: null, proof: "present", checkins: [] },
     ],
   });
   const s = makeSite([claim]);

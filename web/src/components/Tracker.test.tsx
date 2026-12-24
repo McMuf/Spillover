@@ -5,7 +5,7 @@ import type { SiteClaim } from "../generated/site";
 import { makeClaim, makeSite } from "../test-utils";
 import { Tracker } from "./Tracker";
 
-const row = (id: string, date: string, hit: boolean, counted = true): SiteClaim["forward_log"][number] => ({ event_id: id, event_date: date, created_at: "2027-01-01T00:00:00Z", sha256: "a".repeat(64), status: "graded", hit, value: hit ? 0.21 : -0.18, counted, proof: "none", checkins: [] });
+const row = (id: string, date: string, hit: boolean, counted = true): SiteClaim["forward_log"][number] => ({ event_id: id, event_date: date, created_at: "2027-01-01T00:00:00Z", sha256: "a".repeat(64), status: "graded", hit, value: hit ? 0.21 : -0.18, counted, left_out: null, proof: "none", checkins: [] });
 function show(over: Partial<SiteClaim> = {}) {
   const base = makeClaim("clm_fed_v1", { status: "Proposed" });
   const item: SiteClaim = {

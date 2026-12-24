@@ -68,7 +68,8 @@ regarding a particular claim or outcome.
 - **Pick a side.** Where sign-in is switched on, people can say yes or no to a claim. A pick counts only events on later days, by the
   database's clock, and its score always sits next to what ordinary days would give. No money, prizes or ranking.
 - **Fair ordering.** Lists are sorted by facts anyone can check, never by votes.
-- **Citable.** Every claim page gives a reference or BibTeX entry for the exact version, and releases are
+- **Citable.** Every claim can be cited in APA, MLA, Chicago, BibTeX or RIS. The link leads to a report saved
+  on that date, whose numbers never change, and an unfinished test says so in the citation. Releases are
   archived on Zenodo ([10.5281/zenodo.24409543](https://doi.org/10.5281/zenodo.24409543)).
 - **Minute data for crypto.** 1-minute perpetual-futures prices from Hyperliquid are saved every 6
   hours, because the free API forgets them after about 3.5 days. They trade all week, so they get a

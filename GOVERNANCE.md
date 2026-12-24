@@ -9,7 +9,7 @@ decide.
   data. Votes, comments, popularity and maintainers cannot change one.
 - **A registered claim.** It is frozen when it merges. A change is a new version; the old version
   stays on record.
-- **The record.** Predictions, events and outcomes are append-only. A wrong event is withdrawn by a
+- **The record.** Predictions, events, outcomes and saved reports are append-only. A wrong event is withdrawn by a
   reviewed line in `labels/retracted.txt` with its reason; the original stays visible.
 
 ## Roles

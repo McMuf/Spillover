@@ -322,3 +322,38 @@ h3 {
   color: var(--c-fg);
   font: 16px var(--font-sans);
 }
+
+/* On paper and in a saved PDF: black on white, and nothing torn across two pages. */
+@page {
+  margin: 18mm 16mm;
+}
+@media print {
+  html {
+    color-scheme: light !important;
+    background: #ffffff;
+    --c-bg: #ffffff !important;
+    --c-surface: #f4f4f4 !important;
+    --c-surface-alt: #ececec !important;
+    --c-line: #d0d0d0 !important;
+    --c-fg: #000000 !important;
+    --c-muted: #333333 !important;
+    --c-accent: #000000 !important;
+    --c-notice-bg: #f4f4f4 !important;
+    --c-notice-fg: #333333 !important;
+    font-size: 13px;
+  }
+  main {
+    padding: 0 !important;
+  }
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  tr,
+  li,
+  pre,
+  [role="note"] {
+    break-inside: avoid;
+  }
+}

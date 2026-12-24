@@ -46,6 +46,7 @@ from spillover.eventstudy import (
 from spillover.extractor import Extraction, ExtractionError
 from spillover.gold import GOLD_FILE, GoldError, GoldRow, evaluate_gold, load_gold
 from spillover.ideas import idea_key
+from spillover.ingest.config import Config
 from spillover.ingest.discussions import Discussions
 from spillover.ingest.filings import SOURCE as FILINGS_SOURCE
 from spillover.ingest.gdelt import MARKET_WORDS, GdeltHeadline
@@ -63,6 +64,18 @@ from spillover.placebo_events import BACKTEST_ONLY_PREFIX
 from spillover.previews import PreviewResult, preview_all
 from spillover.relations import Relation, supporting
 from spillover.replicate import load_result, result_path
+from spillover.reports import (
+    DIGITS,
+    LeftOut,
+    Report,
+    ReportEvent,
+    ReportHistory,
+    ReportRef,
+    ReportSource,
+    report_refs,
+    rounded,
+    sources_for,
+)
 from spillover.rules_extractor import COMPANIES_FILE, RulesExtractor, shown_event_type
 from spillover.scoreboard import (
     FDR_LEVEL,
@@ -289,6 +302,7 @@ class ForwardRow(_M):
     # One of the events the score and the verdict rest on. A graded event can be left out: its days
     # overlapped other scheduled news, or it came after the fixed sample was complete.
     counted: bool
+    left_out: LeftOut | None  # why a graded event is not counted
     proof: Literal["none", "present"]
     checkins: list[CheckIn]
 
@@ -360,6 +374,10 @@ class SiteClaim(_M):
     # Only for registered claims on the size of moves, where we know what luck gives. Never for
     # control tests, which have nothing to call.
     score: SimpleScoreOut | None
+    # Saved reports, newest first: what this claim showed on a day, for citing (see reports.py).
+    reports: list[ReportRef]
+    # The same report made just now, while none has been saved yet. It has no lasting address.
+    unsaved_report: Report | None
 
 
 class EventClaimStat(_M):
@@ -1169,8 +1187,10 @@ def _forward_log(
     claim: Claim, data: MarketData, predictions_root: Path, outcomes_root: Path
 ) -> list[ForwardRow]:
     mine = [o for p in outcome_files(outcomes_root) if (o := load_outcome(p)).claim_id == claim.id]
-    sample = verdict_sample(effective_outcomes(mine)[0], claim.success.min_forward_events)
+    effective = effective_outcomes(mine)[0]
+    sample = verdict_sample(effective, claim.success.min_forward_events)
     counted = {o.event_id for o in sample}
+    later = {o.event_id for o in effective} - counted
     # A counted event shows the outcome that counted, which may correct an earlier one.
     graded = {o.event_id: o for o in [*(o for o in mine if o.corrects is None), *sample]}
     rows: list[ForwardRow] = []
@@ -1185,6 +1205,15 @@ def _forward_log(
             status = "closed"
         else:
             status = "open"
+        left_out: LeftOut | None = None
+        if outcome is not None and pred.event_id not in counted:
+            left_out = (
+                "other_news"
+                if outcome.scheduled_overlap
+                else "after_sample"
+                if pred.event_id in later
+                else "same_days"
+            )
         proof = "present" if path.with_name(path.name + ".ots").exists() else "none"
         rows.append(
             ForwardRow(
@@ -1196,11 +1225,107 @@ def _forward_log(
                 hit=outcome.hit if outcome else None,
                 value=outcome.value if outcome else None,
                 counted=pred.event_id in counted,
+                left_out=left_out,
                 proof=proof,
                 checkins=_checkins(pred, data),
             )
         )
     return sorted(rows, key=lambda r: (r.event_date, r.event_id))
+
+
+def build_report(
+    item: SiteClaim,
+    row: ScoreboardClaim | None,
+    meta: SiteMeta,
+    sources: list[ReportSource],
+    day: date,
+    commit: str,
+) -> Report | None:
+    """A registered claim's numbers as a report. Everything in it was worked out elsewhere."""
+    c = item.claim
+    if c.registered_at_utc is None or item.status == "Draft":
+        return None
+    b, s = item.backtest, item.score
+    done = [f for f in item.forward_log if f.status != "open"]
+    counted = [f for f in done if f.counted]
+    return Report(
+        claim_id=c.id,
+        claim_version=c.version,
+        statement=" ".join(c.statement.split()),
+        registered_by=c.registered_by,
+        registered_at=c.registered_at_utc,
+        date=day,
+        commit=commit,
+        data_as_of=meta.data_as_of,
+        data_synthetic=meta.data_synthetic,
+        rules_version=meta.rules_version,
+        engine_version=meta.engine_version,
+        superseded_by=item.superseded_by,
+        status=item.status,
+        needed=c.success.min_forward_events,
+        counted=len(counted),
+        hits=sum(f.hit is True for f in counted),
+        mean=rounded(row.mean) if row else None,
+        ci_lo=rounded(row.ci_lo) if row else None,
+        ci_hi=rounded(row.ci_hi) if row else None,
+        p_value=rounded(row.p_value) if row else None,
+        q_value=rounded(row.q_value) if row else None,
+        called_it=s.called_it if s else None,
+        busted=s.busted if s else None,
+        luck=rounded(s.luck) if s else None,
+        result=s.result if s else None,
+        events=[
+            ReportEvent(
+                event_id=f.event_id,
+                date=f.event_date,
+                locked_at=f.created_at,
+                prediction_sha256=f.sha256,
+                hit=f.hit,
+                value=rounded(f.value),
+                counted=f.counted,
+                left_out=f.left_out,
+            )
+            for f in done
+        ],
+        history=ReportHistory(
+            n_matched=b.n_matched,
+            n_no_history=b.n_no_history,
+            n_scheduled_overlap=b.n_scheduled_overlap,
+            n_overlap_collapsed=b.n_overlap_collapsed,
+            n_effective=b.n_effective,
+            mean=rounded(b.mean),
+            ci_lo=rounded(b.ci_lo),
+            ci_hi=rounded(b.ci_hi),
+            p_value=round(b.p_value, DIGITS),
+            events=[(e.event_date, round(e.value, DIGITS)) for e in b.events],
+        )
+        if b
+        else None,
+        sources=sources,
+    )
+
+
+def build_reports(site: SiteData, config: Config | None, day: date, commit: str) -> list[Report]:
+    """Every registered claim's report as of now."""
+    rows = {r.claim_id: r for r in site.scoreboard.claims}
+    made = [
+        build_report(c, rows.get(c.claim.id), site.meta, sources_for(c.claim, config), day, commit)
+        for c in site.claims
+    ]
+    return [r for r in made if r is not None]
+
+
+def with_reports(
+    site: SiteData, root: Path, config: Config | None, day: date, commit: str
+) -> SiteData:
+    """Attach what has been saved, or the numbers as they are now where nothing has been."""
+    now = {r.claim_id: r for r in build_reports(site, config, day, commit)}
+    claims: list[SiteClaim] = []
+    for c in site.claims:
+        refs = report_refs(root, c.claim.id)
+        unsaved = None if refs else now.get(c.claim.id)
+        claims.append(c.model_copy(update={"reports": refs, "unsaved_report": unsaved}))
+    return site.model_copy(update={"claims": claims})
 
 
 def _stamp(value: object) -> str | None:
@@ -1352,6 +1477,8 @@ def build_site_data(
                     else None
                 ),
                 score=_score(claim, row_of.get(claim.id)),
+                reports=[],
+                unsaved_report=None,
             )
         )
 

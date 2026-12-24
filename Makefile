@@ -33,6 +33,7 @@ check:
 	$(UV) run spillover schema --check
 	$(UV) run spillover verify-ledger
 	$(UV) run spillover verify-outcomes
+	$(UV) run spillover verify-reports
 
 fmt:
 	$(UV) run ruff format .

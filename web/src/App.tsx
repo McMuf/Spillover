@@ -22,6 +22,7 @@ import QuestionsPage from "./pages/Questions";
 import LookupPage from "./pages/Lookup";
 import NotFound from "./pages/NotFound";
 import PrivacyPage from "./pages/Privacy";
+import ReportPage from "./pages/Report";
 import ScoreboardPage from "./pages/Scoreboard";
 import YouPage from "./pages/You";
 
@@ -44,6 +45,8 @@ export default function App({ initial }: { initial?: SiteData }) {
               <Route path="claims" element={<Moved to="/browse" />} />
               <Route path="community" element={<CommunityPage />} />
               <Route path="claims/:id" element={<ClaimPage />} />
+              <Route path="claims/:id/report" element={<ReportPage />} />
+              <Route path="claims/:id/report/:name" element={<ReportPage />} />
               <Route path="after" element={<ComparePage />} />
               <Route path="after/:report/:market" element={<LookupPage />} />
               <Route path="browse" element={<BrowsePage />} />

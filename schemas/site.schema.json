@@ -1304,6 +1304,22 @@
           ],
           "title": "Hit"
         },
+        "left_out": {
+          "anyOf": [
+            {
+              "enum": [
+                "other_news",
+                "same_days",
+                "after_sample"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Left Out"
+        },
         "proof": {
           "enum": [
             "none",
@@ -1346,6 +1362,7 @@
         "hit",
         "value",
         "counted",
+        "left_out",
         "proof",
         "checkins"
       ],
@@ -2642,6 +2659,511 @@
       "title": "ReplicationResultOut",
       "type": "object"
     },
+    "Report": {
+      "additionalProperties": false,
+      "properties": {
+        "busted": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Busted"
+        },
+        "called_it": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Called It"
+        },
+        "ci_hi": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ci Hi"
+        },
+        "ci_lo": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ci Lo"
+        },
+        "claim_id": {
+          "pattern": "^clm_[a-z0-9_]+$",
+          "title": "Claim Id",
+          "type": "string"
+        },
+        "claim_version": {
+          "title": "Claim Version",
+          "type": "integer"
+        },
+        "commit": {
+          "title": "Commit",
+          "type": "string"
+        },
+        "counted": {
+          "title": "Counted",
+          "type": "integer"
+        },
+        "data_as_of": {
+          "format": "date",
+          "title": "Data As Of",
+          "type": "string"
+        },
+        "data_synthetic": {
+          "title": "Data Synthetic",
+          "type": "boolean"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "engine_version": {
+          "title": "Engine Version",
+          "type": "string"
+        },
+        "events": {
+          "items": {
+            "$ref": "#/$defs/ReportEvent"
+          },
+          "title": "Events",
+          "type": "array"
+        },
+        "history": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReportHistory"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hits": {
+          "title": "Hits",
+          "type": "integer"
+        },
+        "luck": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Luck"
+        },
+        "mean": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean"
+        },
+        "needed": {
+          "title": "Needed",
+          "type": "integer"
+        },
+        "p_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "P Value"
+        },
+        "q_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Q Value"
+        },
+        "registered_at": {
+          "format": "date-time",
+          "title": "Registered At",
+          "type": "string"
+        },
+        "registered_by": {
+          "title": "Registered By",
+          "type": "string"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "enum": [
+                "called_it",
+                "busted",
+                "too_close"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Result"
+        },
+        "rules_version": {
+          "title": "Rules Version",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "default": "",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/ReportSource"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "statement": {
+          "title": "Statement",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "Proposed",
+            "Supported",
+            "Not supported",
+            "Inconclusive"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "superseded_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Superseded By"
+        }
+      },
+      "required": [
+        "claim_id",
+        "claim_version",
+        "statement",
+        "registered_by",
+        "registered_at",
+        "date",
+        "commit",
+        "data_as_of",
+        "data_synthetic",
+        "rules_version",
+        "engine_version",
+        "superseded_by",
+        "status",
+        "needed",
+        "counted",
+        "hits",
+        "mean",
+        "ci_lo",
+        "ci_hi",
+        "p_value",
+        "q_value",
+        "called_it",
+        "busted",
+        "luck",
+        "result",
+        "events",
+        "history",
+        "sources"
+      ],
+      "title": "Report",
+      "type": "object"
+    },
+    "ReportEvent": {
+      "additionalProperties": false,
+      "description": "One prediction whose days are over. Those still ahead are not listed: they have no result.",
+      "properties": {
+        "counted": {
+          "title": "Counted",
+          "type": "boolean"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "event_id": {
+          "title": "Event Id",
+          "type": "string"
+        },
+        "hit": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Hit"
+        },
+        "left_out": {
+          "anyOf": [
+            {
+              "enum": [
+                "other_news",
+                "same_days",
+                "after_sample"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Left Out"
+        },
+        "locked_at": {
+          "format": "date-time",
+          "title": "Locked At",
+          "type": "string"
+        },
+        "prediction_sha256": {
+          "title": "Prediction Sha256",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "event_id",
+        "date",
+        "locked_at",
+        "prediction_sha256",
+        "hit",
+        "value",
+        "counted",
+        "left_out"
+      ],
+      "title": "ReportEvent",
+      "type": "object"
+    },
+    "ReportHistory": {
+      "additionalProperties": false,
+      "description": "The same test on every past event in the price record. Never part of the outcome.",
+      "properties": {
+        "ci_hi": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ci Hi"
+        },
+        "ci_lo": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ci Lo"
+        },
+        "events": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Events",
+          "type": "array"
+        },
+        "mean": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean"
+        },
+        "n_effective": {
+          "title": "N Effective",
+          "type": "integer"
+        },
+        "n_matched": {
+          "title": "N Matched",
+          "type": "integer"
+        },
+        "n_no_history": {
+          "title": "N No History",
+          "type": "integer"
+        },
+        "n_overlap_collapsed": {
+          "title": "N Overlap Collapsed",
+          "type": "integer"
+        },
+        "n_scheduled_overlap": {
+          "title": "N Scheduled Overlap",
+          "type": "integer"
+        },
+        "p_value": {
+          "title": "P Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "n_matched",
+        "n_no_history",
+        "n_scheduled_overlap",
+        "n_overlap_collapsed",
+        "n_effective",
+        "mean",
+        "ci_lo",
+        "ci_hi",
+        "p_value",
+        "events"
+      ],
+      "title": "ReportHistory",
+      "type": "object"
+    },
+    "ReportRef": {
+      "additionalProperties": false,
+      "description": "A saved report, as the site lists it.",
+      "properties": {
+        "counted": {
+          "title": "Counted",
+          "type": "integer"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "needed": {
+          "title": "Needed",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "Proposed",
+            "Supported",
+            "Not supported",
+            "Inconclusive"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "date",
+        "status",
+        "counted",
+        "needed"
+      ],
+      "title": "ReportRef",
+      "type": "object"
+    },
+    "ReportSource": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "owner": {
+          "title": "Owner",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "what": {
+          "enum": [
+            "prices",
+            "dates"
+          ],
+          "title": "What",
+          "type": "string"
+        }
+      },
+      "required": [
+        "what",
+        "name",
+        "owner",
+        "url"
+      ],
+      "title": "ReportSource",
+      "type": "object"
+    },
     "RespondsTo": {
       "additionalProperties": false,
       "description": "A claim written as an answer to another one, graded on its own like any claim.\n\n* ``counter``: expects the opposite of the other claim (the other side of the argument).\n* ``refine``: the same idea, narrowed or sharpened (another market, window or kind of event).",
@@ -3143,6 +3665,13 @@
           "title": "Replications",
           "type": "array"
         },
+        "reports": {
+          "items": {
+            "$ref": "#/$defs/ReportRef"
+          },
+          "title": "Reports",
+          "type": "array"
+        },
         "responses": {
           "items": {
             "$ref": "#/$defs/ResponseOut"
@@ -3182,6 +3711,16 @@
           ],
           "title": "Superseded By"
         },
+        "unsaved_report": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Report"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "yaml": {
           "title": "Yaml",
           "type": "string"
@@ -3202,7 +3741,9 @@
         "idea",
         "responses",
         "relation_source",
-        "score"
+        "score",
+        "reports",
+        "unsaved_report"
       ],
       "title": "SiteClaim",
       "type": "object"

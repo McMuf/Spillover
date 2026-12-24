@@ -465,3 +465,34 @@ test("an idea that is already being tested leads to its claim, and a file can be
   await expect(page.getByLabel("Claim id")).toHaveValue("clm_fomc_abs_move_spx_v2");
   await expect(page.getByRole("radio", { name: /Bigger swings/ })).toBeChecked();
 });
+
+test("a claim can be cited in five styles, and its report prints on white", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/claims/clm_fomc_abs_move_spx_v1");
+  await page.getByRole("button", { name: "Cite" }).click();
+  const panel = page.getByRole("dialog", { name: "Cite this claim" });
+  for (const style of ["APA", "MLA", "Chicago", "BibTeX", "RIS"]) {
+    await panel.getByRole("button", { name: style }).click();
+    await expect(panel.getByTestId("citation")).toContainText(/(in progress|stopped at|finished|draft)/i);
+    await expect(panel.getByTestId("citation")).toContainText("clm");
+  }
+  const axe = await new AxeBuilder({ page }).include("[role=dialog]").analyze();
+  expect(axe.violations).toEqual([]);
+  await panel.getByRole("button", { name: "APA" }).click();
+  await panel.getByRole("button", { name: "Copy", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Spillover claim clm_fomc_abs_move_spx_v1");
+  const saving = page.waitForEvent("download");
+  await panel.getByRole("button", { name: "RIS" }).click();
+  await panel.getByRole("button", { name: "Save as .ris" }).click();
+  expect((await saving).suggestedFilename()).toBe("clm_fomc_abs_move_spx_v1.ris");
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+
+  await page.getByRole("link", { name: "Full report" }).click();
+  await expect(page.getByTestId("report").getByRole("heading", { level: 2 })).toHaveCount(9);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("navigation", { name: "Main" }).first()).toBeHidden();
+  await expect(page.getByRole("contentinfo")).toBeHidden();
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(255, 255, 255)");
+});

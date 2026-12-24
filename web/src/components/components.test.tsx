@@ -21,7 +21,7 @@ const row = (over: Partial<ForwardRow>): ForwardRow => ({
   hit: null,
   value: null,
   counted: false,
-  proof: "none",
+  left_out: null, proof: "none",
   ...over,
 });
 

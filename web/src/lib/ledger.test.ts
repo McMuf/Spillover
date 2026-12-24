@@ -15,7 +15,7 @@ const row = (created_at: string, sha256 = "ab".repeat(32)): ForwardRow => ({
   event_date: created_at.slice(0, 10),
   event_id: "ev",
   hit: null,
-  proof: "present",
+  left_out: null, proof: "present",
   sha256,
   status: "open",
   value: null,

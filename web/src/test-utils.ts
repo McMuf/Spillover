@@ -1,5 +1,5 @@
 import type { Pick } from "./lib/picks";
-import type { Backtest, Preview, SiteClaim, SiteData, Lookup } from "./generated/site";
+import type { Backtest, Preview, Report, SiteClaim, SiteData, Lookup } from "./generated/site";
 
 /** Fully typed factories: if the engine's schema changes, these stop compiling. */
 export function makeBacktest(over: Partial<Backtest> = {}): Backtest {
@@ -72,6 +72,8 @@ export function makeClaim(id = "clm_demo_v1", over: Partial<SiteClaim> = {}): Si
     responses: [],
     relation_source: null,
     score: null,
+    reports: [],
+    unsaved_report: null,
     ...over,
   };
 }
@@ -185,9 +187,59 @@ export function liveClaim(results: number[], over: Partial<SiteClaim> = {}): Sit
     ...base,
     claim: { ...base.claim, event_type: "FOMC_DECISION", trigger_entities: ["FED"], measure: "abs_excess_return", baseline: "constant_mean", expected_sign: "positive", instrument: { venue: "us_index", symbol: "SPX", basket: null } },
     score: { needed: 8, counted: results.length, hits, called_it: 6, busted: 2, luck: 37 / 256, result },
-    forward_log: results.map((hit, i) => ({ event_id: `e${i}`, event_date: `2027-0${i + 1}-10`, created_at: "2027-01-01T00:00:00Z", sha256: "a".repeat(64), status: "graded", hit: !!hit, value: hit ? 0.21 : -0.18, counted: true, proof: "none", checkins: [] })),
+    forward_log: results.map((hit, i) => ({ event_id: `e${i}`, event_date: `2027-0${i + 1}-10`, created_at: "2027-01-01T00:00:00Z", sha256: "a".repeat(64), status: "graded", hit: !!hit, value: hit ? 0.21 : -0.18, counted: true, left_out: null, proof: "none", checkins: [] })),
     ...over,
   };
 }
 
 export const makePick = (over: Partial<Pick> = {}): Pick => ({ id: 1, claim_id: "clm_fed_v1", side: "yes", picked_at: "2027-01-01T12:00:00Z", ended_at: null, ...over });
+
+/** A saved report of `liveClaim`: three of eight events in, two as claimed, and one left out. */
+export function makeReport(over: Partial<Report> = {}): Report {
+  const event = (n: number, hit: boolean | null, value: number | null, left_out: Report["events"][number]["left_out"] = null): Report["events"][number] => ({
+    event_id: `e${n}`,
+    date: `2027-0${n}-10`,
+    locked_at: "2027-01-01T00:00:00Z",
+    prediction_sha256: "a".repeat(64),
+    hit,
+    value,
+    counted: left_out === null,
+    left_out,
+  });
+  return {
+    schema_version: 1,
+    claim_id: "clm_fed_v1",
+    claim_version: 1,
+    statement: "On Fed decision days, the S&P 500 moves more than usual.",
+    registered_by: "someone",
+    registered_at: "2026-11-20T18:00:00Z",
+    date: "2027-04-11",
+    commit: "b".repeat(40),
+    data_as_of: "2027-04-10",
+    data_synthetic: false,
+    rules_version: "0.2",
+    engine_version: "0",
+    superseded_by: null,
+    status: "Proposed",
+    needed: 8,
+    counted: 3,
+    hits: 2,
+    mean: 0.08,
+    ci_lo: -0.3,
+    ci_hi: 0.4,
+    p_value: 0.4,
+    q_value: null,
+    called_it: 6,
+    busted: 2,
+    luck: 37 / 256,
+    result: null,
+    events: [event(1, true, 0.21), event(2, true, 0.3), event(3, false, -0.18), event(4, true, 0.1, "other_news")],
+    history: { n_matched: 40, n_no_history: 2, n_scheduled_overlap: 1, n_overlap_collapsed: 1, n_effective: 36, mean: 0.05, ci_lo: -0.01, ci_hi: 0.11, p_value: 0.09, events: [["2025-01-29", 0.3], ["2025-03-19", 0.45]] },
+    sources: [
+      { what: "dates", name: "FOMC calendar", owner: "Federal Reserve", url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" },
+      { what: "prices", name: "SP500 on FRED", owner: "S&P Dow Jones Indices LLC", url: "https://fred.stlouisfed.org/series/SP500" },
+    ],
+    sha256: "c".repeat(64),
+    ...over,
+  };
+}

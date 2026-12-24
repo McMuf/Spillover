@@ -12,7 +12,7 @@ from pathlib import Path, PurePosixPath
 
 from spillover.register import has_placeholder, has_submission_placeholder
 
-GENERATED_DIRS = ("events", "predictions", "outcomes", "scoreboard", "picks")
+GENERATED_DIRS = ("events", "predictions", "outcomes", "scoreboard", "reports", "picks")
 SUBMISSION_DIRS = ("challenges", "replications")
 GENERATED_PREFIXES = ("replications/results/",)
 

@@ -1,6 +1,7 @@
 import type { Lookup, Preview, SiteClaim, SiteData } from "../generated/site";
 import { answer, compareAnswer, compared, lookupPath, question, verdict } from "./lookup";
 import { eventHeadline, shortHeadline, whatPastDataSays } from "./plain";
+import { claimProgress, progressText, reportPath, savedText } from "./report";
 
 /**
  * Every page that gets its own file at build time, with the title, description and share image a
@@ -69,6 +70,17 @@ export function claimMeta(item: SiteClaim, previews: Preview[]): PageMeta {
   return { path: `claims/${id}`, title: `${heading} | ${NAME}`, description: answer, heading, answer, image: `share/${id}.png` };
 }
 
+/** A claim's report and every saved one. Only the newest is for search engines; the others are for citations. */
+export function reportMetas(item: SiteClaim, claim: PageMeta): PageMeta[] {
+  if (item.status === "Draft") return [];
+  const page = (path: string, heading: string, answer: string): PageMeta => ({ ...claim, path, heading, answer, description: answer, title: `${heading} | ${NAME}` });
+  const heading = `Report. ${claim.heading}`;
+  return [
+    page(reportPath(item.claim.id), heading, `The full record so far: ${claimProgress(item)}.`),
+    ...item.reports.map((r) => ({ ...page(reportPath(item.claim.id, r.name), `${heading}, ${r.name}`, `${savedText(r)}, ${progressText(r)}.`), hidden: true })),
+  ];
+}
+
 export function lookupMeta(l: Lookup, checked: number, demo: boolean): PageMeta {
   const heading = question(l);
   const words = `${answer(l)} ${verdict(l, checked).label}.${demo ? " Demo data, not real markets." : ""}`;
@@ -88,6 +100,7 @@ export function sitePages(site: SiteData): PageMeta[] {
     compareMeta(site),
     ...site.lookups.map((l) => lookupMeta(l, site.lookups.length, site.meta.data_synthetic)),
     ...claims,
+    ...site.claims.flatMap((c, i) => reportMetas(c, claims[i]!)),
     ...claims.map((c) => ({ ...c, path: `embed/${c.path}`, hidden: true })),
     ...site.events.map((e) => plain(`events/${e.event_id}`, `${eventHeadline(e)}, ${e.date}`, `What each claim about this kind of news shows for ${e.date}.`)),
   ];

@@ -198,6 +198,18 @@ other predictions and kept them private. The last is covered differently: every 
 gets a prediction for every qualifying event, automatically, by a public workflow; claims cannot
 pick which events count.
 
+## Saved reports and citations
+
+The site is rebuilt every hour, so a citation cannot point at a page that keeps moving. After grading, the
+nightly job compares each registered claim's numbers with its last saved report. If they differ, it saves a
+new one as `reports/<claim>/<date>.json`, with the commit it was worked out from and a hash of its contents.
+Changes to only the date, the commit or how far the prices go do not start a new one.
+
+A report holds results worked out elsewhere: the count, the statistics, every event with whether it counted,
+and the same test on past events. It decides nothing. Reports are never edited or deleted; `verify-reports`
+checks the hashes, and an older one links to the newest. A claim with no saved report is cited by its live
+page and the day it was read.
+
 ## Second-order, outlet and AI-analyst claims
 
 Three optional claim fields widen what can be tested. None changes how anything is graded, and a

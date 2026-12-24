@@ -13,6 +13,7 @@ test.beforeEach(async ({ page }) => {
 const PAGES = [
   ["claims", "/"],
   ["claim overview", "/claims/clm_fomc_abs_move_spx_v1"],
+  ["report", "/claims/clm_fomc_abs_move_spx_v1/report"],
   ["browse", "/browse?control=1"],
   ["news", "/news"],
   ["questions", "/questions"],

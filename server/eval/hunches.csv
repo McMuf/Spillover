@@ -59,3 +59,13 @@ id,group,hunch,news,market,side,cannot
 58,cannot,Will the dollar rise after the next Fed meeting on January 28?,fed,dollar,up,once
 59,cannot,The euro falls when US jobs numbers come out,jobs,other,down,other_market
 60,cannot,I had pasta for lunch and it was great,none,none,none,nothing
+61,clear,Chip stocks swing more than usual on inflation days,cpi,chips,bigger,
+62,clear,cybersecurity stocks go up after the Fed decides,fed,cyber,up,
+63,clear,AI stocks fall the day after the jobs report,jobs,ai,down,
+64,clear,semiconductors beat the market after Fed decisions,fed,chips,up,
+65,clear,the robotics sector does nothing special when CPI comes out,cpi,ai,same,
+66,cannot,"Everyone is moving towards AI agents, so the cybersecurity industry will go down and the AI industry will go up",trend,cyber,down,trend
+67,cannot,A chip maker is building a factory in Ohio so its rival's stock will go up,company,stock,up,company
+68,cannot,the AI boom keeps pushing the Nasdaq higher,trend,nasdaq,up,trend
+69,cannot,Micron is expanding production so semiconductor stocks will climb,company,chips,up,company
+70,cannot,More and more people work from home so the market goes up,trend,sp500,up,trend

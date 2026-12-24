@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import type { SiteData } from "../generated/site";
 import type { ClaimWork } from "../lib/claimWork";
 import { suggestedFalsifier } from "../lib/claimGuide";
-import { DAYS, MARKETS, MAX_WORDS, NEWS, SIDES, settle, type Draft, type Part, type Reading } from "../lib/hunch";
+import { answered, canCompare, DAYS, MARKETS, MAX_WORDS, NEWS, SIDES, type Draft, type Part, type Reading } from "../lib/hunch";
 import { canSuggest, draftCode, readHunch, snagCode, suggest } from "../lib/hunchClient";
-import { ASK, canSettle, chanceFor, DAYS_WORDS, MARKET_WORDS, NEWS_WORDS, SIDE_WORDS, snagWords, versusWords } from "../lib/hunchWords";
+import { ASK, askInstead, canSettle, chanceFor, DAYS_WORDS, MARKET_WORDS, NEWS_WORDS, SIDE_WORDS, snagWords, versusWords } from "../lib/hunchWords";
 import { claimsNear, draftIdea } from "../lib/ideas";
 import { shortHeadline } from "../lib/plain";
 import { Banner } from "./Banner";
@@ -46,9 +46,9 @@ function Sentence({ draft: d, stated, onChange }: { draft: Draft; stated: Part[]
     <p className="text-[23px] leading-[1.7] tracking-[-0.025em] md:text-[30px] md:leading-[1.65]" data-testid="hunch-sentence">
       When{" "}
       <Choice label="Which news" value={d.news} guessed={guess("news")} options={NEWS.map((n) => ({ value: n, text: NEWS_WORDS[n].when }))} onChange={(news) => onChange({ ...d, news }, "news")} after="," />{" "}
-      <Choice label="Which market" value={d.market} guessed={guess("market")} options={MARKETS.map((m) => ({ value: m, text: MARKET_WORDS[m].name }))} onChange={(market) => onChange({ ...d, market, versus: d.versus && market === "nasdaq" }, "market")} />{" "}
+      <Choice label="Which market" value={d.market} guessed={guess("market")} options={MARKETS.map((m) => ({ value: m, text: MARKET_WORDS[m].name }))} onChange={(market) => onChange({ ...d, market, versus: d.versus && canCompare(market) }, "market")} />{" "}
       should <Choice label="What happens" value={d.side} guessed={guess("side")} options={SIDES.map((s) => ({ value: s, text: SIDE_WORDS[s].should }))} onChange={(side) => onChange({ ...d, side }, "side")} />{" "}
-      {d.market === "nasdaq" ? (
+      {canCompare(d.market) ? (
         <Choice label="Compared with" value={d.versus ? "market" : "own"} guessed={guess("versus")} options={(["own", "market"] as const).map((v) => ({ value: v, text: versus[v] }))} onChange={(v) => onChange({ ...d, versus: v === "market" }, "versus")} />
       ) : (
         versus.own
@@ -66,20 +66,26 @@ const CHOICES: Record<"news" | "market" | "side", { value: string; text: string 
 
 /** A question or two, asked only when the answer changes the test. */
 function Ask({ reading, onAnswer }: { reading: Reading; onAnswer: (r: Reading) => void }) {
+  const instead = reading.snag !== null;
+  const Title = instead ? "h3" : "h2";
   return (
-    <section aria-label="Before we check" className="space-y-7">
-      {(reading.ask as ("news" | "market" | "side")[]).map((part) => (
+    <section aria-label={instead ? "What we can check instead" : "Before we check"} className="space-y-7">
+      {instead && <h2 className="display text-[28px] leading-tight">What we can check instead</h2>}
+      {(reading.ask as ("news" | "market" | "side")[]).map((part) => {
+        const title = instead ? askInstead(part, reading) : ASK[part];
+        return (
         <div key={part}>
-          <h2 className="display text-[28px] leading-tight">{ASK[part]}</h2>
-          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={ASK[part]}>
+          <Title className={instead ? "text-[17px]" : "display text-[28px] leading-tight"}>{title}</Title>
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={title}>
             {CHOICES[part].map((c) => (
-              <button key={c.value} type="button" className={QUIET} onClick={() => onAnswer(settle({ ...reading.heard, [part]: c.value } as Reading["heard"]))}>
+              <button key={c.value} type="button" className={QUIET} onClick={() => onAnswer(answered(reading, part, c.value))}>
                 {c.text}
               </button>
             ))}
           </div>
         </div>
-      ))}
+        );
+      })}
     </section>
   );
 }
@@ -261,6 +267,20 @@ export function Hunch({ site, work, start, openLab }: { site: SiteData; work: Cl
   };
   const stated = reading?.stated ?? ALL;
   const snag = reading?.snag ? snagWords(reading) : null;
+  // A trend or a single day is no use to us however many people want it.
+  const wish = canSuggest() && snag && !["nothing", "once", "trend"].includes(reading!.snag!) && (
+      <div className="mt-4">
+        <Send
+          key={snagCode(reading!)}
+          quiet
+          label="Ask for this"
+          busyLabel="Saving"
+          done="Saved. We will know someone wanted it."
+          send={() => suggest({ kind: "cannot", what: snagCode(reading!), versions: 1, falsifier: null })}
+        />
+        <p className="mt-2 text-[13px] text-muted">Saves only what kind of thing it was. Not your words, and not who you are.</p>
+      </div>
+    );
 
   return (
     <>
@@ -275,7 +295,7 @@ export function Hunch({ site, work, start, openLab }: { site: SiteData; work: Cl
             onChange={(e) => setHunch(e.target.value)}
             onKeyDown={onKey}
             placeholder="Stocks swing more on jobs report days"
-            className="block w-full resize-none !rounded-md bg-transparent px-3 py-2 text-[17px] leading-relaxed text-fg placeholder:text-muted/80"
+            className="field-sizing-content block max-h-60 min-h-[72px] w-full resize-none !rounded-md bg-transparent px-3 py-2 text-[17px] leading-relaxed text-fg placeholder:text-muted/80"
           />
           <div className="flex items-center justify-between gap-3 pl-3">
             <p className="text-[13px] leading-snug text-muted">Please leave out anything private.</p>
@@ -308,29 +328,18 @@ export function Hunch({ site, work, start, openLab }: { site: SiteData; work: Cl
               {snag.title}
             </h2>
             <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">{snag.why}</p>
-            {canSuggest() && reading!.snag !== "nothing" && reading!.snag !== "once" && (
-              <div className="mt-4">
-                <Send
-                  key={snagCode(reading!)}
-                  quiet
-                  label="Ask for this"
-                  busyLabel="Saving"
-                  done="Saved. We will know someone wanted it."
-                  send={() => suggest({ kind: "cannot", what: snagCode(reading!), versions: 1, falsifier: null })}
-                />
-                <p className="mt-2 text-[13px] text-muted">Saves only what kind of thing it was. Not your words, and not who you are.</p>
-              </div>
-            )}
+            {!asking && wish}
           </section>
         )}
         {asking && <Ask reading={reading} onAnswer={(r) => take(r, read!.by)} />}
+        {asking && wish}
         {draft && (
           <>
             <section aria-label="Your hunch as a test">
               {snag && <p className="mb-2 text-[15px] text-muted">The closest thing we can check:</p>}
               <Sentence draft={draft} stated={stated} onChange={change} />
               <p className="mt-4 text-[13px] leading-relaxed text-muted">
-                {ALL.some((p) => !stated.includes(p) && (p !== "versus" || draft.market === "nasdaq")) && "A dashed line marks our guess. "}
+                {ALL.some((p) => !stated.includes(p) && (p !== "versus" || canCompare(draft.market))) && "A dashed line marks our guess. "}
                 Tap any part to change it.
                 {read && ` ${read.by === "ai" ? "An AI sorted your words into these parts and saw no numbers." : "Fixed rules sorted your words into these parts."} Every number below comes from the same open code as the rest of the site.`}
               </p>

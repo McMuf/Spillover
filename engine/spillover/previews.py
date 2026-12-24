@@ -29,9 +29,16 @@ KINDS: tuple[tuple[str, str], ...] = (
 )
 END_OFFSETS = (1, 4, 20)  # the next trading day, a week, a month: the claim form's choices
 MEASURES: tuple[Measure, ...] = ("abs_excess_return", "abnormal_return")
+# Asked about here only. The lookup pages keep their own fixed list, so adding an industry changes
+# neither what they check nor how much they allow for luck.
+INDUSTRIES: tuple[tuple[str, str, str], ...] = (
+    ("chips", "SOX", "us_index"),
+    ("cyber", "NQCYBR", "us_index"),
+    ("ai", "NQROBO", "us_index"),
+)
 # Compared with the wider market instead of its own normal day. The S&P 500 is the wider market,
-# and the dollar and yen do not follow it, so this only makes sense for the Nasdaq.
-AGAINST_MARKET = frozenset({"NASDAQ"})
+# and the dollar and yen do not follow it, so this only makes sense for groups of stocks.
+AGAINST_MARKET = frozenset({"NASDAQ", *(symbol for _, symbol, _ in INDUSTRIES)})
 
 
 @dataclass(frozen=True)
@@ -110,7 +117,7 @@ def preview_all(data: MarketData, today: date) -> list[PreviewResult]:
     out: list[PreviewResult] = []
     kinds = set(data.events["event_type"].to_list())
     for kind in KINDS:
-        for market in MARKETS:
+        for market in (*MARKETS, *INDUSTRIES):
             if kind[0] not in kinds or market[1] not in data.returns:
                 continue
             baselines: tuple[Baseline, ...] = ("constant_mean",)

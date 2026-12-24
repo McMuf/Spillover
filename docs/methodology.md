@@ -167,11 +167,18 @@ the p-value, adjusted across every question the page can answer, is below 0.05. 
 also asks keeps that page's label. Over a month, and often over a week, other scheduled reports fall in the
 same days, so little or nothing can be counted; the page says so instead of showing a number.
 
+Besides the markets on the lookup pages, the page covers three industries through published indexes: chips
+(PHLX Semiconductor), cybersecurity (Nasdaq CTA Cybersecurity) and AI and robotics (Nasdaq CTA Artificial
+Intelligence and Robotics, from December 2017). Some of these are published on US market holidays too, barely
+changed; only days the S&P 500 traded are kept, so those do not pass for quiet days. A slow change, such as an
+industry moving towards a new technology, has no date and cannot be tested. The page says so and offers news
+that does have one.
+
 This is history, not a verdict. The page counts how many different questions a person looked at and saves the
 number with whatever they put forward (`versions_previewed`), because trying many versions makes it easier to
 find one that fits by luck. The number never changes how a claim is graded.
 
-`server/eval/hunches.csv` holds 60 hunches with the answers we expect, and `server/eval/run.ts` scores each
+`server/eval/hunches.csv` holds 70 hunches with the answers we expect, and `server/eval/run.ts` scores each
 reader on them.
 
 ## Frozen predictions and what the timestamp proves

@@ -176,7 +176,7 @@ sign-off (`git commit -s`). Only derived statistics are stored or shown, never r
 
 | Source | Used for | Terms |
 |---|---|---|
-| [FRED](https://fred.stlouisfed.org/) | S&P 500, Nasdaq Composite, dollar and yen series | Index series are copyrighted and used for non-commercial educational research only; the rest are public domain |
+| [FRED](https://fred.stlouisfed.org/) | S&P 500, Nasdaq Composite, three Nasdaq industry indexes (chips, cybersecurity, AI and robotics), dollar and yen series | Index series are copyrighted and used for non-commercial educational research only; the rest are public domain |
 | Fed and BLS calendars | Fed, CPI and jobs-report dates | Public |
 | SEC EDGAR | Company events from 8-K item numbers | Public domain |
 | Outlets' public RSS feeds | Headlines for the News tab (titles and links only, shown only) | Each outlet's feed terms |

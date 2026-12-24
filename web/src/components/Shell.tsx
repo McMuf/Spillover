@@ -188,8 +188,8 @@ export function Shell() {
           <div className="space-y-3">
             <p>
               Market data via FRED, Federal Reserve Bank of St. Louis: dollar and yen series from the
-              Board of Governors of the Federal Reserve System (public domain). S&amp;P 500 © S&amp;P Dow Jones Indices LLC; Nasdaq Composite © Nasdaq,
-              Inc.; used for non-commercial educational research. Only statistics derived from them are shown. Headlines come from the outlets&apos; own public feeds and the{" "}
+              Board of Governors of the Federal Reserve System (public domain). S&amp;P 500 © S&amp;P Dow Jones Indices LLC; Nasdaq Composite, PHLX
+              Semiconductor, Nasdaq CTA Cybersecurity and Nasdaq CTA AI and Robotics indexes © Nasdaq, Inc.; used for non-commercial educational research. Only statistics derived from them are shown. Headlines come from the outlets&apos; own public feeds and the{" "}
               <a className="underline hover:text-fg" href="https://www.gdeltproject.org/" rel="noopener noreferrer">
                 GDELT Project
               </a>

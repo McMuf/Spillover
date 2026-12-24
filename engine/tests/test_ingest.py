@@ -261,6 +261,10 @@ def test_the_example_config_is_valid() -> None:
             '[[series]]\nsymbol="A"\nprovider="fred"\nid="X"\n[[events]]\ntype="csv"\n',
             "need 'path'",
         ),
+        (
+            '[[series]]\nsymbol="A"\nprovider="fred"\nid="X"\ncalendar="B"\n',
+            "takes its trading days from 'B'",
+        ),
         ("not = valid = toml", "not valid TOML"),
     ],
 )
@@ -373,6 +377,52 @@ def test_a_failed_download_never_leaks_the_key(tmp_path: Path) -> None:
     with pytest.raises(FetchError) as err:
         build_cache(load_config(cfg_path), failing, {FRED_KEY_ENV: "SECRET123"}, date(2026, 1, 1))
     assert "SECRET123" not in str(err.value)
+
+
+def industry_world(tmp_path: Path, industry: dict[date, float] | None) -> tuple[Path, Fetcher]:
+    """The fake world plus an optional index that follows the S&P 500's trading days."""
+    cfg_path, inner = fake_world(tmp_path)
+    cfg_path.write_text(
+        cfg_path.read_text() + '[[series]]\nsymbol = "CHIPS"\nprovider = "fred"\nid = "CHIPINDEX"\n'
+        'calendar = "SPX"\noptional = true\n'
+    )
+
+    def fetch(url: str) -> str:
+        if "CHIPINDEX" not in url:
+            return inner(url)
+        if industry is None:
+            raise FetchError(redact(f"GET {url} failed: HTTP 500"))
+        rows = [{"date": d.isoformat(), "value": f"{v:.4f}"} for d, v in industry.items()]
+        return json.dumps({"observations": rows})
+
+    return cfg_path, fetch
+
+
+def test_days_the_wider_market_was_closed_are_not_trading_days(tmp_path: Path) -> None:
+    days = business_days(1000)
+    levels = walk(days, 13)
+    saturday = next(d for d in days[500:] if d.weekday() == 4) + timedelta(days=1)
+    padded = dict(sorted({**levels, saturday: levels[saturday - timedelta(days=1)]}.items()))
+    for name, series in (("plain", levels), ("padded", padded)):
+        (tmp_path / name).mkdir()
+        cfg_path, fetch = industry_world(tmp_path / name, series)
+        build_cache(load_config(cfg_path), fetch, {FRED_KEY_ENV: "K"}, date(2026, 1, 1))
+    plain = load_market_data(tmp_path / "plain" / "cache")
+    data = load_market_data(tmp_path / "padded" / "cache")
+    assert saturday not in data.dates and data.dates == plain.dates
+    assert list(data.returns["CHIPS"]) == list(plain.returns["CHIPS"])
+
+
+@pytest.mark.parametrize("short", [False, True])
+def test_an_optional_series_that_fails_never_stops_the_rest(tmp_path: Path, short: bool) -> None:
+    few = walk(business_days(20), 13) if short else None  # too little history, or no download
+    cfg_path, fetch = industry_world(tmp_path, few)
+    summary = build_cache(
+        load_config(cfg_path), fetch, {FRED_KEY_ENV: "SECRET123"}, date(2026, 1, 1)
+    )
+    assert summary.symbols == ["MKT", "SPX", "XLK"]
+    assert set(summary.skipped_series) == {"CHIPS"}
+    assert "SECRET123" not in json.dumps(summary.skipped_series)
 
 
 def test_cli_ingest_end_to_end(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

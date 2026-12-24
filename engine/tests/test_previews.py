@@ -1,5 +1,6 @@
 """The hunch page's answers are the engine's own, and never disagree with a lookup page."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -8,7 +9,7 @@ from spillover.data import MarketData, load_market_data
 from spillover.eventstudy import run_backtest
 from spillover.lookup import look_up_all
 from spillover.models import load_claim
-from spillover.previews import PreviewResult, preview_all
+from spillover.previews import AGAINST_MARKET, PreviewResult, preview_all
 from spillover.site_export import Lookup, Preview, build_lookups, build_previews
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -102,5 +103,24 @@ def test_nothing_can_be_told_from_a_month_that_always_holds_other_reports(
     assert month and all((p.n_counted, p.verdict) == (0, "too_few") for p in month)
 
 
-def test_only_the_nasdaq_is_compared_with_the_wider_market(shown: list[Preview]) -> None:
+def test_only_groups_of_stocks_are_compared_with_the_wider_market(shown: list[Preview]) -> None:
     assert {p.symbol for p in shown if p.baseline == "factor_only"} == {"NASDAQ"}
+    assert {"SPX", "USD", "USDJPY"}.isdisjoint(AGAINST_MARKET)
+
+
+def test_an_industry_is_answered_here_and_leaves_the_lookup_pages_alone(
+    data: MarketData, lookups: list[Lookup]
+) -> None:
+    # The demo data has no industries, so the Nasdaq's returns stand in for one.
+    chips = replace(data, returns={**data.returns, "SOX": data.series("NASDAQ")})
+    pages = build_lookups(look_up_all(chips, chips.as_of), [])
+    assert pages == lookups
+
+    shown = build_previews(preview_all(chips, chips.as_of), pages)
+    theirs = [p for p in shown if p.symbol == "NASDAQ"]
+    ours = [p for p in shown if p.symbol == "SOX"]
+    assert len(ours) == len(theirs) > 0
+    assert {p.baseline for p in ours} == {"constant_mean", "factor_only"}
+    for a, b in zip(ours, theirs, strict=True):
+        assert (a.n_counted, a.n_over, a.mean) == (b.n_counted, b.n_over, b.mean)
+    assert max(p.checked for p in ours) == sum(p.n_counted >= 8 for p in shown)

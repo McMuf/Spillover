@@ -2,7 +2,7 @@ import type { Preview, SiteData } from "../generated/site";
 import type { ClaimForm } from "./claimForm";
 import { suggestedFalsifier, venueFor, type Direction } from "./claimGuide";
 import { longDate } from "./lookup";
-import type { Days, Draft, Market, News, Reading, Side, Snag } from "./hunch";
+import { canCompare, type Days, type Draft, type Market, type News, type Reading, type Side, type Snag } from "./hunch";
 import { chanceText } from "./score";
 
 /**
@@ -27,6 +27,10 @@ export const NEWS_WORDS: Record<News, NewsWords> = {
 export const MARKET_WORDS: Record<Market, { symbol: string; name: string; tab: string }> = {
   sp500: { symbol: "SPX", name: "the S&P 500", tab: "The S&P 500" },
   nasdaq: { symbol: "NASDAQ", name: "the Nasdaq", tab: "The Nasdaq" },
+  // One of anything, so every sentence can say "goes up".
+  chips: { symbol: "SOX", name: "the chip sector", tab: "Chip stocks" },
+  cyber: { symbol: "NQCYBR", name: "the cybersecurity sector", tab: "Cybersecurity stocks" },
+  ai: { symbol: "NQROBO", name: "the AI and robotics sector", tab: "AI and robotics stocks" },
   dollar: { symbol: "USD", name: "the US dollar", tab: "The US dollar" },
   yen: { symbol: "USDJPY", name: "the dollar against the yen", tab: "The dollar against the yen" },
 };
@@ -143,17 +147,19 @@ export function chanceFor(d: Draft, p: Preview | undefined): string | null {
 export function snagWords(r: Reading): { title: string; why: string } {
   const news = r.draft ? NEWS_WORDS[r.draft.news].many : "news";
   const none = "We have no price history for that yet.";
+  const have = "We have prices for the S&P 500, the Nasdaq, three industries (chips, cybersecurity, AI and robotics), the dollar and the yen.";
   const T: Record<Snag, [string, string]> = {
     nothing: ["We could not find a hunch in that", "Say which news and which market, such as “the Nasdaq jumps on inflation days”."],
     once: ["That is about one day", `One day can never show a pattern. We can check what happened after every past time.`],
     outcome: ["We can't split them by result yet", `Our record says when ${news} came out, not how they turned out. We can check all of them together.`],
-    stock: ["We can't test single companies yet", "We only have prices for the S&P 500, the Nasdaq, the dollar and the yen."],
+    stock: ["We can't test single companies yet", have],
     company: ["We can't test company news yet", "We have no price history for single companies."],
+    trend: ["That is a slow change, not one day's news", "It has no date, so there is no “before” and “after” to compare. News with a date can be checked."],
     crypto: ["We can't test crypto yet", none],
     oil: ["We can't test oil yet", none],
     gold: ["We can't test metals yet", none],
     bonds: ["We can't test bonds or mortgages yet", none],
-    other_market: ["We can't test that market yet", "We only have prices for the S&P 500, the Nasdaq, the dollar and the yen."],
+    other_market: ["We can't test that market yet", have],
     other_news: ["We can't test that kind of news yet", "It needs a reliable list of every past time it happened, and we do not have one."],
     longer: ["That is too long to test", "Over many months, so much else happens that one piece of news cannot be told apart."],
     before: ["We can't test the time before the news", "Our record covers what happens after it."],
@@ -166,6 +172,12 @@ export const ASK: Record<"news" | "market" | "side", string> = {
   news: "Which news?",
   market: "Which market?",
   side: "What do you think happens?",
+};
+
+/** The same questions, when their own news cannot be tested and one of ours is offered instead. */
+export const askInstead = (part: "news" | "market" | "side", r: Reading): string => {
+  const known = MARKET_WORDS[r.heard.market as Market];
+  return part === "news" ? `How ${known ? known.name : "a market"} moved after` : part === "market" ? "And which market" : ASK[part];
 };
 
 /* ---- The same idea as a claim, so the Lab form and this page always hold the same thing. ---- */
@@ -203,7 +215,7 @@ export function fromForm(f: ClaimForm, direction: Direction, doubt: boolean): Dr
   const market = (Object.keys(MARKET_WORDS) as Market[]).find((m) => MARKET_WORDS[m].symbol === f.symbol.trim());
   const days = Number(/^\+(\d+)_/.exec(f.windowEnd)?.[1]) as Days;
   const versus = f.baseline === "factor_only";
-  if (!news || !market || !(days in DAYS_WORDS) || (versus && market !== "nasdaq")) return null;
+  if (!news || !market || !(days in DAYS_WORDS) || (versus && !canCompare(market))) return null;
   if (f.basket.trim() || f.factors.trim() || "factor" in f.kept || f.reportedBy.length || direction === "calm") return null;
   return { news, market, days, versus, side: direction === "swing" ? (doubt ? "same" : "bigger") : direction };
 }

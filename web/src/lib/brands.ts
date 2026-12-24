@@ -27,6 +27,7 @@ export const BRAND_BY_TICKER: Readonly<Record<string, SimpleIcon>> = {
 /** Friendly names for the symbols a reader is likely to meet. Unknown symbols show as themselves. */
 export const NAME_BY_SYMBOL: Readonly<Record<string, string>> = {
   SPX: "S&P 500", NASDAQ: "Nasdaq Composite", XLK: "Technology Select Sector SPDR", MKT: "US stock market",
+  SOX: "PHLX Semiconductor", NQCYBR: "Nasdaq CTA Cybersecurity", NQROBO: "Nasdaq CTA AI and Robotics",
   AAPL: "Apple", GOOGL: "Alphabet", GOOG: "Alphabet", META: "Meta", NVDA: "Nvidia", TSLA: "Tesla", NFLX: "Netflix",
   AMD: "AMD", INTC: "Intel", AVGO: "Broadcom", QCOM: "Qualcomm", ARM: "Arm", CSCO: "Cisco", DELL: "Dell", HPQ: "HP",
   PLTR: "Palantir", COIN: "Coinbase", HOOD: "Robinhood", MSTR: "MicroStrategy", SPACEX: "SpaceX", BA: "Boeing",

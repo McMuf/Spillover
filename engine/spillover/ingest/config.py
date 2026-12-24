@@ -50,6 +50,10 @@ class SeriesSpec(_Strict):
     id: str | None = None
     path: Path | None = None  # CSV file you exported yourself; for minutes, the store folder
     of: str | None = None  # alias: copy another symbol's returns (for example MKT = SPX)
+    # Another symbol here whose trading days are the only real ones. Some indexes are published on
+    # US market holidays too, barely changed, which would pass for very quiet trading days.
+    calendar: str | None = None
+    optional: bool = False  # leave it out for the day if it fails to load, rather than stop the run
     rights: Rights | None = None  # an alias has the rights of the series it copies
 
     @model_validator(mode="after")
@@ -181,6 +185,11 @@ class Config(_Strict):
         for s in self.series:
             if s.provider == "alias" and s.of not in real:
                 raise ValueError(f"alias {s.symbol} points at '{s.of}', which is not a real series")
+            if s.calendar is not None and (s.calendar not in real or s.calendar == s.symbol):
+                raise ValueError(
+                    f"{s.symbol} takes its trading days from '{s.calendar}', "
+                    "which is not another real series"
+                )
         rights = self.source_rights()
         private = [name for name, r in rights if r is not None and not r.public_results]
         if private:

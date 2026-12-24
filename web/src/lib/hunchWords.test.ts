@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { makePreview, makeSite } from "../test-utils";
 import { EMPTY_FORM } from "./claimForm";
 import { suggestedFalsifier } from "./claimGuide";
-import { DAYS, hear, LABELS, MARKETS, NEWS, settle, SIDES, type Draft } from "./hunch";
-import { answerTo, canSettle, findPreview, fromForm, sentence, snagWords, toForm } from "./hunchWords";
+import { canCompare, DAYS, hear, LABELS, MARKETS, NEWS, settle, SIDES, type Draft } from "./hunch";
+import { answerTo, canSettle, askInstead, findPreview, fromForm, sentence, snagWords, toForm } from "./hunchWords";
 
 const FED: Draft = { news: "fed", market: "sp500", side: "bigger", days: 1, versus: false };
-const every: Draft[] = NEWS.flatMap((news) => MARKETS.flatMap((market) => SIDES.flatMap((side) => DAYS.flatMap((days) => (market === "nasdaq" ? [false, true] : [false]).map((versus) => ({ news, market, side, days, versus }))))));
+const every: Draft[] = NEWS.flatMap((news) => MARKETS.flatMap((market) => SIDES.flatMap((side) => DAYS.flatMap((days) => (canCompare(market) ? [false, true] : [false]).map((versus) => ({ news, market, side, days, versus }))))));
 
 describe("the answer", () => {
   it("always gives what ordinary days would do beside the count", () => {
@@ -35,6 +35,15 @@ describe("the answer", () => {
     const said = every.flatMap((d) => [sentence(d), ...previews.flatMap((p) => Object.values(answerTo(d, p)).filter((x) => typeof x === "string"))]);
     for (const news of LABELS.news) for (const market of LABELS.market) said.push(...Object.values(snagWords(settle({ news, market, side: "none", wait: "none", once: true, outcome: false, versus: false }))));
     for (const s of said) expect(s).not.toMatch(/\b(because|caused?|drove|proves?|buy|sell|undefined|NaN)\b/i);
+  });
+});
+
+describe("when their own news cannot be tested", () => {
+  it("asks about the market they named, and never leaves a gap in the words", () => {
+    const trend = settle({ news: "trend", market: "cyber", side: "down", wait: "none", once: false, outcome: false, versus: false });
+    expect(snagWords(trend).title).toBe("That is a slow change, not one day's news");
+    expect(askInstead("news", trend)).toBe("How the cybersecurity sector moved after");
+    for (const market of LABELS.market) expect(askInstead("news", settle({ ...trend.heard, market }))).not.toContain("undefined");
   });
 });
 

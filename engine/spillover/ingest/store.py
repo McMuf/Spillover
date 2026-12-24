@@ -366,14 +366,35 @@ def build_cache(
     levels: dict[str, Levels] = {}
     skipped_series: dict[str, str] = {}
     for s in real:
-        if s.provider not in OPTIONAL_PROVIDERS:
+        if s.provider not in OPTIONAL_PROVIDERS and not s.optional:
             levels[s.symbol] = _levels_for(s, config, env, fetch, today)
             continue
         try:
             levels[s.symbol] = _levels_for(s, config, env, fetch, today)
         except (IngestError, PriceError, FetchError) as exc:
             skipped_series[s.symbol] = redact(str(exc))
-    per_series = own_calendar_returns(levels, config.data.start, config.data.max_abs_return)
+    for s in real:
+        if s.calendar is None or s.symbol not in levels:
+            continue
+        if s.calendar in skipped_series:
+            skipped_series[s.symbol] = f"needs the trading days of {s.calendar}, which did not load"
+            del levels[s.symbol]
+            continue
+        open_days = levels[s.calendar].keys()
+        levels[s.symbol] = {d: v for d, v in levels[s.symbol].items() if d in open_days}
+    optional = {s.symbol for s in real if s.optional and s.symbol in levels}
+    per_series = own_calendar_returns(
+        {sym: lv for sym, lv in levels.items() if sym not in optional},
+        config.data.start,
+        config.data.max_abs_return,
+    )
+    for sym in sorted(optional):
+        try:
+            per_series |= own_calendar_returns(
+                {sym: levels[sym]}, config.data.start, config.data.max_abs_return
+            )
+        except (IngestError, PriceError) as exc:
+            skipped_series[sym] = str(exc)
     for s in config.series:
         if s.provider == "alias":
             assert s.of is not None

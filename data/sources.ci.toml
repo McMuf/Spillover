@@ -45,6 +45,48 @@ rights.basis = "FRED label 'Copyrighted: Pre-Approval Required': without the own
 rights.url = "https://fred.stlouisfed.org/legal/"
 rights.checked = 2026-12-23
 
+# Three industries, for the hunch page only: no registered claim uses them. Nasdaq publishes some of
+# these on US market holidays too, barely changed, so only days the S&P 500 traded are kept. If one
+# fails to load it is left out for the day.
+[[series]]
+symbol = "SOX"
+provider = "fred"
+id = "NASDAQSOX"  # PHLX Semiconductor
+calendar = "SPX"
+optional = true
+rights.owner = "Nasdaq, Inc."
+rights.public_results = true
+rights.commercial = false
+rights.basis = "FRED label 'Copyrighted: Pre-Approval Required': without the owner's written permission, only non-commercial educational or personal use"
+rights.url = "https://fred.stlouisfed.org/legal/"
+rights.checked = 2026-12-23
+
+[[series]]
+symbol = "NQCYBR"
+provider = "fred"
+id = "NASDAQNQCYBR"  # Nasdaq CTA Cybersecurity, from June 2015
+calendar = "SPX"
+optional = true
+rights.owner = "Nasdaq, Inc."
+rights.public_results = true
+rights.commercial = false
+rights.basis = "FRED label 'Copyrighted: Pre-Approval Required': without the owner's written permission, only non-commercial educational or personal use"
+rights.url = "https://fred.stlouisfed.org/legal/"
+rights.checked = 2026-12-23
+
+[[series]]
+symbol = "NQROBO"
+provider = "fred"
+id = "NASDAQNQROBO"  # Nasdaq CTA Artificial Intelligence and Robotics, from December 2017
+calendar = "SPX"
+optional = true
+rights.owner = "Nasdaq, Inc."
+rights.public_results = true
+rights.commercial = false
+rights.basis = "FRED label 'Copyrighted: Pre-Approval Required': without the owner's written permission, only non-commercial educational or personal use"
+rights.url = "https://fred.stlouisfed.org/legal/"
+rights.checked = 2026-12-23
+
 # Public-domain series from US government agencies ("public domain: citation requested" on FRED).
 # Source credit is shown in the site footer and the README.
 [[series]]

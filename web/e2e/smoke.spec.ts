@@ -226,6 +226,18 @@ test("the Questions page drafts a question and hands it to GitHub, posting nothi
 });
 
 
+test("a hunch about a trend leads to something that can be checked", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/submit");
+  await page.getByRole("textbox", { name: "Your hunch" }).fill("the industry is moving towards AI so the nasdaq will go up");
+  await page.getByRole("button", { name: "Check it" }).click();
+  await expect(page.getByTestId("snag")).toContainText("a slow change, not one day's news");
+  await page.getByRole("group", { name: "How the Nasdaq moved after" }).getByRole("button", { name: "Inflation reports" }).click();
+  await expect(page.getByTestId("snag")).toHaveCount(0);
+  await expect(page.getByTestId("past-answer")).toContainText(/The Nasdaq rose after \d+ of \d+ inflation reports/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test("an idea that is already being tested leads to its claim, whichever way it points", async ({ page }) => {
   await page.goto("/claims/clm_fomc_nasdaq_beyond_spx_v2");
   await page.getByRole("tab", { name: /Opposite sides/ }).click();

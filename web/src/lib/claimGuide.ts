@@ -147,7 +147,7 @@ export type Direction = "up" | "down" | "swing" | "calm";
 
 /** Index-like series are their own market, so they are compared with their own normal day. */
 const OWN_BASELINE = new Set(["SPX", "MKT", "USD", "USDJPY", "WTI"]);
-const VENUE: Record<string, string> = { SPX: "us_index", NASDAQ: "us_index", MKT: "us_index", USD: "fx", USDJPY: "fx", WTI: "commodity" };
+const VENUE: Record<string, string> = { SPX: "us_index", NASDAQ: "us_index", MKT: "us_index", SOX: "us_index", NQCYBR: "us_index", NQROBO: "us_index", USD: "fx", USDJPY: "fx", WTI: "commodity" };
 
 export function baselineFor(symbol: string): "factor_only" | "constant_mean" {
   return OWN_BASELINE.has(symbol.trim().toUpperCase()) ? "constant_mean" : "factor_only";

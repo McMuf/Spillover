@@ -73,7 +73,7 @@ const NAMED: { pattern: RegExp; tickers: string[]; why: string }[] = [
   { pattern: IPO, tickers: ["NASDAQ"], why: "the tech-heavy Nasdaq, as a whole" },
 ];
 
-const NOT_COMPANIES = new Set(["SPX", "NASDAQ", "XLK", "MKT", "FED", "BLS", "USD", "USDJPY", "WTI", "BTC", "ETH", "SPACEX", "SPCX", "GOOG"]);
+const NOT_COMPANIES = new Set(["SPX", "NASDAQ", "XLK", "MKT", "SOX", "NQCYBR", "NQROBO", "FED", "BLS", "USD", "USDJPY", "WTI", "BTC", "ETH", "SPACEX", "SPCX", "GOOG"]);
 
 /** Listed companies named in the headline's words ("Nvidia", "Microsoft"), when the labeler tagged none. */
 export function companiesIn(title: string): string[] {

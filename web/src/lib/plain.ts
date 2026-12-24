@@ -95,6 +95,9 @@ const SHORT_NAME: Record<string, string> = {
   USD: "the dollar",
   USDJPY: "the dollar–yen rate",
   WTI: "oil",
+  SOX: "the chip sector",
+  NQCYBR: "the cybersecurity sector",
+  NQROBO: "the AI and robotics sector",
 };
 
 export function shortName(symbol: string): string {

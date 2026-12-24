@@ -2,7 +2,7 @@
  * Scores the hunch reader on hunches.csv.
  *   node --experimental-strip-types server/eval/run.ts                the fixed rules
  *   node --experimental-strip-types server/eval/run.ts @cf/meta/…     also a free Cloudflare model
- * A model needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (permission: Workers AI, Read). The 60
+ * A model needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN (permission: Workers AI, Read). The 70
  * questions use about a third of one day's free allowance. Fails below 90% on any of the four, because then the
  * site would be better off with the rules alone. The rules' own score flatters them: they were written by the
  * same person as the hunches, and corrected on them.

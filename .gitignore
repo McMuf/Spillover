@@ -9,6 +9,7 @@ docs/local/
 !/SECURITY.md
 !/CODE_OF_CONDUCT.md
 !/docs/methodology.md
+!/docs/proposals/rules-0.3.md
 docs/design/private/
 docs/launch/
 
